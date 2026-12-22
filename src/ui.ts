@@ -77,6 +77,12 @@ export const esc = (s: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const shapes: Record<string, string> = {
+  music:
+    '<path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="18" cy="15" rx="3" ry="2.6"/>',
+  search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+  storm:
+    '<path d="M7 14H6a4 4 0 010-8 6 6 0 0111 1 3.5 3.5 0 010 7h-1M13 10l-4 6h5l-4 6"/>',
+  arrow: '<path d="M3 12h18m-7-7 7 7-7 7"/>',
   fleet: '<path d="M12 2v15m-2-13L4 14h6zm4 1v9h7zM2 17h20l-4 4H6z"/>',
   ports:
     '<circle cx="12" cy="5" r="3"/><path d="M12 8v13m-5-11h10M2 14q10 14 20 0m-20 4v-4h4m12 0h4v4"/>',
@@ -109,7 +115,7 @@ export function icon(id: string) {
     "</svg>"
   );
 }
-const rose =
+export const rose =
   '<svg class="rose" viewBox="-22 -22 44 44" fill="none" stroke="currentColor"><circle r="17"/><circle r="14" opacity=".5"/>' +
   Array.from(
     { length: 8 },

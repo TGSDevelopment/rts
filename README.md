@@ -27,9 +27,9 @@ The four sailing tracks alternate period tunes and instrumental sea shanties. Us
 
 ## Roadmap and news
 
-Choose **Roadmap & news** on the title screen to see the game's updates as a treasure map. An open chest in a dug pit marks an update that is in the game. A shovel marks work in progress, and a red X marks a planned feature. Select a site to read its notes, or open **Ship's log** to see every update in a list. Sites that are new or have changed since your last visit are marked **New**.
+Choose **Roadmap & news** on the title screen. Browse planned features and recent releases, or search titles, summaries and notes. **Previous** and **Next** follow the filtered list. On phones, **Browse updates** returns to the list and keeps your search. The game marks additions and status changes **New** until your next visit.
 
-To update the map, edit `entries` in `src/roadmap.ts`. Add each update at the end, in order. Set `status` to `buried`, `digging` or `unearthed`, and add the release `date` once it ships. The trail, islands and labels lay themselves out for up to about two dozen sites. `npm test` checks the entries.
+To publish an update, edit `entries` in `src/roadmap.ts`. Keep released entries in chronological order. Use the original status keys `buried` (planned), `digging` (in progress) or `unearthed` (released) and give released features a `date`. Keep each entry's ID stable so returning players see changes in status. Run `npm test` to check the entries.
 
 ## Invite friends
 

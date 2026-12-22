@@ -67,19 +67,48 @@ try {
   chartroom.on("pageerror", (e) => errors.push(e));
   await chartroom.goto(url);
   await chartroom.click('[data-menu="roadmap"]');
-  assert.equal(await chartroom.locator("#menu .site").count(), entries.length);
-  assert.equal(await chartroom.locator("#menu .site.fresh").count(), 0);
-  const dig = entries.findIndex((e) => e.status !== "unearthed");
-  await chartroom.click(`#menu .site[data-menu="site-${dig}"]`);
-  assert.equal(
-    await chartroom.textContent("#menu .dig h3"),
-    entries[dig].title,
+  const rows = chartroom.locator("#menu .newsRow");
+  const title = () => chartroom.textContent("#menu .storyArt h3");
+  const plans = entries.filter((e) => e.status === "buried");
+  const releases = entries.filter((e) => e.status === "unearthed");
+  assert.equal(await rows.count(), entries.length);
+  assert.equal(await chartroom.locator("#menu .newsRow .fresh").count(), 0);
+  assert.equal(await title(), releases.at(-1).title);
+  await chartroom.click('[data-filter="buried"]');
+  assert.equal(await rows.count(), plans.length);
+  await rows.first().click();
+  assert.equal(await title(), plans[0].title);
+  await chartroom.click('[data-step="1"]');
+  assert.equal(await title(), plans[1].title);
+  assert.ok(await chartroom.locator('[data-step="1"]').isDisabled());
+  const search = chartroom.getByRole("searchbox");
+  await search.fill("Guns off the Narrows");
+  await chartroom.locator(".newsEmpty").waitFor();
+  await chartroom.click('[data-filter="unearthed"]');
+  assert.equal(await rows.count(), 1);
+  assert.equal(await title(), "Songs of the sea");
+  await search.fill("zzzzzzzzzz");
+  await chartroom.click("[data-reset]");
+  assert.equal(await rows.count(), entries.length);
+  await chartroom.setViewportSize({ width: 390, height: 844 });
+  await chartroom.click("[data-browse]");
+  await search.fill("storms");
+  await chartroom.click('[data-update="storms"]');
+  assert.equal(await title(), "Storms");
+  assert.equal(await search.isVisible(), false);
+  await chartroom.click("[data-browse]");
+  assert.equal(await search.inputValue(), "storms");
+  await search.clear();
+  await chartroom.click('[data-update="maiden-voyage"]');
+  assert.equal(await title(), entries[0].title);
+  assert.ok(
+    await chartroom
+      .locator(".newsReader")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
   );
-  await chartroom.click('[data-menu="logbook-all"]');
-  assert.equal(
-    await chartroom.locator("#menu .record").count(),
-    entries.length,
-  );
+  await chartroom.setViewportSize({ width: 844, height: 390 });
+  await chartroom.locator(".newsReader li").last().scrollIntoViewIfNeeded();
+  await chartroom.setViewportSize({ width: 1280, height: 800 });
   await chartroom.keyboard.press("Escape");
   await chartroom.locator("#menu .atlas").waitFor({ state: "hidden" });
   // Forget the newest entry, as if the last visit came before it.
@@ -91,9 +120,9 @@ try {
   await chartroom.reload();
   await chartroom.getByText("1 update since your last visit").waitFor();
   await chartroom.click('[data-menu="roadmap"]');
-  assert.equal(await chartroom.locator("#menu .site.fresh").count(), 1);
+  assert.equal(await chartroom.locator("#menu .newsRow .fresh").count(), 1);
   assert.equal(
-    await chartroom.textContent("#menu .dig h3"),
+    await chartroom.textContent("#menu .storyArt h3"),
     entries.at(-1).title,
   );
   await chartroom.close();

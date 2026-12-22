@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { area, entries, harbor, layout, latest, when } from "../src/roadmap.js";
+import { archive, entries, latest, signature, when } from "../src/roadmap.js";
 
 test("roadmap entries are complete and in voyage order", () => {
   assert.equal(new Set(entries.map((e) => e.id)).size, entries.length);
@@ -27,8 +27,10 @@ test("roadmap entries are complete and in voyage order", () => {
         e.id + " has no ship date until unearthed",
       );
   }
-  assert.equal(entries[harbor()].status, "unearthed");
-  assert.equal(latest(), entries[harbor()]);
+  assert.equal(
+    latest(),
+    entries.filter((e) => e.status === "unearthed").at(-1),
+  );
   assert.equal(when({ ...entries[0], date: "2026-12-21" }), "21 Dec 2026");
   assert.equal(
     when({ ...entries[0], status: "buried", date: undefined, when: undefined }),
@@ -36,19 +38,21 @@ test("roadmap entries are complete and in voyage order", () => {
   );
 });
 
-test("dig sites stay on the parchment and apart for any number of entries", () => {
-  for (let n = 1; n <= 24; n++) {
-    const { sites, radius, span } = layout(n);
-    assert.equal(sites.length, n);
-    assert.ok(radius >= 30 && span > 6, "room for islands and labels at " + n);
-    for (const p of sites) {
-      assert.ok(p.x >= area.left - 30 && p.x <= area.right + 30, "x at " + n);
-      assert.ok(p.y >= area.top - 140 && p.y <= area.bottom + 30, "y at " + n);
-    }
-    for (let i = 0; i < n; i++)
-      for (let j = i + 1; j < n; j++) {
-        const d = Math.hypot(sites[i].x - sites[j].x, sites[i].y - sites[j].y);
-        assert.ok(d > radius * 1.8, `sites ${i} and ${j} overlap at ${n}`);
-      }
-  }
+test("archive groups plans and puts the most recent release first", () => {
+  assert.equal(new Set(archive()).size, entries.length);
+  assert.equal(archive("unearthed")[0], latest());
+  assert.deepEqual(
+    archive("buried"),
+    entries.filter((e) => e.status === "buried"),
+  );
+  assert.ok(
+    archive("all", "  GuNS OFF the Narrows ").some(
+      (e) => e.id === "soundtrack",
+    ),
+  );
+  assert.deepEqual(archive("buried", "Guns off the Narrows"), []);
+  assert.notEqual(
+    signature(latest()),
+    signature({ ...latest(), status: "buried" }),
+  );
 });

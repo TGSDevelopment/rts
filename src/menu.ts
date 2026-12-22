@@ -8,10 +8,6 @@ import {
   entries,
   latest,
   renderAtlas,
-  revealSite,
-  selectSite,
-  selectedSite,
-  showLog,
   signature,
 } from "./roadmap.js";
 
@@ -83,7 +79,7 @@ const store = {
   },
 };
 export const captainName = () => store.get("blackwake-name") || "Captain Morgan";
-// Roadmap sites as of the last visit, so new or changed ones can be flagged.
+// Roadmap entries as of the last visit, so new or changed ones can be flagged.
 // Returns null before the first visit, when nothing counts as news yet.
 const SEEN = "blackwake-roadmap-seen";
 function unseen() {
@@ -198,12 +194,6 @@ function choose(act: string) {
     case "scene":
       show(n, true);
       return;
-    case "site":
-      selectSite(atlas(), n);
-      return;
-    case "logbook":
-      showLog(atlas(), arg);
-      return;
     case "solo":
       options.launch({ type: "solo", seat: n, name: captainName() }, here);
       return;
@@ -275,19 +265,20 @@ function roadmapNote() {
     ? news + (news === 1 ? " update" : " updates") + " since your last visit"
     : "Latest: " + latest().title;
 }
-// The roadmap replaces the whole title screen with a treasure map on the captain's desk.
+// Pause the title gallery while the archive is open.
 function chartRoadmap() {
   const map = atlas(),
     on = view === "roadmap";
   const opening = on && map.hidden;
+  if (!on && !map.hidden) show(scene, true);
+  map.hidden = !on;
+  root().classList.toggle("charting", on);
   if (opening) {
+    clearInterval(timer);
     renderAtlas(map, new Set((unseen() ?? []).map(signature)));
     store.set(SEEN, entries.map(signature).join(" "));
   }
-  map.hidden = !on;
-  if (opening) revealSite(map);
-  root().classList.toggle("charting", on);
-  if (on && keyboard) selectedSite(map)?.focus({ preventScroll: true });
+  if (opening && keyboard) map.querySelector("button")?.focus();
   return on;
 }
 
