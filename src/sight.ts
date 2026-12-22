@@ -1,3 +1,4 @@
+import { viewSalvo } from "./salvo.js";
 import { sightRange } from "./refit.js";
 import {
   type Game,
@@ -64,13 +65,18 @@ export function perspective(g: Game, i: number): Game {
   const memory = record(g, i, tiles);
   const islands: Port[] = [];
   for (const o of g.ports) {
-    if (tiles.has(o.p)) islands.push(o.owner === i ? o : facade(o));
-    else if (memory.islands[o.p]) islands.push(memory.islands[o.p]);
+    if (tiles.has(o.p)) {
+      const port = o.owner === i ? o : facade(o);
+      // Only the two belligerents see the siege. Never save it in chart memory.
+      if (o.siege?.attacker === i) port.siege = { ...o.siege };
+      islands.push(port);
+    } else if (memory.islands[o.p]) islands.push(memory.islands[o.p]);
   }
   // Explicit allow-list. Seeds, private journals, queued encounters and other
   // captains' supply lines must never cross the wire.
   return {
     seed: 0,
+    storms:g.storms,
     turn: g.turn,
     next: 0,
     resolving: false,
@@ -91,7 +97,8 @@ export function perspective(g: Game, i: number): Game {
           id: v.id,
           owner: v.owner,
           name: v.name,
-          members: v.members.map(({ kind, hp, xp, tech }) => ({
+          members: v.members.map(({ kind, hp, xp, tech,name,captain }) => ({
+            name,captain,
             kind,
             hp,
             xp,
@@ -116,6 +123,12 @@ export function perspective(g: Game, i: number): Game {
           fast: battle.fast,
           deadline: battle.deadline,
           live: battle.live,
+          salvo:
+            battle.salvo &&
+            viewSalvo(
+              battle.salvo,
+              battle.ids.findIndex((id) => vessel(g, id)?.owner === i),
+            ),
         }
       : undefined,
     reports: g.reports

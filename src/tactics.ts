@@ -27,6 +27,8 @@ export function deploy(fleets: Fleet[]): Arena {
   const units = fleets.flatMap((s, side) =>
     s.members.map((h, slot) => ({
       kind: h.kind,
+      name:h.name,
+      captain:h.captain,
       hp: h.hp,
       xp: h.xp,
       tech: h.tech,
@@ -42,11 +44,16 @@ export function deploy(fleets: Fleet[]): Arena {
       hold: false,
       course: [],
       boost: 0,
-      reload: 1,
+      reload: 0,
+      portReload: 0,
+      rigging: 100,
       heal: true,
     })),
   );
-  return { units, time: 150, fx: [], shots: [] };
+  const wind =
+    ((Math.random() < 0.5 ? -1 : 1) * Math.PI) / 2 +
+    (Math.random() - 0.5) * 0.7;
+  return { units, time: 150, wind, fx: [], shots: [] };
 }
 export function command(b: Arena, side: number, a: Order) {
   const ids = a.units;
@@ -133,6 +140,11 @@ export function command(b: Arena, side: number, a: Order) {
     }
     return;
   }
+  if (a.type === "chain") {
+    const state = group.some((u) => !u.chain);
+    for (const u of group) u.chain = state;
+    return;
+  }
   if (a.type === "hold") {
     const state = group.some((u) => !u.hold);
     for (const u of group) u.hold = state;
@@ -144,7 +156,8 @@ export function command(b: Arena, side: number, a: Order) {
   }
   if (a.type === "heal") {
     for (const u of group)
-      if (u.heal && u.hp < maxHull(u)) {
+      if (u.heal && (u.hp < maxHull(u) || (u.rigging ?? 100) < 100)) {
+        u.rigging = 100;
         u.heal = false;
         u.hp = Math.min(maxHull(u), u.hp + battleRepair(u));
       }
@@ -159,46 +172,73 @@ function sail(
   destination: Pos | undefined,
   face: number | undefined,
   loaded: boolean,
+  wind: number,
 ) {
   const direction = destination
     ? Math.atan2(destination.y - u.y, destination.x - u.x)
     : (face ?? u.heading);
   const delta = diff(direction - u.heading);
-  const turn = dt * turnRate(u);
+  const rig = (u.rigging ?? 100) / 100;
+  const steerage = 0.47 + 0.53 * Math.min(1, u.speed / 20);
+  const turn = dt * turnRate(u) * steerage * (0.6 + 0.4 * rig);
   u.heading = diff(u.heading + clamp(delta, -turn, turn));
   const speed =
-    sailingSpeed(u) * (loaded ? 1 : 0.6) * (u.boost > 11 ? 1.75 : 1);
+    sailingSpeed(u) *
+    (loaded ? 1 : 0.6) *
+    (u.boost > 11 ? 1.6 : 1) *
+    rig *
+    // Running before the wind is quick, beating directly into it is slow.
+    (1 +
+      0.22 * Math.cos(u.heading - wind) -
+      0.48 * Math.max(0, -Math.cos(u.heading - wind)) ** 3);
   const wanted = destination
-    ? Math.min(speed, distance(u, destination) * 2.7) *
+    ? Math.min(speed, distance(u, destination) * 1.55) *
       Math.max(0, Math.cos(delta))
     : 0;
-  u.speed += clamp(wanted - u.speed, -dt * 180, dt * 85);
+  u.speed += clamp(wanted - u.speed, -dt * 44, dt * 18);
   u.vx = Math.cos(u.heading) * u.speed;
   u.vy = Math.sin(u.heading) * u.speed;
   Object.assign(u, point(u.x + u.vx * dt, u.y + u.vy * dt));
   if (u.course.length && distance(u, u.course[0]) < 12) u.course.shift();
 }
+function screened(b: Arena, u: Fighter, target: Fighter) {
+  const dx = target.x - u.x,
+    dy = target.y - u.y;
+  return b.units.some((v) => {
+    if (v === u || v.side !== u.side || v.hp <= 0) return false;
+    const t = ((v.x - u.x) * dx + (v.y - u.y) * dy) / (dx * dx + dy * dy);
+    return (
+      t > 0 && t < 1 && Math.hypot(v.x - u.x - t * dx, v.y - u.y - t * dy) < 27
+    );
+  });
+}
 function broadside(b: Arena, n: number, target: Fighter) {
   const u = b.units[n],
     range = distance(u, target);
-  if (range > reach(u) || u.reload > 0 || u.hold) return false;
+  if (range > reach(u) || u.hold) return false;
   const bearing = Math.atan2(target.y - u.y, target.x - u.x);
   if (Math.abs(Math.cos(bearing - u.heading)) > 0.61) return false;
+  const port = Math.sin(bearing - u.heading) < 0;
+  if ((port ? (u.portReload ?? 0) : u.reload) > 0 || screened(b, u, target))
+    return false;
   // Fire down the length of the enemy deck for a raking bonus.
   const rake = Math.cos(bearing - target.heading);
-  const bonus = rake > 0.83 ? 1.8 : rake < -0.83 ? 1.4 : 1;
-  const duration = 0.32 + range / 470;
+  const falloff = 1 - 0.48 * clamp((range / reach(u) - 0.62) / 0.38, 0, 1);
+  const bonus = (rake > 0.83 ? 2 : rake < -0.83 ? 1.4 : 1) * falloff;
+  const duration = 0.26 + range / 360;
   (u.service ??= emptyService()).shots++;
   b.shots.push({
     from: n,
     start: { x: u.x, y: u.y },
     x: target.x + target.vx * duration * 0.88,
     y: target.y + target.vy * duration * 0.88,
-    damage: volley(u, bonus),
+    damage: Math.max(1, volley(u, bonus * (u.chain ? 0.35 : 1))),
+    chain: u.chain,
     time: duration,
     duration,
   });
-  u.reload = reloadTime(u);
+  if (port) u.portReload = reloadTime(u);
+  else u.reload = reloadTime(u);
   return true;
 }
 export function simulate(
@@ -213,6 +253,7 @@ export function simulate(
     if (u.hp <= 0) continue;
     u.boost = Math.max(0, u.boost - dt);
     u.reload = Math.max(0, u.reload - dt);
+    u.portReload = Math.max(0, (u.portReload ?? 0) - dt);
     const enemies = living
       .filter((v) => v.side !== u.side)
       .sort((a, c) => distance(u, a) - distance(u, c));
@@ -225,17 +266,28 @@ export function simulate(
     let dst: Pos | undefined = u.course[0],
       face: number | undefined = u.face;
     if (ai || u.target !== undefined) {
-      if (range > reach(u) * 0.84) dst = target;
-      else {
+      if (range > reach(u) * 0.72) dst = target;
+      else if (screened(b, u, target)) {
+        // Clear a friendly line of fire before turning to engage.
+        const flank = u.y > 360 ? -1 : 1;
+        dst = point(
+          u.x - flank * Math.sin(bearing) * 90,
+          u.y + flank * Math.cos(bearing) * 90,
+        );
+      } else {
         const dir = Math.sin(bearing - u.heading) >= 0 ? 1 : -1;
         face = bearing - (dir * Math.PI) / 2;
       }
     }
     if (ai && u.heal && u.hp < maxHull(u) * 0.38) {
       u.heal = false;
-      u.hp += 20;
+      u.rigging = 100;
+      u.hp = Math.min(maxHull(u), u.hp + battleRepair(u));
     }
-    sail(u, dt, dst, face, !!fleets[u.side].food);
+    if (ai)
+      u.chain =
+        target.speed > 25 && (target.rigging ?? 100) > 80 && u.slot === 1;
+    sail(u, dt, dst, face, !!fleets[u.side].food, b.wind ?? Math.PI / 2);
     if (!broadside(b, n, target) && u.target === undefined)
       enemies.some((e) => broadside(b, n, e));
   }
@@ -258,7 +310,8 @@ export function simulate(
         (u) =>
           u.side !== b.units[shot.from].side &&
           u.hp > 0 &&
-          distance(shot, u) < 40,
+          distance(shot, u) <
+            (u.kind === "scout" ? 19 : u.kind === "line" ? 33 : 26),
       )
       .sort((a, c) => distance(a, shot) - distance(c, shot))[0];
     if (hit) {
@@ -266,6 +319,7 @@ export function simulate(
       record.hits++;
       record.damage += Math.min(hit.hp, shot.damage);
       hit.hp = Math.max(0, hit.hp - shot.damage);
+      if (shot.chain) hit.rigging = Math.max(35, (hit.rigging ?? 100) - 35);
       if (!hit.hp) hit.sankAt = b.time;
     }
     b.fx.push({ x: shot.x, y: shot.y, t: 0.85, hit: !!hit });
@@ -279,7 +333,15 @@ export function simulate(
     living.find((u) => u.side === 1)!.hp = 1;
     return 1;
   }
-  if (!strength[0] || !strength[1] || b.time <= 0)
-    return strength[0] > strength[1] ? 0 : 1;
+  if (!strength[0] || !strength[1]) return strength[0] ? 0 : 1;
+  if (b.time <= 0) {
+    const start = fleets.map((s) =>
+      s.members.reduce((sum, h) => sum + h.hp, 0),
+    );
+    return Math.min(start[0], strength[0]) * start[1] >
+      Math.min(start[1], strength[1]) * start[0]
+      ? 0
+      : 1;
+  }
   return undefined;
 }

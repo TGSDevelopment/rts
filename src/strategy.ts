@@ -3,7 +3,7 @@ import {
   type Game,
   type Port,
   dist,
-  ports,
+  openPorts,
   land,
   has,
   warship,
@@ -142,7 +142,7 @@ export const accepts = (s: Fleet, k: Charter) =>
       ? has(s, "trade")
       : warship(s);
 export const docked = (g: Game, s: Fleet) =>
-  ports(g, s.owner).some((o) => dist(o.p, s.p) === 1);
+  openPorts(g, s.owner).some((o) => dist(o.p, s.p) === 1);
 export function progress(g: Game, s: Fleet) {
   const v = s.voyage;
   if (!v) return "";

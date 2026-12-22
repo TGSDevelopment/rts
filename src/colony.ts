@@ -12,6 +12,7 @@ import {
   type Census,
   dist,
   ports,
+  openPorts,
   specs,
   maxHull,
 } from "./world.js";
@@ -203,6 +204,10 @@ export const recruitment = (o: Port) => {
 };
 export const captureCrew = (o: Port) =>
   15 + 10 * level(o, "fort") + 5 * coastalLevel(o, "chains");
+export const siegeGoal = (o: Port) => 1 + o.level + level(o, "fort");
+export const siegeStores = (o: Port) => (o.level === 2 ? 10 : 6);
+export const rallyCost = 25;
+export const assaultCost = 10;
 
 export type Factor = [label: string, value: number];
 const sum = (f: Factor[]) => f.reduce((n, [, v]) => n + v, 0);
@@ -291,8 +296,8 @@ export function income(g: Game, i: number) {
     (n, o) => {
       const y = yields(o);
       return {
-        gold: n.gold + y.gold,
-        wood: n.wood + y.wood,
+        gold: n.gold + (o.siege ? 0 : y.gold),
+        wood: n.wood + (o.siege ? 0 : y.wood),
         food: n.food + y.food - y.upkeep,
       };
     },
@@ -337,7 +342,7 @@ const approach = (now: number, target: number, rate: number) => {
 export function season(g: Game) {
   const repaired = new Map<Port, number>();
   for (const s of g.ships) {
-    const docks = ports(g, s.owner).filter((o) => dist(s.p, o.p) === 1);
+    const docks = openPorts(g, s.owner).filter((o) => dist(s.p, o.p) === 1);
     if (!docks.length) continue;
     const dock = docks.reduce((a, b) =>
       level(b, "drydock") > level(a, "drydock") ? b : a,
@@ -355,7 +360,7 @@ export function season(g: Game) {
     if (o.owner < 0) continue;
     settle(o, g.turn);
     const y = yields(o),
-      p = g.players[o.owner];
+      p = o.siege ?? g.players[o.owner];
     p.gold += y.gold;
     p.wood += y.wood;
     const fed = o.stock + y.food >= y.upkeep;

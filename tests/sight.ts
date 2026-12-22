@@ -69,12 +69,14 @@ test("private battle decisions, events and live ships stay with combatants", () 
   assert.deepEqual(outsider.log, []);
 });
 test("a lost remote port cannot remain in a former owner's fleet ledger", () => {
-  const g = create(7, [0, 1]);
+  const g = create(7, [0, 1, 2, 3]);
   const port = g.ports[0];
   perspective(g, 0);
   g.ships = g.ships.filter((v) => v.owner !== 0);
   const attacker = g.ships.find((v) => v.owner === 1)!;
   attacker.p = port.p + 1;
   order(g, 1, { type: "claim", id: attacker.id, target: port.p });
+  for (let turn = 0; turn < 3; turn++)
+    for (let i = 0; i < 4; i++) order(g, i, { type: "end" });
   assert.equal(land(perspective(g, 0), port.p)?.owner, 1);
 });

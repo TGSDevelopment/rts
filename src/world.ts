@@ -1,3 +1,4 @@
+import {bonus,type Officer} from "./captains.js";
 import type { BattleReport, OddsPoint } from "./reports.js";
 import type { Coast, Site, Voyage, Charter } from "./strategy.js";
 import { type Tech, fitted } from "./refit.js";
@@ -100,6 +101,8 @@ export const specs = {
 export type Kind = keyof typeof specs;
 export type Pos = { x: number; y: number };
 export type Hull = {
+  name?:string;
+  captain?:Officer;
   kind: Kind;
   hp: number;
   xp: number;
@@ -154,6 +157,15 @@ export type Fleet = {
   trail: number[];
   route?: { from: number; to: number; cargo: number };
   escort?: number;
+  explore?: boolean;
+  restock?: number;
+  shuttle?: {
+    target: number;
+    slot?: number;
+    harbor?: number;
+    leg: "wait" | "load" | "return";
+  };
+  autoNote?: string;
 };
 export type Work =
   | "market"
@@ -192,6 +204,16 @@ export type Port = {
   coast?: Partial<Record<Coast, number>>;
   breach?: number;
   silenced?: number;
+  siege?: {
+    attacker: number;
+    fleet: number;
+    progress: number;
+    goal: number;
+    rallied: boolean;
+    assault: boolean;
+    gold: number;
+    wood: number;
+  };
   // Colony state. Only the owner receives these; rivals see the fort alone.
   works?: Partial<Record<Work, number>>;
   pop?: number;
@@ -213,6 +235,7 @@ export type Duel = {
   fast: number[];
   deadline: number;
   live?: Arena;
+  salvo?: import("./salvo.js").Salvo;
   track?: OddsPoint[];
 };
 export type Formation = "line" | "column" | "wedge" | "preserve";
@@ -223,6 +246,9 @@ export type Fighter = Pos &
     heading: number;
     speed: number;
     reload: number;
+    portReload?: number;
+    chain?: boolean;
+    rigging?: number;
     boost: number;
     heal: boolean;
     course: Pos[];
@@ -238,9 +264,11 @@ export type Shot = Pos & {
   time: number;
   duration: number;
   start: Pos;
+  chain?: boolean;
   damage: number;
 };
 export type Arena = {
+  wind?: number;
   units: Fighter[];
   shots: Shot[];
   time: number;
@@ -251,7 +279,9 @@ type Survey = {
   islands: Record<number, Port>;
   journal: string[];
 };
+export type Storm={p:number;radius:number;starts:number;ends:number};
 export type Game = {
+  storms?:Storm[];
   reports?: BattleReport[];
   registry?: number;
   charts?: Record<number, Survey>;
@@ -271,7 +301,11 @@ export type Game = {
   result?: { title: string; detail: string; id: number; audience?: number[] };
 };
 export type Order = {
+  name?:string;
+  captain?:Officer|null;
   type: string;
+  enabled?: boolean;
+  threshold?: number;
   id?: number;
   target?: number;
   kind?: Kind;
@@ -318,8 +352,19 @@ export const vessel = (g: Game, id?: number) =>
 export const at = (g: Game, p: number) => g.ships.find((s) => s.p === p);
 export const ports = (g: Game, i: number) =>
   g.ports.filter((o) => o.owner === i);
+export const openPorts = (g: Game, i: number) =>
+  ports(g, i).filter((o) => !o.siege);
+export const besieging = (g: Game, s: Fleet) =>
+  g.ports.find((o) => o.siege?.fleet === s.id);
+export const blockaded = (g: Game, r: NonNullable<Fleet["route"]>) =>
+  !!(land(g, r.from)?.siege || land(g, r.to)?.siege);
+export const relief = (g: Game, o: Port) =>
+  g.ships.some(
+    (s) => s.owner === o.owner && warship(s) && dist(s.p, o.p) === 1,
+  );
 export const fleet = (g: Game, i: number) =>
   g.ships.filter((s) => s.owner === i);
+export const consumption=(h:Hull)=>Math.max(1,specs[h.kind].burn-bonus(h).ration);
 export function stats(s: Pick<Fleet, "members">) {
   const t = {
     hp: 0,
@@ -336,7 +381,7 @@ export function stats(s: Pick<Fleet, "members">) {
     t.max += maxHull(h);
     t.power += power(h);
     t.crew += k.crew;
-    t.burn += k.burn;
+    t.burn += consumption(h);
     t.cap += capacity(h);
     t.speed = Math.min(t.speed, campaignSpeed(h));
   }
@@ -354,7 +399,7 @@ export const capacity = (h: Hull) =>
   (fitted(h, "nets") ? 35 : 0) +
   (fitted(h, "hold") ? 50 : 0);
 export const campaignSpeed = (h: Hull) =>
-  specs[h.kind].speed + Number(fitted(h, "topsails"));
+  specs[h.kind].speed + Number(fitted(h, "topsails"))+bonus(h).speed;
 export const reach = (h: Hull) =>
   (h.kind === "line"
     ? 375
@@ -362,31 +407,31 @@ export const reach = (h: Hull) =>
       ? 340
       : h.kind === "brig"
         ? 305
-        : 260) + (fitted(h, "optics") ? 45 : 0);
+        : 260) + (fitted(h, "optics") ? 45 : 0)+bonus(h).reach;
 export const reloadTime = (h: Hull) =>
   ((h.kind === "scout"
-    ? 34
+    ? 62
     : h.kind === "frigate"
-      ? 56
+      ? 98
       : h.kind === "line"
-        ? 68
-        : 46) -
-    (fitted(h, "drill") ? 8 : 0)) /
+        ? 118
+        : 82) -
+    (fitted(h, "drill") ? 8 : 0)-10*bonus(h).reload) /
   10;
 export const sailingSpeed = (h: Hull) =>
-  specs[h.kind].speed * 9 +
+  specs[h.kind].speed * 6 +
   (h.kind === "frigate" || h.kind === "line" ? 0 : 8) +
   (fitted(h, "canvas") ? 6 : 0) +
   (fitted(h, "royals") ? 9 : 0);
 export const turnRate = (h: Hull) =>
-  specs[h.kind].speed * 0.22 +
-  0.3 +
-  (((fitted(h, "wheel") ? 15 : 0) + (fitted(h, "rudder") ? 20 : 0)) * Math.PI) /
+  specs[h.kind].speed * 0.13 +
+  0.18 +
+  (((fitted(h, "wheel") ? 15 : 0) + (fitted(h, "rudder") ? 20 : 0)+bonus(h).turn) * Math.PI) /
     180;
 export const volley = (h: Hull, bonus = 1) =>
   Math.round(power(h) * 0.61 * bonus);
 export const power = (h: Hull) =>
-  specs[h.kind].power +
+  specs[h.kind].power + bonus(h).power +
   (fitted(h, "carriages") ? 3 : 0) +
   (fitted(h, "shot") ? 5 : 0) +
   (fitted(h, "ordnance") ? 7 : 0) +
@@ -398,26 +443,58 @@ export const rating = (s: Fleet) => stats(s).power;
 export const price = (i: number, k: Kind) =>
   specs[k].gold - (i === 1 && ["brig", "frigate", "line"].includes(k) ? 30 : 0);
 export const canMove = (s: Fleet) =>
-  s.route || s.escort ? 0 : Math.min(s.mp, Math.floor(s.food / stats(s).burn));
+  s.route || s.escort || s.shuttle
+    ? 0
+    : Math.min(s.mp, Math.floor(s.food / stats(s).burn));
 const sightCache = new WeakMap<Game, Set<number>>();
 export function clearWater(g: Game) {
   if (!g.sight) return undefined;
   if (!sightCache.has(g)) sightCache.set(g, new Set(g.sight.clear));
   return sightCache.get(g);
 }
+export function weatherAt(g:Game,p:number){
+  return g.storms?.find(storm=>storm.ends>=g.turn&&dist(p,storm.p)<=storm.radius);
+}
+export function rough(g:Game,p:number){
+  const storm=weatherAt(g,p);
+  return !!storm && storm.starts<=g.turn;
+}
+// A last unpaired movement point can still buy a hex. Otherwise a one-move
+// formation could never reach shelter. Supplies still burn per hex sailed.
+export function sailingCost(g:Game,from:number,path:number[]){
+  let mp=0;
+  for(const q of path){
+    mp+=rough(g,from)||rough(g,q)?2:1;
+    from=q;
+  }
+  return mp;
+}
+export function sailingLeg(g:Game,s:Fleet,path:number[]){
+  let mp=s.mp,from=s.p,n=0;
+  while(mp>0 && n<path.length){
+    const to=path[n++];
+    mp-=rough(g,from)||rough(g,to)?2:1;
+    from=to;
+  }
+  return path.slice(0,n);
+}
 export function paths(
   g: Game,
   s: Fleet,
   limit = canMove(s),
   clear = clearWater(g),
+  planning=false,
 ) {
   const blocked = new Set([...g.ports, ...g.ships].map((o) => o.p));
   const result = new Map<number, number[]>([[s.p, []]]);
   for (const [p, path] of result) {
-    if (path.length >= limit) continue;
+    if (path.length >= limit || (!planning && sailingCost(g,s.p,path)>=s.mp)) continue;
     for (const q of near(p))
-      if ((!clear || clear.has(q)) && !blocked.has(q) && !result.has(q))
-        result.set(q, [...path, q]);
+      if ((!clear || clear.has(q)) && !blocked.has(q)){
+        const prior=result.get(q);
+        if(!prior || (!planning && prior.length===path.length+1 && sailingCost(g,s.p,[...path,q])<sailingCost(g,s.p,prior)))
+          result.set(q, [...path, q]);
+      }
   }
   return result;
 }
@@ -445,7 +522,7 @@ export function tradeLane(
 export function approach(g: Game, s: Fleet, p: number, clear = clearWater(g)) {
   let best: number[] | undefined;
   for (const [q, path] of paths(g, s, canMove(s), clear))
-    if (dist(q, p) === 1 && (!best || path.length < best.length)) best = path;
+    if (dist(q, p) === 1 && (!best || sailingCost(g,s.p,path)<sailingCost(g,s.p,best))) best = path;
   return best;
 }
 export function odds(a: Fleet, b: Fleet) {

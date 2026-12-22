@@ -1,3 +1,14 @@
+import {
+  automate,
+  dispatch,
+  standingOrder,
+  detached,
+  reconcile,
+} from "./automation.js";
+import {forecast,weatherDamage} from "./weather.js";
+import {commandRegistry} from "./captains.js";
+import {sailingLeg,sailingCost} from "./world.js";
+import { startSalvo, playSalvo } from "./salvo.js";
 import { recordBattle, rewards, sampleOdds } from "./reports.js";
 import {
   tradeGold,
@@ -47,6 +58,10 @@ import {
   at,
   create as make,
   defended,
+  besieging,
+  blockaded,
+  openPorts,
+  relief,
   dist,
   factions,
   fleet,
@@ -66,6 +81,10 @@ import {
 import { deploy, command, simulate } from "./tactics.js";
 import {
   captureCrew,
+  siegeGoal,
+  siegeStores,
+  assaultCost,
+  rallyCost,
   canBuild,
   berth,
   buildCost,
@@ -82,6 +101,7 @@ import {
 } from "./colony.js";
 export function create(seed: number, humans: number[]) {
   const g = make(seed, humans);
+  forecast(g);
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
   return g;
 }
@@ -106,7 +126,7 @@ export function upgradeSave(g: Game) {
   }
 }
 function organize(g: Game, s: Fleet, a: Order) {
-  const port = ports(g, s.owner).find((o) => dist(o.p, s.p) === 1);
+  const port = openPorts(g, s.owner).find((o) => dist(o.p, s.p) === 1);
   requireRule(port, "Dock beside a friendly port first.");
   requireRule(!s.route && !s.escort, "End the assignment first.");
   if (a.type === "refit") {
@@ -142,6 +162,10 @@ function organize(g: Game, s: Fleet, a: Order) {
     );
     return;
   }
+  requireRule(
+    !s.restock && !detached(g, s),
+    "End auto resupply and wait for the tender before reorganizing.",
+  );
   if (a.type === "detach") {
     requireRule(
       !s.voyage,
@@ -169,8 +193,12 @@ function organize(g: Game, s: Fleet, a: Order) {
         s !== other &&
         s.owner === other.owner &&
         !other.voyage &&
+        !besieging(g, other) &&
         !other.route &&
         !other.escort &&
+        !other.shuttle &&
+        !other.restock &&
+        !g.ships.some((v) => v.shuttle?.target === other.id) &&
         dist(port.p, other.p) === 1,
       "Both fleets must be free at this port.",
     );
@@ -221,6 +249,8 @@ function spend(g: Game, i: number, gold: number, wood = 0, crew = 0) {
   p.crew -= crew;
 }
 function move(g: Game, s: Fleet, path: number[]) {
+  path=sailingLeg(g,s,path);
+  const cost=sailingCost(g,s.p,path);
   passage(g, s, path);
   if (path.length) {
     s.trail = [...s.trail, ...path].slice(-12);
@@ -234,7 +264,7 @@ function move(g: Game, s: Fleet, path: number[]) {
     }
     s.p = path.at(-1)!;
   }
-  s.mp -= path.length;
+  s.mp = Math.max(0,s.mp-cost);
   s.food -= path.length * stats(s).burn;
 }
 function cancel(g: Game, s: Fleet) {
@@ -260,54 +290,179 @@ function claim(g: Game, s: Fleet, o: Port) {
   requireRule(warship(s), "Send a scout or warship.");
   if (o.owner < 0) {
     spend(g, s.owner, 120, 35, 10);
+    o.owner = s.owner;
     o.level = 1;
     o.stock = s.honors?.includes("colony") ? 65 : 40;
     settle(o, g.turn);
     if (s.voyage?.kind === "colony" && !s.voyage.count)
       advance(s, "colony", o.p);
-  } else {
-    requireRule(!defended(g, o), "Sink the defending ships first.");
-    const crew = captureCrew(o);
-    requireRule(
-      g.players[s.owner].crew >= crew,
-      "Storming this fort takes " + crew + " crew.",
-    );
-    const guns = battery(o, g.turn);
-    if (!guns.silent) {
-      requireRule(
-        stats(s).hp - s.members.length >= guns.damage,
-        "Too damaged to storm the shore. Bombard first.",
-      );
-      shoreDamage(s, guns.damage);
-    }
-    spend(g, s.owner, 0, 0, crew);
-    for (const v of fleet(g, o.owner)) {
-      if (
-        v.voyage?.kind === "colony" &&
-        v.voyage.count === 1 &&
-        v.voyage.islands[0] === o.p
-      ) {
-        v.voyage.islands = [];
-        v.voyage.count = 0;
-      }
-    }
-    for (const v of g.ships)
-      if (v.route && (v.route.from === o.p || v.route.to === o.p)) cancel(g, v);
-    // The assault breaches the walls and leaves the townsfolk wary.
-    if (level(o, "fort")) o.works!.fort! -= 1;
-    o.taken = g.turn;
-    o.happy = Math.min(o.happy ?? 30, 30);
-    o.morale = 20;
-    o.history = [];
-    settle(o, g.turn);
+    s.mp = 0;
+    log(g, factions[s.owner].name + " founded " + o.name + ".", s.owner);
+    checkWin(g);
+    return;
   }
+  requireRule(!o.siege, "A landing party is already ashore.");
+  requireRule(!defended(g, o), "Sink the defending ships first.");
+  const crew = captureCrew(o);
+  requireRule(
+    g.players[s.owner].crew >= crew,
+    "This landing needs " + crew + " crew.",
+  );
+  requireRule(
+    s.food >= siegeStores(o),
+    "Load supplies for the first siege turn.",
+  );
+  const guns = battery(o, g.turn);
+  if (!guns.silent) {
+    requireRule(
+      stats(s).hp - s.members.length >= guns.damage,
+      "Too damaged to land. Bombard first.",
+    );
+    shoreDamage(s, guns.damage);
+  }
+  spend(g, s.owner, 0, 0, crew);
+  s.mp = 0;
+  o.siege = {
+    attacker: s.owner,
+    fleet: s.id,
+    progress: 0,
+    goal: siegeGoal(o),
+    rallied: false,
+    assault: false,
+    gold: 0,
+    wood: 0,
+  };
+  log(
+    g,
+    "Siege of " +
+      o.name +
+      " · " +
+      s.name +
+      " landed " +
+      crew +
+      " crew. The harbor is closed.",
+    s.owner,
+    o.owner,
+  );
+}
+
+function rally(g: Game, o: Port) {
+  const siege = o.siege!;
+  o.stock -= rallyCost;
+  siege.rallied = true;
+  siege.goal++;
+  log(
+    g,
+    "Siege of " + o.name + " · The garrison raised a second barricade.",
+    o.owner,
+    siege.attacker,
+  );
+}
+
+function finishSiege(g: Game, o: Port, reason?: string) {
+  const siege = o.siege!;
   const prior = o.owner;
-  o.owner = s.owner;
+  delete o.siege;
+  // Production was held locally. Pay it once, to whoever holds the port.
+  const victor = g.players[reason ? prior : siege.attacker];
+  victor.gold += siege.gold;
+  victor.wood += siege.wood;
+  if (reason) {
+    log(
+      g,
+      "Siege of " + o.name + " lifted · " + reason + " Trade can resume.",
+      prior,
+      siege.attacker,
+    );
+    return;
+  }
+  for (const v of fleet(g, prior)) {
+    if (
+      v.voyage?.kind === "colony" &&
+      v.voyage.count === 1 &&
+      v.voyage.islands[0] === o.p
+    ) {
+      v.voyage.islands = [];
+      v.voyage.count = 0;
+    }
+    if (v.route && (v.route.from === o.p || v.route.to === o.p)) {
+      // Cargo already at sea belongs to the merchant, not to the captured port.
+      const other = land(g, v.route.from === o.p ? v.route.to : v.route.from);
+      if (other?.owner === prior) other.stock += v.route.cargo;
+      cancel(g, v);
+      log(g, v.name + " lost its route through " + o.name + ".", prior);
+    }
+  }
+  o.owner = siege.attacker;
+  if (level(o, "fort")) o.works!.fort! -= 1;
+  o.taken = g.turn;
+  o.happy = Math.min(o.happy ?? 30, 30);
+  o.morale = 20;
+  o.history = [];
+  settle(o, g.turn);
   const old = g.charts?.[prior];
   if (old) old.islands[o.p] = facade(o, g.turn);
-  s.mp = 0;
-  log(g, factions[s.owner].name + " took " + o.name + ".", s.owner, prior);
-  checkWin(g);
+  log(
+    g,
+    "Siege of " +
+      o.name +
+      " · " +
+      factions[o.owner].name +
+      " occupied the port and seized " +
+      siege.gold +
+      " gold, " +
+      siege.wood +
+      " timber and " +
+      o.stock +
+      " stores.",
+    prior,
+    o.owner,
+  );
+}
+
+// After encounters, production and docking, so a relief fleet can fight for
+// the harbor and captured stores stay intact until the new owner's first order.
+function resolveSieges(g: Game) {
+  for (const o of g.ports) {
+    const siege = o.siege;
+    if (!siege) continue;
+    const s = vessel(g, siege.fleet);
+    if (!s || s.owner !== siege.attacker || !warship(s) || dist(s.p, o.p) !== 1)
+      finishSiege(g, o, "The landing party lost naval support.");
+    else if (relief(g, o))
+      finishSiege(g, o, "Relief ships reached the harbor.");
+    else if (s.food < siegeStores(o))
+      finishSiege(g, o, "The camp ran out of supplies.");
+    else {
+      s.food -= siegeStores(o);
+      siege.progress += siege.assault ? 2 : 1;
+      siege.assault = false;
+      if (siege.progress >= siege.goal) finishSiege(g, o);
+      else {
+        s.mp = 0;
+        const stage =
+          siege.progress === 1
+            ? "The beachhead holds."
+            : siege.goal - siege.progress === 1
+              ? "The gates are exposed."
+              : "Trenches reach the walls.";
+        log(
+          g,
+          "Siege of " +
+            o.name +
+            " · " +
+            stage +
+            " " +
+            siege.progress +
+            "/" +
+            siege.goal +
+            " advances.",
+          siege.attacker,
+          o.owner,
+        );
+      }
+    }
+  }
 }
 function build(g: Game, i: number, o: Port, k: Kind, escorts: Kind[] = []) {
   requireRule(
@@ -368,8 +523,42 @@ export function order(g: Game, i: number, a: Order) {
       resolveTurn(g);
     return;
   }
+  if (a.type === "rally" || a.type === "assault" || a.type === "withdraw") {
+    requireRule(o?.siege, "No active siege.");
+    const siege = o.siege;
+    if (a.type === "rally") {
+      requireRule(
+        o.owner === i && !siege.rallied && o.stock >= rallyCost,
+        "Rally once per siege with " + rallyCost + " local stores.",
+      );
+      rally(g, o);
+    } else {
+      requireRule(siege.attacker === i);
+      if (a.type === "withdraw") finishSiege(g, o, "The attackers withdrew.");
+      else {
+        requireRule(
+          siege.progress > 0 &&
+            !siege.assault &&
+            siege.goal - siege.progress >= 2,
+          "Establish a beachhead and leave at least two advances.",
+        );
+        spend(g, i, 0, 0, assaultCost);
+        siege.assault = true;
+        log(
+          g,
+          "Siege of " +
+            o.name +
+            " · Reinforcements are preparing to storm the walls.",
+          i,
+          o.owner,
+        );
+      }
+    }
+    return;
+  }
   if (a.type === "defense") {
     requireRule(o && o.owner === i);
+    requireRule(!o.siege, "The harbor is under siege.");
     const k = a.coast;
     requireRule(
       typeof k === "string" && Object.hasOwn(defenses, k),
@@ -389,6 +578,7 @@ export function order(g: Game, i: number, a: Order) {
   }
   if (["build", "upgrade", "recruit", "improve"].includes(a.type)) {
     requireRule(o && o.owner === i);
+    requireRule(!o.siege, "The harbor is under siege.");
     settle(o, g.turn);
     if (a.type === "recruit") {
       const r = recruitment(o);
@@ -426,6 +616,23 @@ export function order(g: Game, i: number, a: Order) {
     return;
   }
   requireRule(s && s.owner === i, "Select your ship.");
+  if(["renameFleet","renameShip","captain"].includes(a.type)){
+    commandRegistry(g,s,a);
+    s.mp=Math.min(s.mp,stats(s).speed);
+    return;
+  }
+  if (a.type === "restock" || a.type === "explore")
+    return standingOrder(g, s, a);
+  requireRule(!s.shuttle, "End the supply run first.");
+  if (a.type === "route" || a.type === "escort")
+    requireRule(
+      !s.explore && !s.restock && !detached(g, s),
+      "End automation first.",
+    );
+  requireRule(
+    !besieging(g, s),
+    "Withdraw the landing party at the port first.",
+  );
   if (a.type === "charter") {
     const k = a.charter;
     requireRule(typeof k === "string" && Object.hasOwn(charters, k));
@@ -474,7 +681,7 @@ export function order(g: Game, i: number, a: Order) {
   }
   if (a.type === "refuel" || a.type === "repair") {
     requireRule(
-      dest && dest.owner === i && dist(dest.p, s.p) === 1,
+      dest && !dest.siege && dest.owner === i && dist(dest.p, s.p) === 1,
       "Sail next to a friendly port.",
     );
     if (a.type === "refuel")
@@ -551,7 +758,7 @@ export function order(g: Game, i: number, a: Order) {
       );
       const path = approach(g, s, t.p, clear);
       requireRule(
-        path && path.length < s.mp,
+        path && sailingCost(g,s.p,path) < s.mp,
         "Keep one movement point to attack.",
       );
       move(g, s, path);
@@ -560,9 +767,14 @@ export function order(g: Game, i: number, a: Order) {
       return;
     }
     case "route": {
-      const from = ports(g, i).find((o) => dist(o.p, s.p) === 1);
+      const from = openPorts(g, i).find((o) => dist(o.p, s.p) === 1);
       requireRule(
-        from && has(s, "trade") && dest && dest.owner === i && dest !== from,
+        from &&
+          has(s, "trade") &&
+          dest &&
+          !dest.siege &&
+          dest.owner === i &&
+          dest !== from,
         "Dock a merchant beside a different friendly port.",
       );
       requireRule(dist(from.p, dest.p) <= 32, "Choose a port within 32 hexes.");
@@ -588,6 +800,7 @@ export function order(g: Game, i: number, a: Order) {
 }
 
 function trade(g: Game, s: Fleet) {
+  if (blockaded(g, s.route!)) return;
   const r = s.route!,
     dest = land(g, r.to)!,
     escort = guard(g, s);
@@ -631,7 +844,10 @@ function trade(g: Game, s: Fleet) {
 }
 function bot(g: Game, i: number) {
   const pl = g.players[i],
-    bases = ports(g, i);
+    bases = openPorts(g, i);
+  const threatened = ports(g, i).filter((o) => o.siege);
+  for (const o of threatened)
+    if (!o.siege!.rallied && o.stock >= rallyCost && !relief(g, o)) rally(g, o);
   if (!bases.length && !fleet(g, i).length) return;
   if (
     bases.length &&
@@ -684,6 +900,8 @@ function bot(g: Game, i: number) {
     if (!s.mp || s.route || s.escort || g.winner !== undefined) continue;
     const nearest = <T extends { p: number }>(values: T[]) =>
       values.sort((a, b) => dist(a.p, s.p) - dist(b.p, s.p))[0];
+    const rescue = nearest([...threatened]);
+    if (rescue && warship(s) && dist(rescue.p, s.p) === 1) continue;
     if (has(s, "supply")) {
       for (const v of fleet(g, i)) if (dist(s.p, v.p) === 1) refuel(v, s);
       continue;
@@ -706,9 +924,40 @@ function bot(g: Game, i: number) {
     const reserve = home
       ? Math.max(5, dist(home.p, s.p) + stats(s).speed * 2)
       : 5;
-    const resupply = s.food < stats(s).burn * reserve && home;
-    const hunting = enemy && dist(enemy.p, s.p) <= 7;
-    const target = resupply || (hunting ? enemy : island);
+    // Raiders can start across the ocean from home. If the return trip
+    // is impossible, look for a local foothold instead of stranding them.
+    const resupply =
+      home &&
+      dist(home.p, s.p) - 1 <= Math.floor(s.food / stats(s).burn) &&
+      s.food < stats(s).burn * reserve;
+    const invasion = nearest(
+      g.ports.filter((o) => {
+        if (o.owner < 0 || o.owner === i || o.siege || !clear.has(o.p))
+          return false;
+        const guns = battery(o, g.turn);
+        return (
+          !defended(g, o) &&
+          pl.crew >= captureCrew(o) &&
+          s.food >=
+            siegeStores(o) * siegeGoal(o) +
+              (dist(s.p, o.p) - 1) * stats(s).burn &&
+          (guns.silent || stats(s).hp - s.members.length >= guns.damage)
+        );
+      }),
+    );
+    // Don't abandon a clear landing to chase a distant sighting.
+    const hunting = enemy && dist(enemy.p, s.p) <= (invasion ? 3 : 7);
+    const relieving =
+      rescue &&
+      dist(rescue.p, s.p) <= stats(s).speed * 2 &&
+      s.food >= (dist(rescue.p, s.p) - 1) * stats(s).burn;
+    const target = relieving
+      ? rescue
+      : resupply
+        ? home
+        : hunting
+          ? enemy
+          : (invasion ?? island);
     if (!target) {
       // Explore different sectors without reading uncharted island positions.
       const sector = s.id + Math.floor(g.turn / 8);
@@ -726,10 +975,12 @@ function bot(g: Game, i: number) {
     for (const [p, path] of paths(g, s))
       if (dist(p, target.p) < dist(best.at(-1) ?? s.p, target.p)) best = path;
     move(g, s, best);
-    if (!s.mp || dist(target.p, s.p) !== 1 || resupply) continue;
+    if (!s.mp || dist(target.p, s.p) !== 1 || resupply || relieving) continue;
     if (hunting && s.food) {
       s.mp = 0;
       g.queue.push([s.id, guard(g, enemy).id]);
+    } else if (target === invasion) {
+      if (s.food >= siegeStores(invasion)) claim(g, s, invasion);
     } else if (
       !hunting &&
       g.turn % 4 === 0 &&
@@ -746,6 +997,7 @@ function bot(g: Game, i: number) {
 function resolveTurn(g: Game) {
   g.resolving = true;
   for (const s of g.ships) if (s.route) trade(g, s);
+  automate(g, move);
   for (let i = 0; i < 4; i++)
     if (!g.players[i].human && g.winner === undefined) bot(g, i);
   nextEncounter(g);
@@ -783,6 +1035,7 @@ function nextEncounter(g: Game) {
     }
     if (o.breach) o.breach = Math.max(0, o.breach - guns.recovery);
   }
+  weatherDamage(g);
   // Preserve end-of-turn values before new supplies and dockyard repairs.
   for (const s of g.ships) {
     if (!g.players[s.owner].human) continue;
@@ -793,10 +1046,15 @@ function nextEncounter(g: Game) {
   for (const p of g.players) p.done = false;
   season(g);
   for (const s of g.ships) {
-    const dock = ports(g, s.owner).find((o) => dist(s.p, o.p) === 1);
+    const dock = openPorts(g, s.owner).find((o) => dist(s.p, o.p) === 1);
     if (dock) refuel(s, dock);
     s.mp = stats(s).speed;
   }
+  resolveSieges(g);
+  forecast(g);
+  // A fleet which used its last move can launch with the new turn's allowance.
+  for (const s of [...g.ships])
+    if (s.restock && !s.shuttle) dispatch(g, s, move);
   checkWin(g);
 }
 function encounter(g: Game, a: Fleet, b: Fleet) {
@@ -812,10 +1070,16 @@ function award(g: Game, w: Fleet, l: Fleet, manual: boolean) {
   g.players[w.owner].gold += gold;
   const excess = Math.max(0, w.food + food - stats(w).cap);
   w.food += food - excess;
-  const home = ports(g, w.owner)[0];
+  const home = openPorts(g, w.owner)[0];
   if (home) home.stock += excess;
+  for (const s of [w, l]) {
+    const port = besieging(g, s);
+    if (port && (s === l || !warship(s)))
+      finishSiege(g, port, "The landing party lost naval support.");
+  }
   cancel(g, l);
   g.ships = g.ships.filter((s) => s.id !== l.id);
+  reconcile(g);
   const title =
       w.name + " defeated " + l.name + " · " + w.members.length + " survived",
     detail =
@@ -856,7 +1120,15 @@ function duelOrder(g: Game, i: number, a: Order) {
   const d = g.duel!,
     side = d.ids.findIndex((id) => vessel(g, id)?.owner === i);
   requireRule(side !== -1, "Only combatants can give orders.");
+  if (d.salvo) return gridTurn(g, side, a);
   if (!d.live) {
+    if (a.type === "salvo") {
+      const ships = d.ids.map((id) => vessel(g, id)!);
+      const human = ships.map((s) => g.players[s.owner].human);
+      d.salvo = startSalvo(ships, human);
+      d.deadline = human.every(Boolean) ? Date.now() + 60000 : 0;
+      return;
+    }
     if (a.type === "fast") {
       if (!d.fast.includes(i)) d.fast.push(i);
       tick(g, 0);
@@ -868,9 +1140,29 @@ function duelOrder(g: Game, i: number, a: Order) {
   }
   command(d.live, side, a);
 }
+function gridTurn(g: Game, side: number, a?: Order) {
+  const d = g.duel!,
+    b = d.salvo!,
+    turn = b.turn;
+  const ships = d.ids.map((id) => vessel(g, id)!);
+  const winner = playSalvo(
+    b,
+    ships.map((s) => g.players[s.owner].human),
+    side,
+    a,
+  );
+  if (winner !== undefined) return complete(g, ships, winner);
+  if (d.deadline && turn !== b.turn) d.deadline = Date.now() + 35000;
+  // The network and local clocks broadcast on a duel transition.
+  if (!a) g.duel = { ...d };
+}
 export function tick(g: Game, dt: number) {
   const d = g.duel;
   if (!d) return;
+  if (d.salvo) {
+    if (d.deadline && Date.now() >= d.deadline) gridTurn(g, d.salvo.turn);
+    return;
+  }
   const ships = d.ids.map((id) => vessel(g, id)!);
   if (!d.live) {
     if (
@@ -886,10 +1178,17 @@ export function tick(g: Game, dt: number) {
   const side = simulate(b, ships, g.players, dt);
   sampleOdds(d, ships, side !== undefined);
   if (side === undefined) return;
+  complete(g, ships, side);
+}
+function complete(g: Game, ships: Fleet[], side: number) {
+  const d = g.duel!;
   recordBattle(g, ships, side);
   const w = ships[side];
   w.members = w.members.flatMap((h, index) => {
-    const u = b.units.find((v) => v.side === side && v.slot === index)!;
+    const result = d.salvo?.boards[side].ships[index];
+    const u = result
+      ? { hp: result.end, service: result }
+      : d.live!.units.find((v) => v.side === side && v.slot === index)!;
     if (!u.hp) return [];
     const service = h.service ?? emptyService();
     if (u.service) {

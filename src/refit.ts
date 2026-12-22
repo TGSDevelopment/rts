@@ -1,3 +1,4 @@
+import {bonus} from "./captains.js";
 import type { Hull, Fleet, Port } from "./world.js";
 
 // Rows correspond to the five rows of refits.png. Each column is a fork:
@@ -143,8 +144,8 @@ export function unavailable(h: Hull, t: Tech, port?: Port) {
   return "";
 }
 export const extraRepairs = (h: Hull) => (fitted(h, "caulking") ? 6 : 0);
-export const battleRepair = (h: Hull) => (fitted(h, "carpenters") ? 55 : 30);
+export const battleRepair = (h: Hull) => (fitted(h, "carpenters") ? 55 : 30)+bonus(h).repair;
 export const sightRange = (h: Hull) =>
   (h.kind === "scout" ? 5 : 3) +
   Number(fitted(h, "compass")) +
-  Number(fitted(h, "lookout"));
+  Number(fitted(h, "lookout"))+bonus(h).sight;

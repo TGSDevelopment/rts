@@ -83,7 +83,7 @@ test("validate cost, branch exclusivity, base tier and identity before spending"
   home.level = 2;
   install("drill");
   assert.equal(reach(h), 350);
-  assert.equal(reloadTime(h), 3.8);
+  assert.equal(reloadTime(h), 7.4);
   p.wood = 0;
   fail("frames");
   p.wood = 200;

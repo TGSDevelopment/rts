@@ -9,6 +9,8 @@ import {
 export type OddsPoint = [seconds: number, chance: number];
 export type ShipOutcome = {
   kind: Kind;
+  name?:string;
+  captain?:import("./captains.js").Officer;
   serial?: number;
   start: number;
   end: number;
@@ -22,6 +24,7 @@ export type BattleReport = {
   turn: number;
   manual: boolean;
   seconds: number;
+  rounds?: number;
   winner: number;
   sides: { name: string; owner: number; ships: ShipOutcome[] }[];
   track: OddsPoint[];
@@ -60,29 +63,33 @@ export function recordBattle(
     id: ships[1 - winner].id,
     turn: g.turn,
     manual: !!b,
+    rounds: d.salvo?.round,
     winner,
     seconds: b ? Math.round((150 - Math.max(0, b.time)) * 100) / 100 : 0,
     track: d.track ?? [[0, odds(ships[0], ships[1])]],
-    loot: rewards(ships[winner], !!b),
+    loot: rewards(ships[winner], !!b || !!d.salvo),
     sides: ships.map((s, j) => ({
       owner: s.owner,
       name: s.name,
-      ships: s.members.map((h, slot) => {
-        const u = b?.units.find((v) => v.side === j && v.slot === slot);
-        return {
-          kind: h.kind,
-          serial: h.serial,
-          start: h.hp,
-          end: u?.hp ?? (j === winner ? quickHP![slot] : 0),
-          shots: u?.service?.shots ?? 0,
-          hits: u?.service?.hits ?? 0,
-          damage: u?.service?.damage ?? 0,
-          lostAt:
-            !u || u.hp || u.sankAt === undefined
-              ? undefined
-              : Math.max(0, 150 - u.sankAt),
-        };
-      }),
+      ships:
+        d.salvo?.boards[j].ships ??
+        s.members.map((h, slot) => {
+          const u = b?.units.find((v) => v.side === j && v.slot === slot);
+          return {
+            kind: h.kind,
+                name:h.name,captain:h.captain,
+            serial: h.serial,
+            start: h.hp,
+            end: u?.hp ?? (j === winner ? quickHP![slot] : 0),
+            shots: u?.service?.shots ?? 0,
+            hits: u?.service?.hits ?? 0,
+            damage: u?.service?.damage ?? 0,
+            lostAt:
+              !u || u.hp || u.sankAt === undefined
+                ? undefined
+                : Math.max(0, 150 - u.sankAt),
+          };
+        }),
     })),
   };
   const w = ships[winner];

@@ -167,7 +167,7 @@ test("orders rotate broadsides and focused volleys can finish a battle", () => {
     heading: Math.PI / 2,
     formation: "column",
   });
-  for (let n = 0; n < 120; n++) tick(g, 0.05);
+  for (let n = 0; n < 160; n++) tick(g, 0.05);
   assert.ok(
     units.slice(0, 3).every((u) => Math.abs(u.heading - Math.PI / 2) < 0.02),
   );

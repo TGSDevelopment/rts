@@ -71,6 +71,10 @@ test("coastal fire, boarding and temporary suppression have real costs", () => {
   assert.ok(!battery(o, g.turn + 1).silent);
   order(g, 0, { ...bombard, type: "claim" });
   assert.equal(stats(s).hp, hp - 8);
+  assert.equal(o.owner, 1);
+  end(g);
+  assert.equal(o.siege?.progress, 1);
+  end(g);
   assert.equal(o.owner, 0);
 });
 test("settlement charter requires fortifying the claimed port and pays once", () => {
