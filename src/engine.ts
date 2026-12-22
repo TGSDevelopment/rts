@@ -87,13 +87,9 @@ import {
   siegeStores,
   assaultCost,
   rallyCost,
-
-  berth,
-
   facade,
   level,
   maxLevel,
-  recruitment,
   repairCost,
   season,
   settle,
@@ -103,7 +99,8 @@ import {
 } from "./colony.js";
 import {build,train,captureYard,produce,manage,appoint,govern,landingForce} from "./production.js";
 import {peaceful,negotiations,dividend,expire} from "./diplomacy.js";
-import {closeBooks,ironFor,purchase,payPowder,powderFor} from "./economy.js";
+import {rivalry, equipRival, aidRival} from "./rivals.js";
+import {closeBooks,purchase,payPowder,powderFor} from "./economy.js";
 import {respond,dispatchTurn} from "./dispatches.js";
 import {begin,adopt,bombardment,founding,commerce,studyTurn} from "./research.js";
 import {settings, campaignWinner} from "./campaign.js";
@@ -863,17 +860,8 @@ function bot(g: Game, i: number) {
   for (const o of threatened)
     if (!o.siege!.rallied && o.stock >= rallyCost && !relief(g, o)) rally(g, o);
   if (!bases.length && !fleet(g, i).length) return;
-  const ordered=ports(g,i).reduce((n,o)=>n+(o.yard?.length??0),0);
-  const needed=ports(g,i).reduce((n,o)=>n+(o.yard?.[0]?.crew??0),0);
-  if(pl.crew<Math.max(30,needed)){
-    const barracks=bases.find(o=>!o.training?.length && (o.pop??0)>=recruitment(o).crew+10);
-    if(barracks && pl.gold>=recruitment(barracks).gold)train(g,barracks);
-  }
-  if(fleet(g,i).length+ordered<5 && pl.gold>=200 && pl.wood>=40){
-    const b=bases.find(o=>!o.yard?.length && berth(g,o)!==undefined);
-    const kind=b?.level===2?"brig":"scout";
-    if(b&&(!pl.accounts||pl.accounts.iron>=ironFor(pl,[kind])))build(g,b,kind);
-  }
+  const policy = rivalry(g);
+  equipRival(g, i, bases);
   const unassigned=bases.find(o=>!o.specialty);
   if(g.turn>=5&&unassigned&&pl.gold>=420&&pl.wood>=100){
     spend(g,i,120,35);
@@ -911,32 +899,38 @@ function bot(g: Game, i: number) {
     o.works![k] = level(o, k) + 1;
   }
   for (const s of fleet(g, i)) {
-    if (!s.mp || s.route || s.escort || g.winner !== undefined) continue;
+    if (!s.mp || s.route || s.escort || besieging(g,s) || g.winner !== undefined) continue;
     const nearest = <T extends { p: number }>(values: T[]) =>
       values.sort((a, b) => dist(a.p, s.p) - dist(b.p, s.p))[0];
     const rescue = nearest([...threatened]);
     if (rescue && warship(s) && dist(rescue.p, s.p) === 1) continue;
     if (has(s, "supply")) {
-      for (const v of fleet(g, i)) if (dist(s.p, v.p) === 1) refuel(v, s);
+      if (s.members.length === 1 && bases.length) aidRival(g,s);
+      if (!s.shuttle) for (const v of fleet(g, i)) if (dist(s.p, v.p) === 1) refuel(v, s);
       continue;
     }
     if (has(s, "trade")) {
       const from = bases.find((b) => dist(s.p, b.p) === 1),
         to = nearest(bases.filter((b) => b !== from));
-      if (from && to && dist(from.p, to.p) < 24)
-        s.route = { from: from.p, to: to.p, cargo: 0 };
+      if (from && to && dist(from.p, to.p) <= 32) {
+        const cargo = Math.min(25, Math.max(0, from.stock - 35));
+        from.stock -= cargo;
+        s.route = { from: from.p, to: to.p, cargo };
+      }
       continue;
     }
     const clear = visible(g, i);
     const enemy = nearest(
-      g.ships.filter((v) => v.owner !== i && !peaceful(g,i,v.owner)&& clear.has(v.p)),
+      g.ships.filter((v) => v.owner !== i && !peaceful(g,i,v.owner) && clear.has(v.p) &&
+        (!policy.minOdds || odds(s, guard(g,v)) >= policy.minOdds)),
     );
-    const island = nearest(
-      g.ports.filter((o) => o.owner < 0 && clear.has(o.p)),
-    );
+    // Once expansion stops, patrol instead of waiting forever off a neutral island.
+    const island = bases.length < policy.settlements
+      ? nearest(g.ports.filter((o) => o.owner < 0 && clear.has(o.p)))
+      : undefined;
     const home = nearest([...bases]);
     const reserve = home
-      ? Math.max(5, dist(home.p, s.p) + stats(s).speed * 2)
+      ? Math.max(5, dist(home.p, s.p) + (g.rules?.goal === "navy" ? 2 : stats(s).speed * 2))
       : 5;
     // Raiders can start across the ocean from home. If the return trip
     // is impossible, look for a local foothold instead of stranding them.
@@ -960,7 +954,7 @@ function bot(g: Game, i: number) {
       }),
     );
     // Don't abandon a clear landing to chase a distant sighting.
-    const hunting = enemy && dist(enemy.p, s.p) <= (invasion ? 3 : 7);
+    const hunting = enemy && dist(enemy.p, s.p) <= (invasion ? 3 : policy.pursuit);
     const relieving =
       rescue &&
       dist(rescue.p, s.p) <= stats(s).speed * 2 &&
@@ -981,7 +975,8 @@ function bot(g: Game, i: number) {
       );
       let leg: number[] = [];
       for (const [q, path] of paths(g, s, canMove(s), clear))
-        if (dist(q, waypoint) < dist(leg.at(-1) ?? s.p, waypoint)) leg = path;
+        if (dist(q, waypoint) < dist(leg.at(-1) ?? s.p, waypoint) &&
+          (!home || path.length + dist(q, home.p) <= Math.floor(s.food / stats(s).burn))) leg = path;
       move(g, s, leg);
       continue;
     }
@@ -998,12 +993,12 @@ function bot(g: Game, i: number) {
     } else if (target === invasion) {
       if (s.food >= siegeStores(invasion)) claim(g, s, invasion);
     } else if (
-      !hunting &&
-      g.turn % 4 === 0 &&
+      island && !hunting &&
+      g.turn % policy.expansion === 0 &&
       pl.gold >= 120 &&
       pl.wood >= 35 &&
       pl.crew >= 10 &&
-      bases.length < 8
+      bases.length < policy.settlements
     ) {
       claim(g, s, island);
       bases.push(island);

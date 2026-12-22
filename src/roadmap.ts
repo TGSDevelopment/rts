@@ -376,6 +376,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "rival-difficulty",
+    title: "Choose your rivals’ difficulty",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Choose Cadet, Captain or Admiral when starting a solo campaign.",
+    notes: [
+      "Admirals expand sooner, build larger fleets and avoid fights at poor odds.",
+      "Rivals pursue merchant deliveries and larger territories under the corresponding victory rules.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

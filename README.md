@@ -180,6 +180,12 @@ In **New campaign**, expand **Campaign rules & map seed** before choosing a fact
 
 Choose eight or sixteen ports, 1,000 delivered stores, 12 naval victories or the highest score after 60 turns. Score awards 100 per port, 30 per victory and one per ten stores delivered. A tie continues until broken. Eliminating every rival wins under any rule. Open **Faction standings** for the current race. Older saves and private rooms use standard settings.
 
+### Computer captains
+
+Choose **Cadet**, **Captain** (default) or **Admiral** under **Rival difficulty**. Rivals can settle new islands every six, four or two turns respectively. Their normal fleet targets are four, five and seven. Admirals avoid initiating fights below 35% projected odds, seek frigates and train veterans when they can afford them. They use the regular prices, crew, production queues and resources.
+
+Trade rivals aim for three merchants once they can connect ports, with two additional fleet slots in their plans. Empire, naval and timed-score rivals can expand to sixteen ports through settlement. Naval rivals also replace lost scouts for longer patrols. Idle tenders seek out stranded ships.
+
 ## Shipyards and crew training
 
 In **Overview**, train sailors in parallel with ship construction. Training reserves local settlers immediately and adds crew only upon graduation. Each queue works on its first order and completes at most one per turn. Training finishes before launches. Choose **Move first** to switch projects without losing progress. **Overtime** buys one extra shift for 50 gold and 15 local stores once per port per turn. Launches and graduation still happen at turn end. Cancellation refunds the unworked fraction of gold and timber and returns trainees to the island.

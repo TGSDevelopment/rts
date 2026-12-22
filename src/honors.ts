@@ -59,7 +59,7 @@ export function hall() {
     ? `<p>${wins.length} victories in ${list.length} campaigns${wins.length ? " · Fastest win on turn " + best : ""}</p>
     <p>Last 24 results on this device. Replay a solo map to try a new strategy.</p>` +
     list.map((v,n) => `<section class="honor">
-      <small>${options.goal[v.rules.goal]} · Turn ${v.turn}</small>
+      <small>${options.difficulty[v.rules.difficulty]} · ${options.goal[v.rules.goal]} · Turn ${v.turn}</small>
       <h3 style="color:${factions[v.seat].color}">${factions[v.seat].name}</h3>
       <strong>${v.seat === v.winner ? "Victory" : "Defeat by " + factions[v.winner].name}</strong>
       ${summary(v)}

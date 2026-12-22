@@ -283,14 +283,14 @@ const remote =
   "<p>This browser edition plays solo against computer captains. To sail with friends, download the source and run <b>npm run host</b>. The README explains how.</p>";
 
 function campaignOptions(){
- const labels={economy:"Economy",events:"Story events",goal:"Victory",pace:"Production pace",density:"Island density",weather:"Storms",resources:"Starting reserves"};
+ const labels={difficulty:"Rival difficulty",economy:"Economy",events:"Story events",goal:"Victory",pace:"Production pace",density:"Island density",weather:"Storms",resources:"Starting reserves"};
  const chosen=settings(form);
  const controls=(Object.keys(labels) as (keyof typeof labels)[]).map(key=>
    `<label>${labels[key]}<select name="${key}">${Object.entries(settingsList[key]).map(([id,label])=>`<option value="${id}" ${chosen[key]===id?"selected":""}>${label}</option>`).join("")}</select></label>`
  ).join("");
  return `<details class="campaignOptions" ${notice?"open":""}><summary>Campaign rules &amp; map seed</summary>${controls}
  ${field("seed","Map seed",form.seed??"",'placeholder="Random" inputmode="numeric" maxlength="10"')}
- <p>Production pace applies to shipbuilding and crew training. All captains start with the same reserves. Eliminate every rival to win under any rule.</p></details>`;
+ <p>Cadet rivals expand slowly. Admirals found ports more often, field larger fleets and avoid poor odds. All captains start with the same reserves. Production pace affects ships and crew. Eliminate every rival to win under any rule.</p></details>`;
 }
 function roadmapNote() {
   const news = unseen()?.length;

@@ -63,6 +63,7 @@ try {
   await history.tap(".campaignOptions summary");
   await history.fill('[name="seed"]',"0");
   await history.selectOption('[name="pace"]',"epic");
+  await history.selectOption('[name="difficulty"]',"hard");
   await choose("solo-2");
   await history.waitForSelector('[data-act="multi"]');
   await history.evaluate(()=>{
@@ -82,6 +83,7 @@ try {
   await choose("replay-0");
   assert.equal(await history.inputValue('[name="seed"]'),"0");
   assert.equal(await history.inputValue('[name="pace"]'),"epic");
+  assert.equal(await history.inputValue('[name="difficulty"]'),"hard");
   await choose("solo-1");
   await history.waitForSelector('[data-act="multi"]');
   assert.deepEqual(await history.evaluate(()=>{

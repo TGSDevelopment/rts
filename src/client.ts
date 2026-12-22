@@ -826,7 +826,7 @@ function panel() {
               g.turn +
               " · Saved on the host",
           ) +
-          hint(objective(g).label+" · Production "+campaignOptions.pace[(g.rules??defaults).pace]+" · Storms "+campaignOptions.weather[(g.rules??defaults).weather])+
+          hint(objective(g).label+" · Rivals "+campaignOptions.difficulty[g.rules?.difficulty??"normal"]+" · Production "+campaignOptions.pace[(g.rules??defaults).pace]+" · Storms "+campaignOptions.weather[(g.rules??defaults).weather])+
           button("load", "Resume saved game", "wide") +
           button("admiralty","The Admiralty","wide") +
           button("factions", "Faction standings", "wide") +
