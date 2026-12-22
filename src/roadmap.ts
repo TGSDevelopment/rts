@@ -153,39 +153,68 @@ export const entries: Entry[] = [
   {
     id: "land-sieges",
     title: "Land sieges",
-    status: "digging",
-    when: "Next update",
+    status: "unearthed",
+    date: "2026-12-22",
     summary:
-      "Capturing a port becomes a campaign of its own. Land a party, keep the camp supplied and hold off relief fleets.",
+      "Capturing a port is now a campaign of its own. Land a party, keep the camp supplied and hold off relief fleets.",
     notes: [
-      "Outposts fall after two advances and naval bases after three. Forts add more.",
-      "Storm the walls to spend extra crew on a second advance in one turn.",
-      "Defenders can raise barricades or break the siege with a fleet.",
-      "Trade and construction pause at a port under siege.",
+      "Outposts fall after two advances and naval bases after three. Each fort level adds one more.",
+      "Storm the walls to commit extra crew for a second advance in one turn.",
+      "Defenders can raise a barricade or lift the siege with a fleet alongside.",
+      "Trade, construction and recruitment pause at a port under siege.",
     ],
   },
   {
     id: "fog-salvo",
     title: "Fog Salvo battles",
-    status: "digging",
-    when: "Next update",
+    status: "unearthed",
+    date: "2026-12-22",
     summary:
-      "A new way to fight: hidden fleets on a reef-strewn grid, where captains trade salvos and fire flares to find each other.",
+      "A new way to fight. Hide your fleet on a private 8 by 8 chart strewn with reefs, then trade salvos and fire flares to find the enemy.",
     notes: [
       "Damaged ships take up fewer squares.",
-      "The smaller fleet gets an extra flare.",
-      "Results feed the same battle reports as other engagements.",
+      "The smaller fleet fires first and gets three flares instead of two.",
+      "Multiplayer turns run on a clock. Solo play has no timer.",
+      "Results carry back into the campaign and its battle reports.",
     ],
   },
   {
     id: "standing-orders",
     title: "Standing orders",
-    status: "digging",
-    when: "Next update",
+    status: "unearthed",
+    date: "2026-12-22",
     summary:
-      "Send a free fleet to explore on its own, turn after turn, until you call it back.",
+      "Give a fleet standing orders from Automation, and it carries them out every turn until you recall it.",
     notes: [
-      "Exploring fleets chart unknown waters without an order every turn.",
+      "Explorers chart new water, avoid nearby enemies and keep a route home.",
+      "Auto resupply sends a supply ship to restock a fleet that runs low.",
+      "The ledger shows each fleet's current assignment.",
+    ],
+  },
+  {
+    id: "storms",
+    title: "Storms",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary:
+      "Storms now sweep the archipelago. Each one is forecast a turn ahead and rages for three turns.",
+    notes: [
+      "Ships caught in the open face a 40% chance of damage each turn. Shelter beside a port cuts that to 10%.",
+      "A storm can cripple a ship but never sinks it.",
+      "Warnings appear in your journal and on the selected fleet.",
+    ],
+  },
+  {
+    id: "officers",
+    title: "Officers and ship names",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary:
+      "Post historical Royal Navy officers to your ships, and give every fleet and ship a name of your own.",
+    notes: [
+      "Six officers: Nelson, Cook, Pellew, Cochrane, Collingwood and Bligh.",
+      "Each has a specialty, from faster reloads to half the storm risk.",
+      "Every player can post each officer to one ship. Open Overview, then Captains.",
     ],
   },
   {
