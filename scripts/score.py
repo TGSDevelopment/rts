@@ -1,5 +1,5 @@
 """Render Blackwake's instrumental arrangements from the CC0 VSCO 2 CE library.
-Optional developer tool, independent of the game build. See AUDIO.md.
+Optional developer tool, independent of the game build. See docs/AUDIO.md.
 """
 import sys
 from pathlib import Path
@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 source = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/"
 samples = Path(".preview/ensemble")
-dest = Path("public/music")
+dest = Path("public/audio/music")
 library = {
     "flute": ("Woodwinds/Flute/susvib/LDFlute_susvib_{}_v1_1.wav", "C3 E3 A3 C4 E4 A4 C5"),
     "fiddle": ("Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_{}_p.wav", "G3 A3 C4 E4 G4 A4 C5 E5"),
@@ -177,7 +177,7 @@ def mix(name,bpm,meter,phrases,sections):
     print(name,round(len(out)/RATE,1),"seconds",flush=True)
 
 # All parts, accompaniment, dynamics and orchestration are local arrangements.
-# Traditional tune references are listed in AUDIO.md.
+# Traditional tune references are listed in docs/AUDIO.md.
 def render():
     jig = {
         "A":("daFgdadd","ded ede fef efg agf ede d5 A"),

@@ -23,13 +23,13 @@ Every push to `main` runs the tests and redeploys the site through `.github/work
 
 Open **Settings** on the title screen or **Audio settings** in the campaign menu. Music and sound effects have separate volume sliders. Set either to zero to mute it. This browser remembers both settings. Music starts with your first interaction and pauses when the tab is hidden.
 
-The four sailing tracks alternate period tunes and instrumental sea shanties. Use **Next track** to skip one. Combat has its own score. Sailing, construction, refits, storms and battles also have distinct sound effects. See [the recording notes](AUDIO.md) for credits and how to render the music. After building, run `node tests/audio.mjs` with Playwright Chromium installed to check playback and settings.
+The four sailing tracks alternate period tunes and instrumental sea shanties. Use **Next track** to skip one. Combat has its own score. Sailing, construction, refits, storms and battles also have distinct sound effects. See [the recording notes](docs/AUDIO.md) for credits and how to render the music. After building, run `npm run test:audio` with Playwright Chromium installed to check playback and settings.
 
 ## Roadmap and news
 
 Choose **Roadmap & news** on the title screen. Browse planned features and recent releases, or search titles, summaries and notes. **Previous** and **Next** follow the filtered list. On phones, **Browse updates** returns to the list and keeps your search. The game marks additions and status changes **New** until your next visit.
 
-To publish an update, edit `entries` in `src/roadmap.ts`. Keep released entries in chronological order. Use the original status keys `buried` (planned), `digging` (in progress) or `unearthed` (released) and give released features a `date`. Keep each entry's ID stable so returning players see changes in status. Run `npm test` to check the entries.
+To publish an update, edit `entries` in `src/client/menu/roadmap.ts`. Keep released entries in chronological order. Use the original status keys `buried` (planned), `digging` (in progress) or `unearthed` (released) and give released features a `date`. Keep each entry's ID stable so returning players see changes in status. Run `npm test` to check the entries.
 
 ## Invite friends
 
