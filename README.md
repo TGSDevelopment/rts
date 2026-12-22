@@ -183,6 +183,10 @@ In **Overview**, train sailors in parallel with ship construction. Training rese
 - Local stores contribute up to 50 supply points, one per two stores. Over the last five turns, delivered cargo contributes up to 30 points at 0.6 per store and each distinct supplying port contributes 10, up to 20. Every 20 points improves the modifier by 2 work, from −4 through +4. Empty routes earn nothing. Estimates assume current conditions and timely launches.
 - Sieges halt both queues. Capturing a port returns trainees to the population and transfers hull projects with 75% of their progress. Each project loses its old fleet assignment.
 
+### The Admiralty
+
+Open **Ports → The Admiralty**, use the ledger or press **P**. Sort by production capacity, supply, queued hulls, trainees, stores or income. Choose a port to manage both queues. **Supply map** shows scores on friendly ports in both map views. A cross indicates a siege. Tap the legend to close the overlay.
+
 ## Islands and coastal defenses
 
 New maps have roughly 130 islands across 4,480 hexes. The starting coves have matching opportunities. Farther out, randomly positioned islands sit at least five hexes apart. Ironwood forests produce 5 extra timber, fruit groves 12 extra stores and silver veins 14 extra gold per turn before efficiency. Barrier reefs add 8 shore damage and 12 battery strength. Older saves retain their existing islands and receive basic batteries at occupied ports.

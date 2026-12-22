@@ -14,6 +14,8 @@ import {
   overviewHit,
   overviewLabels,
 } from "./table.js";
+import {supplyColor} from "./resources.js";
+import {network} from "./production.js";
 import {
   W,
   weatherAt,
@@ -946,6 +948,18 @@ export function draw(
     ctx.fillStyle = "#732e21";
     ctx.fillRect(x - 32, y - 9, 64, 18);
     text(banner, x, y, 11, "#fff2d8");
+  }
+  if(table.supply)for(const o of g.ports){
+    if(o.owner!==i)continue;
+    const {x,y}=screen(o.p),score=network(g,o).score;
+    const color=o.siege?"#fff":supplyColor(score);
+    ctx.fillStyle=o.siege?"#000":"#071a22";
+    ctx.strokeStyle=color;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.arc(x,y,14,0,Math.PI*2);
+    ctx.fill();ctx.stroke();
+    text(o.siege?"×":String(score),x,y,12,color);
   }
   if (selected && range.has(hover)) {
     ctx.beginPath();

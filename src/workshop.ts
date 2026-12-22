@@ -3,6 +3,7 @@ import {
   type Port,
   type Project,
   vessel,
+  ports,
 } from "./world.js";
 import {
   type Lane,
@@ -12,8 +13,9 @@ import {
   refund,
   capacity,
 } from "./production.js";
-import { level } from "./colony.js";
-import { cost } from "./resources.js";
+
+import { level, yields, recruitment } from "./colony.js";
+import { cost, supplyColor } from "./resources.js";
 
 export function projectStatus(g: Game, o: Port, j: Project, rate: number) {
   if (o.siege) return "Suspended";
@@ -21,7 +23,9 @@ export function projectStatus(g: Game, o: Port, j: Project, rate: number) {
     waiting(g, o, j) ||
     (j.progress === j.work
       ? "Ready next turn"
-      : j.work-j.progress<=rate?"~1 turn":"~" + Math.ceil((j.work - j.progress) / rate) + " turns")
+      : j.work - j.progress <= rate
+        ? "~1 turn"
+        : "~" + Math.ceil((j.work - j.progress) / rate) + " turns")
   );
 }
 export function workshop(g: Game, o: Port, lane: Lane) {
@@ -62,4 +66,102 @@ export function workshop(g: Game, o: Port, lane: Lane) {
    ${tasks}
    ${list.length ? "<p>Overtime buys extra work for 50 gold and 15 stores once per turn. Cancel to recover unspent materials." + (yard ? " Ships join their assigned fleet if available or launch separately." : " Recruits return to the island on cancellation.") + "</p>" : ""}
  </section>`;
+}
+
+export const commandView = { sort: "supply", descending: false, port: -1 };
+export function admiralty(g: Game, i: number) {
+  const rows = ports(g, i).map((port) => {
+    const rates = productivity(g, port),
+      yard = port.yard ?? [],
+      training = port.training ?? [];
+    const status = (j: Project | undefined, r: number) =>
+      j ? projectStatus(g, port, j, r) : "Idle";
+    const y = yields(port);
+    return {
+      port,
+      rates,
+      yard,
+      training,
+      status,
+      name: port.name,
+      supply: rates.supply.score,
+      stock: port.stock,
+      output: rates.yard,
+      crew: training.reduce((a, v) => a + v.crew, 0),
+      ships: yard.reduce((a, v) => a + v.kinds!.length, 0),
+      gold: port.siege ? 0 : y.gold,
+      timber: port.siege ? 0 : y.wood,
+    };
+  });
+  const columns = {
+    name: "Port",
+    supply: "Supply",
+    stock: "Stores",
+    output: "Yard / turn",
+    ships: "Hulls",
+    crew: "Trainees",
+    gold: "Gold",
+    timber: "Timber",
+  };
+  const key = commandView.sort as keyof typeof columns;
+  rows.sort((a, b) => {
+    const x = a[key],
+      y = b[key];
+    const n =
+      typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
+    return n * (commandView.descending ? -1 : 1);
+  });
+  const selected = rows.find((v) => v.port.p === commandView.port) ?? rows[0];
+  const sum = (field: "ships" | "crew" | "gold" | "timber") =>
+    rows.reduce((n, v) => n + v[field], 0);
+  const heading = Object.entries(columns)
+    .map(
+      ([id, label]) =>
+        `<button data-act="sortYards-${id}" aria-pressed="${key === id}">${label}${key === id ? (commandView.descending ? " ↓" : " ↑") : ""}</button>`,
+    )
+    .join("");
+  const collection = rows
+    .map((v) => {
+      const { port: o, rates: r } = v;
+      const color = supplyColor(v.supply);
+      return `<button class="yardRow" aria-pressed="${v === selected}" data-act="inspectYard-${o.p}">
+      <strong>${o.name}</strong><span style="color:${color}">${v.supply}<em> / 100</em></span>
+      <span>${v.stock}<em> stores</em></span><span>${v.output}<em> work</em></span>
+      <span>${v.ships}<em> ${v.ships === 1 ? "hull" : "hulls"}</em></span><span>${v.crew}<em> training</em></span>
+      <span>+${v.gold}<em> gold</em></span><span>+${v.timber}<em> timber</em></span>
+      <small>${
+        o.siege
+          ? "Under siege · Work suspended"
+          : [v.yard[0], v.training[0]]
+              .map((j, n) =>
+                j
+                  ? projectName(j) +
+                    " · " +
+                    v.status(j, n ? r.training : r.yard)
+                  : "",
+              )
+              .filter(Boolean)
+              .join(" &nbsp; / &nbsp; ") || "Both queues idle"
+      }</small>
+    </button>`;
+    })
+    .join("");
+  const o = selected?.port;
+  const r = o && recruitment(o);
+  const train =
+    o && r && !o.siege
+      ? `<button data-act="recruit-${o.p}" ${g.paused || g.players[i].done || (o.training?.length ?? 0) >= capacity || g.players[i].gold < r.gold || (o.pop ?? 0) < r.crew + 10 ? "disabled" : ""}>Train ${r.crew} crew · ${r.gold} gold</button>`
+      : "";
+  return `<div class="admiralty"><div class="commandHead"><small>Turn ${g.turn} · ${rows.length} ports</small>
+ <h1>The Admiralty</h1><p>${sum("ships")} ${sum("ships") === 1 ? "hull" : "hulls"} ordered &nbsp; · &nbsp; ${sum("crew")} in training &nbsp; · &nbsp; ${g.players[i].crew} crew available</p></div>
+ <div class="commandTools"><span>Port income / turn &nbsp; +${sum("gold")} gold · +${sum("timber")} timber</span>
+ <button data-act="supplyMap">Supply map</button></div>
+ <div class="yardSort">${heading}</div>${collection || "<p>Establish an outpost to start production.</p>"}
+ ${
+   o
+     ? `<div class="commandTools"><strong>${o.name}</strong><button data-act="port-${o.p}">${o.siege ? "Defend" : "Port overview"}</button>
+ ${o.siege ? "" : `${train}<button data-act="openYard-${o.p}">Order ships</button>`}</div>
+ <div class="commandQueues">${workshop(g, o, "yard")}${workshop(g, o, "training")}</div>`
+     : ""
+ }</div>`;
 }

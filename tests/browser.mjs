@@ -425,6 +425,17 @@ try {
   ]);
   await click(a, "tab-ledger");
   await a.locator(".chart").first().waitFor();
+  await click(a,"close");
+  await a.keyboard.press("p");
+  assert.equal(await a.locator(".yardRow").count(),2);
+  await click(a,"sortYards-output");
+  await click(a,"inspectYard-1298");
+  await a.locator(".admiralty .job").getByText("Frigate + Scout sloop").waitFor();
+  await click(a,"recruit-1298");
+  await a.locator(".admiralty .job").getByText("20 sailors").waitFor();
+  await click(a,"supplyMap");
+  await a.locator(".supplyKey").click();
+  await a.keyboard.press("p");
   await click(a, "close");
   await click(a, "fleet");
   await click(a, "find-4");

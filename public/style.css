@@ -4599,3 +4599,38 @@ article.salvo.setup { width: min(540px,98vw); }
   .workshop .job>div+div {width:100%;}
   .job button {flex:auto;min-height:44px;}
 }
+
+/* Admiralty */
+.quarterTools,.commandTools,.commandQueues,.supplyKey {display:flex;align-items:center;gap:10px;}
+.quarterTools button {flex:1;font-size:12px;}
+button.supplyKey {position:absolute;top:125px;left:50%;transform:translateX(-50%);padding:8px 11px;gap:8px;font-size:12px;background:#07191fee;z-index:3;}
+.supplyKey i {width:75px;height:6px;background:linear-gradient(90deg,#ff8682,#ffb475,#f1d57c,#9cdb91,#58e4c9);}
+.commandHead {padding:24px 20px 16px;background:linear-gradient(90deg,#08191fff 0%,#08191fa0 57%,#08191f32),url(paintings/lanterns.webp) center 52%/cover;}
+.commandHead h1 {color:#ffedca;}
+.commandHead p {margin:6px 0;color:#f9ebcc;}
+.commandTools {flex-wrap:wrap;padding:13px 0;color:var(--muted);font-size:13px;}
+.commandTools>:first-child {margin-right:auto;}
+.commandTools strong {font:22px Georgia;color:var(--ivory);}
+.commandTools button {color:var(--brass);}
+.commandQueues {align-items:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+.commandQueues .workshop {margin:0;}
+.yardRow,.yardSort {display:grid;align-items:center;grid-template-columns:minmax(155px,1.75fr) repeat(7,1fr);width:100%;gap:0;}
+.yardRow em {display:none;}
+.yardSort button {font-size:12px;background:#07191f;border:0;color:var(--muted);padding:12px 0;}
+.yardSort [aria-pressed=true] {color:var(--brass);background:#33453e;}
+.yardRow {padding:11px 0;white-space:normal;border:0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums;}
+.yardRow strong,.yardRow small {text-align:left;margin-left:12px;}
+.yardRow strong {font:18px Georgia;color:#f9ebcc;}
+.yardRow small {grid-column:1/-1;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:5px;font-size:12px;}
+.yardRow[aria-pressed=true] {box-shadow:inset 3px 0 var(--brass);background:#34514877;}
+@media(max-width:850px){
+ .commandQueues {grid-template-columns:1fr;}
+ .yardSort {grid-template-columns:repeat(4,1fr);}
+ .yardRow {grid-template-columns:repeat(4,1fr);gap:7px 2px;font-size:13px;}
+ .yardRow strong {grid-column:span 4;}
+ .yardRow em {display:inline;font:11px Inter;color:var(--muted);}
+ .commandHead {padding:16px 10px;}
+ .commandTools strong {width:100%;}
+ .commandTools button {flex:auto;min-height:41px;}
+ .yardSort button {font-size:11px;}
+}

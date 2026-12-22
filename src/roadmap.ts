@@ -253,6 +253,18 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "admiralty",
+    title: "The Admiralty",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Review every shipyard, training class and supply rating in one sortable register.",
+    notes: [
+      "Open the Admiralty through Ports or the ledger, or press P.",
+      "Select an island to manage both queues. Sort by stores, hulls, trainees or income to compare your holdings.",
+      "The supply map displays each friendly port’s network score on both the chart and sea.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

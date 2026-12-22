@@ -28,7 +28,10 @@ import { button, icon } from "./ui.js";
 import { amount } from "./resources.js";
 import { rank, yields } from "./colony.js";
 
+import {network} from "./production.js";
+
 export const table = {
+  supply:false,
   active: localStorage.getItem("blackwake-map") !== "sea",
   ledger: false,
   showLanes: true,
@@ -455,6 +458,7 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
     '<section id="ledger">' +
     button("ledger", icon("close"), "dismiss", "Close ledger") +
     "<h2>Quartermaster</h2>" +
+    '<div class="quarterTools">'+button("admiralty","Admiralty")+button("supplyMap","Supply map",table.supply?"chosen":"")+"</div>"+
     ((g.storms?.length ?? 0)
       ? "<h3>Weather · select to locate</h3>" +
         g
@@ -547,7 +551,7 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
             " · Lv " +
             rank(o) +
             " · " +
-            amount("food", o.stock),
+            amount("food", o.stock)+" · Supply "+network(g,o).score,
           (() => {
             if (o.siege)
               return (

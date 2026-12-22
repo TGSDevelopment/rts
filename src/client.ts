@@ -7,6 +7,7 @@ import type { BattleReport } from "./reports.js";
 import { site, battery } from "./strategy.js";
 import { inspect, fleetBadge, hullName, type FleetPage } from "./fleet.js";
 import { isTech, shipRank, fittings } from "./refit.js";
+import {admiralty,commandView} from "./workshop.js";
 import { newDraft } from "./harbor.js";
 import { rank, designs, canBuild } from "./colony.js";
 import { amount } from "./resources.js";
@@ -480,6 +481,7 @@ function render() {
   document.body.classList.toggle("campaign", campaign);
   if (campaign) {
     html += tools();
+    if(table.supply)html+='<button class="supplyKey" data-act="supplyMap"><span>Supply</span><b>0</b><i></i><b>100</b> · × Siege &nbsp; Close</button>';
     if (table.ledger) html += logistics(g, i, selected());
     if (g.paused)
       html += '<div class="paused">Campaign paused · Battle in progress</div>';
@@ -611,9 +613,14 @@ function panel() {
             )
             .join("") || hint("Build ships at a friendly port.");
         break;
+      case "admiralty":
+        title="The Admiralty";
+        wide=true;
+        body=admiralty(g,i);
+        break;
       case "ports":
         title = "Your ports";
-        body =
+        body = button("admiralty","The Admiralty · Production & supply","wide")+(
           ports(g, i)
             .map((v) =>
               rowItem(
@@ -632,7 +639,7 @@ function panel() {
                 button("port-" + v.p, v.siege ? "Defend" : "Manage"),
               ),
             )
-            .join("") || hint("Claim an island with a scout or warship.");
+            .join("") || hint("Claim an island with a scout or warship."));
         break;
       case "routes":
         title = "Trade routes";
@@ -786,6 +793,7 @@ function panel() {
               " · Saved on the host",
           ) +
           button("load", "Resume saved game", "wide") +
+          button("admiralty","The Admiralty","wide") +
           button("factions", "Faction standings", "wide") +
           button("new", "New solo campaign", "wide") +
           button("multi", "Multiplayer", "wide") +
@@ -1154,6 +1162,28 @@ document.addEventListener("click", (e) => {
     case "find":
       if (innerWidth < 830) table.ledger = false;
       choose(vessel(g, num), true);
+      break;
+    case "sortYards":
+      commandView.descending=commandView.sort===n&&!commandView.descending;
+      commandView.sort=n;
+      panel();
+      break;
+    case "inspectYard":
+      commandView.port=num;
+      panel();
+      if(innerWidth<=740)document.querySelector(".commandQueues")?.previousElementSibling?.scrollIntoView({block:"start"});
+      break;
+    case "supplyMap":
+      table.supply=modal==="admiralty"||!table.supply;
+      table.ledger=false;
+      modal="";
+      if(table.supply)overview(g,i);
+      render();
+      break;
+    case "openYard":
+      show("island",num);
+      portTab="shipyard";
+      panel();
       break;
     case "port":
       focus(num);
@@ -1672,6 +1702,9 @@ window.onkeydown = (e) => {
   if (e.target instanceof HTMLInputElement || modal) return;
   if (!g.duel) {
     switch (e.key.toLowerCase()) {
+      case "p":
+        show("admiralty");
+        break;
       case "f":
         show("fleet");
         break;
