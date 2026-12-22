@@ -66,6 +66,37 @@ try {
   assert.ok(songs.at(-1).loop);
   await level("music").fill("0");
   await level("effects").fill("23");
+  await page.waitForFunction(() => window.sounds.some((s) => s.seconds === 2));
+  await level("effects").fill("0");
+  const muted = await page.evaluate(async () => {
+    const { sound } = await import("/effects.js");
+    const n = window.sounds.length;
+    sound("build");
+    return n === window.sounds.length;
+  });
+  assert.ok(muted);
+  await level("effects").fill("23");
+  const fx = await page.evaluate(async () => {
+    const { sound } = await import("/effects.js");
+    const n = window.sounds.length;
+    for (const cue of [
+      "sail",
+      "cannon",
+      "storm",
+      "impact",
+      "sink",
+      "splash",
+      "flare",
+      "upgrade",
+      "build",
+      "victory",
+      "loss",
+    ])
+      sound(cue, 3);
+    return window.sounds.slice(n);
+  });
+  assert.equal(fx.length, 11);
+  assert.ok(fx.every((v) => Number.isFinite(v.rms) && v.rms > 0.008));
   await page.reload();
   await tap("settings");
   assert.equal(await level("music").inputValue(), "0");

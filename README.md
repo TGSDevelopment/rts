@@ -19,6 +19,12 @@ The web version at [tgsdevelopment.github.io/rts](https://tgsdevelopment.github.
 
 Every push to `main` runs the tests and redeploys the site through `.github/workflows/pages.yml`. Run `npm run pages` to build the same static site into `site/`.
 
+## Sound
+
+Open **Settings** on the title screen or **Audio settings** in the campaign menu. Music and sound effects have separate volume sliders. Set either to zero to mute it. This browser remembers both settings. Music starts with your first interaction and pauses when the tab is hidden.
+
+The four sailing tracks alternate period tunes and instrumental sea shanties. Use **Next track** to skip one. Combat has its own score. Sailing, construction, refits, storms and battles also have distinct sound effects. See [the recording notes](AUDIO.md) for credits and how to render the music. After building, run `node tests/audio.mjs` with Playwright Chromium installed to check playback and settings.
+
 ## Roadmap and news
 
 Choose **Roadmap & news** on the title screen to see the game's updates as a treasure map. An open chest in a dug pit marks an update that is in the game. A shovel marks work in progress, and a red X marks a planned feature. Select a site to read its notes, or open **Ship's log** to see every update in a list. Sites that are new or have changed since your last visit are marked **New**.

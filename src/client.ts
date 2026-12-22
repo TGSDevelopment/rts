@@ -1,3 +1,4 @@
+import { playCues, liveCues, campaignCues, sound } from "./effects.js";
 import { initSound, battleMusic, soundSettings } from "./audio.js";
 import { phase } from "./weather.js";
 import { automation, fogSalvo, plot, resetPlot } from "./orders.js";
@@ -305,7 +306,10 @@ function connect(first?: object) {
       return;
     }
     if (data.live) {
-      if (g?.duel) g.duel.live = data.live;
+      if (g?.duel) {
+        playCues(liveCues(g.duel.live, data.live));
+        g.duel.live = data.live;
+      }
       return;
     }
     const fresh = data.code !== state?.code || (!g && data.game);
@@ -314,6 +318,7 @@ function connect(first?: object) {
     i = state.seat;
     g = data.game;
     battleMusic(!!g?.duel);
+    if (previous && g) playCues(campaignCues(previous, g, i));
     if (g && previous && modal === "island" && draft.launching) {
       const built = fleet(g, i).find(
         (v) => !vessel(previous, v.id) && dist(v.p, target) === 1,
@@ -1775,6 +1780,13 @@ function toMainMenu() {
 }
 // A tab's first visit opens the title screen. Reloading the tab resumes its seat.
 initSound();
+document.addEventListener("change", (event) => {
+  if (
+    event.target instanceof HTMLInputElement &&
+    event.target.dataset.volume === "effects"
+  )
+    sound("bell");
+});
 initMenu({ offline, saves, launch });
 const resuming = !!sessionStorage.getItem("seat");
 if (!resuming) openMenu();
