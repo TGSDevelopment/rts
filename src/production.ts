@@ -25,6 +25,7 @@ import {
   recruitment,
 } from "./colony.js";
 
+import {tier} from "./research.js";
 import {focusOf} from "./strategy.js";
 export const capacity = 5;
 export const hullWork: Record<Kind, number> = {
@@ -78,6 +79,7 @@ export function productivity(g: Game, o: Port) {
   const pace = { standard: 1, fast: 2, epic: 0.75, marathon: 0.5 }[
     g.rules?.pace ?? "standard"
   ];
+  const advances={yard:2*tier(g.players[o.owner],"engineering")+(o.level===2&&g.players[o.owner].research?.doctrine==="line"?4:0),training:3*tier(g.players[o.owner],"military")};
   const rate = (facility: number) =>
     o.siege
       ? 0
@@ -93,8 +95,9 @@ export function productivity(g: Game, o: Port) {
     supply,
     labor,
     mood,
-    yard: rate(2 * level(o, "drydock")+(focusOf(o)?.yard??0)),
-    training: rate(3 * level(o, "barracks")+(focusOf(o)?.training??0)),
+    advances,pace,
+    yard: rate(2 * level(o, "drydock")+(focusOf(o)?.yard??0)+advances.yard),
+    training: rate(3 * level(o, "barracks")+(focusOf(o)?.training??0)+advances.training),
   };
 }
 export type Lane = "yard" | "training";

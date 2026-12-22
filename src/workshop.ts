@@ -68,7 +68,7 @@ export function workshop(g: Game, o: Port, lane: Lane) {
   return `<section class="workshop">
    <div class="workTitle"><strong>${yard ? "Shipyard" : "Crew training"} · ${list.length}/${capacity}</strong><b>${rate} work / turn</b></div>
    <details><summary>${net.label} · Supply ${net.score}/100</summary>
-   <p>Port ${rates.base} · ${yard ? "Drydock +" + 2 * level(o, "drydock") : "Barracks +" + 3 * level(o, "barracks")} · Specialization ${focusOf(o)?.[lane]??0} · Supply ${net.bonus >= 0 ? "+" : ""}${net.bonus} · Labor −${rates.labor}% · Mood −${rates.mood}%</p>
+   <p>Port ${rates.base} · ${yard ? "Drydock +" + 2 * level(o, "drydock") : "Barracks +" + 3 * level(o, "barracks")} · Research & doctrine +${rates.advances[lane]} · Pace ×${rates.pace} · Specialization ${focusOf(o)?.[lane]??0} · Supply ${net.bonus >= 0 ? "+" : ""}${net.bonus} · Labor −${rates.labor}% · Mood −${rates.mood}%</p>
    <p>${o.stock} stores on hand. Received ${net.cargo} from ${net.partners} ports over five turns. Only delivered cargo counts.</p>
    </details>
    ${tasks}
@@ -163,7 +163,7 @@ export function admiralty(g: Game, i: number) {
   return `<div class="admiralty"><div class="commandHead"><small>Turn ${g.turn} · ${rows.length} ports</small>
  <h1>The Admiralty</h1><p>${sum("ships")} ${sum("ships") === 1 ? "hull" : "hulls"} ordered &nbsp; · &nbsp; ${sum("crew")} in training &nbsp; · &nbsp; ${g.players[i].crew} crew available</p></div>
  <div class="commandTools"><span>Port income / turn &nbsp; +${sum("gold")} gold · +${sum("timber")} timber</span>
- <button data-act="supplyMap">Supply map</button></div>
+ <button data-act="research">Research &amp; doctrine</button><button data-act="supplyMap">Supply map</button></div>
  <div class="yardSort">${heading}</div>${collection || "<p>Establish an outpost to start production.</p>"}
  ${
    o

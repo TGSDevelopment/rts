@@ -246,6 +246,7 @@ export type Port = {
   history?: Census[];
 };
 export type Player = {
+  research?:import("./research.js").Research;
   delivered?:number;
   victories?:number;
   gold: number;
@@ -327,6 +328,8 @@ export type Game = {
   result?: { title: string; detail: string; id: number; audience?: number[] };
 };
 export type Order = {
+  study?:import("./research.js").Study;
+  doctrine?:import("./research.js").Doctrine;
   name?: string;
   captain?: Officer | null;
   type: string;

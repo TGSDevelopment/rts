@@ -8,6 +8,7 @@ import { site, battery } from "./strategy.js";
 import { inspect, fleetBadge, hullName, type FleetPage } from "./fleet.js";
 import { isTech, shipRank, fittings } from "./refit.js";
 import {objective,standings,options as campaignOptions,defaults} from "./campaign.js";
+import {academy} from "./academy.js";
 import {admiralty,commandView} from "./workshop.js";
 import { newDraft } from "./harbor.js";
 import { rank, designs, canBuild } from "./colony.js";
@@ -614,6 +615,11 @@ function panel() {
             )
             .join("") || hint("Build ships at a friendly port.");
         break;
+      case "research":
+        wide=true;
+        title="Research";
+        body=academy(g,i);
+        break;
       case "admiralty":
         title="The Admiralty";
         wide=true;
@@ -1164,6 +1170,10 @@ document.addEventListener("click", (e) => {
     case "find":
       if (innerWidth < 830) table.ledger = false;
       choose(vessel(g, num), true);
+      break;
+    case "study":
+    case "doctrine":
+      send(act,{[act]:n});
       break;
     case "specialize":
       send(act,{id:num,specialty:k});

@@ -28,6 +28,7 @@ import { button, icon } from "./ui.js";
 import { amount } from "./resources.js";
 import { rank, yields } from "./colony.js";
 
+import {commerce} from "./research.js";
 import {network} from "./production.js";
 
 export const table = {
@@ -448,7 +449,7 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
       land(g, r.from)!.name + " → " + land(g, r.to)!.name,
       r.cargo +
         " cargo · " +
-        amount("gold", tradeGold(v, r.from, r.to)) +
+        amount("gold", tradeGold(v, r.from, r.to)+commerce(g.players[i],r.cargo,escort!==v)) +
         " · " +
         note,
       blockaded(g, r) || risk || escort === v,

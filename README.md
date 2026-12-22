@@ -195,6 +195,12 @@ Open **Ports → The Admiralty**, use the ledger or press **P**. Sort by product
 
 **Governor** in the Admiralty can automatically order one ship design and train sailors at the selected port. Set a faction-wide ship target, a spare crew target after outstanding commissions and a minimum gold reserve. Zero disables either target. The governor checks all pending orders and only fills idle queues. Automatic recruitment leaves at least 20 settlers. Stopping new orders leaves existing projects in place. Capture removes the former governor.
 
+## Research and naval doctrine
+
+Choose **Research & doctrine** in the Admiralty. Each of six fields has two levels. Spend 85 gold and 30 research for the first level or 180 gold and 70 research for the second. One open port provides 5 research a turn, and each of the first three open naval bases adds 2. A siege of your last port pauses study. Administration increases output. Other subjects improve shipbuilding, training, trade, bombardment or supplies.
+
+Completing a study unlocks one permanent naval doctrine. Fleet in Being speeds shipbuilding at bases. Commerce Raiding rewards naval victories with at most two surviving hulls. Maritime Supremacy rewards loaded, escorted deliveries. Expeditionary Warfare improves bombardment and outpost provisioning. Pirate Confederacy rewards surviving crews with more experience.
+
 ## Island specialization
 
 Open **Improvements → Island specialization** to assign one role for 120 gold and 35 timber. Each choice has a cost in lost output or morale, shown before purchase. Reassign after eight turns. An occupied island retains its role.

@@ -102,6 +102,7 @@ import {
   works,
 } from "./colony.js";
 import {build,train,captureYard,produce,manage,appoint,govern} from "./production.js";
+import {begin,adopt,bombardment,founding,commerce,studyTurn} from "./research.js";
 import {settings, campaignWinner} from "./campaign.js";
 export function create(seed: number, humans: number[], custom?:unknown) {
   const rules=settings(custom);
@@ -297,7 +298,7 @@ function claim(g: Game, s: Fleet, o: Port) {
     spend(g, s.owner, 120, 35, 10);
     o.owner = s.owner;
     o.level = 1;
-    o.stock = s.honors?.includes("colony") ? 65 : 40;
+    o.stock = (s.honors?.includes("colony") ? 65 : 40)+founding(g.players[s.owner]);
     settle(o, g.turn);
     if (s.voyage?.kind === "colony" && !s.voyage.count)
       advance(s, "colony", o.p);
@@ -536,6 +537,8 @@ export function order(g: Game, i: number, a: Order) {
     }
     return;
   }
+  if(a.type==="study")return begin(p,a.study);
+  if(a.type==="doctrine")return adopt(p,a.doctrine);
   if(a.type==="specialize"){
     const key=a.specialty;
     requireRule(o&&o.owner===i&&!o.siege);
@@ -715,7 +718,8 @@ export function order(g: Game, i: number, a: Order) {
       );
       s.mp = 0;
       s.food -= k.burn;
-      dest.breach = (dest.breach ?? 0) + k.power;
+      const damage=k.power+bombardment(p);
+      dest.breach = (dest.breach ?? 0) + damage;
       if (dest.breach >= guns.max) {
         dest.silenced = g.turn + 1;
         dest.breach = 0;
@@ -727,7 +731,7 @@ export function order(g: Game, i: number, a: Order) {
           dest.name +
           (battery(dest, g.turn).silent
             ? " · Guns silenced through turn " + dest.silenced
-            : " · " + k.power + " battery damage"),
+            : " · " + damage + " battery damage"),
         i,
         dest.owner,
       );
@@ -803,7 +807,7 @@ function trade(g: Game, s: Fleet) {
     move(g, s, [next]);
   }
   if (dist(s.p, dest.p) === 1) {
-    const gold = tradeGold(s, r.from, r.to);
+    const gold = tradeGold(s, r.from, r.to)+commerce(g.players[s.owner],r.cargo,escorting);
     g.players[s.owner].gold += gold;
     if (r.cargo > 0) {
       advance(s,"trade");
@@ -1033,6 +1037,7 @@ function nextEncounter(g: Game) {
     if (s.history.length > 29) s.history.shift();
   }
   for(const o of g.ports)if(o.owner>=0)produce(g,o,message=>log(g,message,o.owner));
+  g.players.forEach((_,i)=>studyTurn(g,i,msg=>log(g,msg,i)));
   g.turn++;
   for (const p of g.players) p.done = false;
   season(g);
@@ -1053,7 +1058,7 @@ function encounter(g: Game, a: Fleet, b: Fleet) {
   g.duel = { ids: [a.id, b.id], fast: [], deadline: Date.now() + 45000 };
 }
 function award(g: Game, w: Fleet, l: Fleet, manual: boolean) {
-  const { gold, food, xp } = rewards(w, manual);
+  const { gold, food, xp } = rewards(w, manual,g.players[w.owner]);
   advance(w, "hunt");
   g.players[w.owner].victories=(g.players[w.owner].victories??0)+1;
   for (const h of w.members) {

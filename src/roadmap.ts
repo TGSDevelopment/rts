@@ -299,6 +299,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "doctrines",
+    title: "Research and naval doctrine",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Set your faction’s priorities at the Admiralty and choose one permanent naval doctrine.",
+    notes: [
+      "Study two levels each in engineering, gunnery, logistics, administration, military drill and navigation.",
+      "A first completed study unlocks doctrine selection. Naval bases speed research, and losing access to every port pauses it.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

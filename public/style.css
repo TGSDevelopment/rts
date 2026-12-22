@@ -4654,3 +4654,12 @@ button.supplyKey {position:absolute;top:125px;left:50%;transform:translateX(-50%
 .portRoles button {height:auto;flex-direction:column;align-items:start;text-align:left;gap:6px;padding:12px;color:#f4e3bc;font:17px Georgia;white-space:normal;}
 .portRoles button span {font:12px/1.5 Inter;color:var(--muted);}
 .portRoles button[aria-pressed=true] {opacity:1;border-color:var(--mint);background:#50887542;}
+
+.academy {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.academy section {display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:16px;background:linear-gradient(130deg,#28464b88,#06171e);border:1px solid var(--rule);}
+.academy strong {font:20px Georgia,serif;color:#fff0d3;}
+.academy p {line-height:1.45;flex:1;margin:0 0 6px;color:#c4d0cf;}
+.academy b {color:var(--mint);}
+.academy button,.academy progress {width:100%;accent-color:var(--mint);white-space:normal;}
+@media(max-width:800px){.academy {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:520px){.academy {grid-template-columns:1fr;}}

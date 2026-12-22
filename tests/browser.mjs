@@ -441,6 +441,11 @@ try {
   await click(a,"close");
   await a.keyboard.press("p");
   assert.equal(await a.locator(".yardRow").count(),2);
+  await click(a,"research");
+  await click(a,"study-engineering");
+  await a.locator(".academy progress").waitFor();
+  assert.equal(await a.isDisabled('[data-act="doctrine-line"]'),true);
+  await click(a,"admiralty");
   await click(a,"sortYards-output");
   await click(a,"inspectYard-1298");
   await a.locator(".admiralty .job").getByText("Frigate + Scout sloop").waitFor();

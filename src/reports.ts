@@ -2,7 +2,7 @@ import {
   type Game,
   type Kind,
   type Fleet,
-  type Duel,
+  type Duel,type Player,
   stats,
   odds,
 } from "./world.js";
@@ -30,10 +30,11 @@ export type BattleReport = {
   track: OddsPoint[];
   loot: { gold: number; food: number; xp: number };
 };
-export const rewards = (w: Fleet, manual: boolean) => ({
-  gold: (manual ? 150 : 75) + (w.owner === 0 ? 25 : 0),
-  food: manual ? 35 : 15,
-  xp: (manual ? 40 : 20) + (w.honors?.includes("hunt") ? 10 : 0),
+import {tier} from "./research.js";
+export const rewards = (w: Fleet, manual: boolean,p?:Player,survivors=w.members.length) => ({
+  gold: (manual ? 150 : 75) + (w.owner === 0 ? 25 : 0)+(p?.research?.doctrine==="raiders"&&survivors<=2?60:0),
+  food: (manual ? 35 : 15)+(p?10*tier(p,"logistics"):0),
+  xp: (manual ? 40 : 20) + (w.honors?.includes("hunt") ? 10 : 0)+(p?.research?.doctrine==="confederacy"?15:0),
 });
 export function sampleOdds(d: Duel, ships: Fleet[], final = false) {
   const b = d.live!;
@@ -67,7 +68,7 @@ export function recordBattle(
     winner,
     seconds: b ? Math.round((150 - Math.max(0, b.time)) * 100) / 100 : 0,
     track: d.track ?? [[0, odds(ships[0], ships[1])]],
-    loot: rewards(ships[winner], !!b || !!d.salvo),
+    loot: {gold:0,food:0,xp:0},
     sides: ships.map((s, j) => ({
       owner: s.owner,
       name: s.name,
@@ -94,10 +95,9 @@ export function recordBattle(
     })),
   };
   const w = ships[winner];
-  if (!g.ports.some((o) => o.owner === w.owner)) {
-    const survivors = w.members.filter(
-      (_, slot) => report.sides[winner].ships[slot].end > 0,
-    );
+  const survivors=w.members.filter((_,slot)=>report.sides[winner].ships[slot].end>0);
+  report.loot=rewards(w,!!b || !!d.salvo,g.players[w.owner],survivors.length);
+  if (!g.ports.some((o) => o.owner === w.owner&&!o.siege)) {
     report.loot.food = Math.min(
       report.loot.food,
       Math.max(0, stats({ members: survivors }).cap - w.food),
