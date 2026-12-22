@@ -387,6 +387,16 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "admiralty-drafts",
+    title: "Keep your place in the Admiralty",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Review the treasury and issue port orders without losing unfinished edits.",
+    notes: [
+      "Open sections stay expanded when you sort the ledger or place orders. Governor drafts stay with the selected port while its saved policy is unchanged.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

@@ -14,7 +14,7 @@ import {diplomacy} from "./embassy.js";
 import {peaceful} from "./diplomacy.js";
 import {powderFor} from "./economy.js";
 import {academy} from "./academy.js";
-import {admiralty,commandView} from "./workshop.js";
+import {admiralty,commandView,rememberSections} from "./workshop.js";
 import { newDraft } from "./harbor.js";
 import { rank, designs, canBuild } from "./colony.js";
 import { amount } from "./resources.js";
@@ -961,7 +961,8 @@ function panel() {
   const scroll = el("overlay").querySelector("article")?.scrollTop ?? 0;
   const rosterScroll =
     el("overlay").querySelector(".manifest")?.scrollLeft ?? 0;
-  const open = el("overlay").querySelector("details")?.open;
+  const open = el("overlay").querySelector<HTMLDetailsElement>("details:not([data-section])")?.open;
+  const restoreSections = modal === "admiralty" || modal === "island" ? rememberSections(el("overlay")) : undefined;
   const active =
     wide &&
     document.activeElement instanceof HTMLButtonElement &&
@@ -989,7 +990,8 @@ function panel() {
   ].join();
   if (view === lastView) {
     const article = el("overlay").querySelector("article");
-    const details = el("overlay").querySelector("details");
+    restoreSections?.();
+    const details = el("overlay").querySelector<HTMLDetailsElement>("details:not([data-section])");
     if (details && open) details.open = true;
     if (article) article.scrollTop = scroll;
   }

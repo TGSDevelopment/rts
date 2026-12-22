@@ -30,6 +30,29 @@ import {focusOf,specialties,roleEffects,roleDelay,type Specialty} from "./strate
 import {budget} from "./economy.js";
 import { cost, supplyColor } from "./resources.js";
 
+// A snapshot can arrive mid-edit. Keep drafts only while both the port and
+// the saved orders are unchanged, even if the ledger has been sorted.
+export function rememberSections(root: HTMLElement) {
+  const expanded = new Set(Array.from(root.querySelectorAll<HTMLDetailsElement>("details[open][data-section]"),
+    d => d.dataset.section));
+  const form = root.querySelector<HTMLDetailsElement>(".ordersForm");
+  const focused = document.activeElement;
+  return () => {
+    for (const d of root.querySelectorAll<HTMLDetailsElement>("details[data-section]"))
+      d.open = expanded.has(d.dataset.section);
+    const next = root.querySelector<HTMLDetailsElement>(".ordersForm");
+    if (!form || !next || form.dataset.section !== next.dataset.section ||
+        form.dataset.policy !== next.dataset.policy) return;
+    for (const field of form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input,select")) {
+      const current = next.querySelector<HTMLInputElement | HTMLSelectElement>("#" + field.id);
+      if (!current || current.disabled) continue;
+      if (current instanceof HTMLSelectElement && !Array.from(current.options).some(o=>o.value===field.value)) continue;
+      current.value = field.value;
+      if (field === focused) current.focus({preventScroll:true});
+    }
+  };
+}
+
 export function projectStatus(g: Game, o: Port, j: Project, rate: number) {
   if (o.siege) return "Suspended";
   return (
@@ -55,7 +78,7 @@ function school(g: Game, o: Port, locked: boolean) {
       <p>${benefit} · ${r.crew} settlers</p></div>
       <button data-act="enlist-${o.p}-${course}" ${locked || need || p.gold < r.gold ? "disabled" : ""}>Train · ${r.gold} gold</button></div>`;
   }).join("");
-  return `<details class="courses"><summary>Special training · Barracks ${level(o,"barracks")}</summary>
+  return `<details class="courses" data-section="courses-${o.p}"><summary>Special training · Barracks ${level(o,"barracks")}</summary>
     <p>Ships take veterans first. Marines serve only in landings and assaults, before sailors.</p>${courses}</details>
     <p>${p.crew} sailors including ${p.veterans ?? 0} veterans · ${p.landing ?? 0} marine strength</p>`;
 }
@@ -90,7 +113,7 @@ export function workshop(g: Game, o: Port, lane: Lane) {
     .join("");
   return `<section class="workshop">
    <div class="workTitle"><strong>${yard ? "Shipyard" : "Crew training"} · ${list.length}/${capacity}</strong><b>${rate} work / turn</b></div>
-   <details><summary>${net.label} · Supply ${net.score}/100</summary>
+   <details data-section="supply-${lane}-${o.p}"><summary>${net.label} · Supply ${net.score}/100</summary>
    <p>Port ${rates.base} · ${yard ? "Drydock +" + 2 * level(o, "drydock") : "Barracks +" + 3 * level(o, "barracks")} · Research & doctrine +${rates.advances[lane]} · Pace ×${rates.pace} · Specialization ${focusOf(o)?.[lane]??0} · Supply ${net.bonus >= 0 ? "+" : ""}${net.bonus} · Labor −${rates.labor}% · Mood −${rates.mood}%</p>
    <p>${o.stock} stores on hand. Received ${net.cargo} from ${net.partners} ports over five turns. Only delivered cargo counts.</p>
    </details>
@@ -184,7 +207,7 @@ export function admiralty(g: Game, i: number) {
     o && r && !o.siege
       ? `<button data-act="recruit-${o.p}" ${g.paused || g.players[i].done || (o.training?.length ?? 0) >= capacity || g.players[i].gold < r.gold || (o.pop ?? 0) < r.crew + 10 ? "disabled" : ""}>Train ${r.crew} crew · ${r.gold} gold</button>`
       : "";
-  return `<div class="admiralty"><div class="commandHead"><small>Turn ${g.turn} · ${rows.length} ports</small>
+  return `<div class="admiralty"><div class="commandHead"><small>Turn ${g.turn} · ${rows.length} ${rows.length === 1 ? "port" : "ports"}</small>
  <h1>The Admiralty</h1><p>${sum("ships")} ${sum("ships") === 1 ? "hull" : "hulls"} ordered &nbsp; · &nbsp; ${sum("crew")} in training &nbsp; · &nbsp; ${g.players[i].crew} crew available</p></div>
  <div class="commandTools"><span>Port income / turn &nbsp; +${sum("gold")} gold · +${sum("timber")} timber</span>
  <button data-act="research">Research &amp; doctrine</button><button data-act="supplyMap">Supply map</button></div>
@@ -209,7 +232,7 @@ export function governor(o: Port, locked: boolean) {
     )
     .join("");
   const disabled = locked ? "disabled" : "";
-  return `<details class="governor"><summary>Governor · ${policy ? `Maintain ${policy.reserve} spare crew · ${policy.quota} × ${specs[policy.kind].name} · Keep ${policy.floor} gold` : "Production automation off"}</summary>
+  return `<details class="governor ordersForm" data-section="orders-${o.p}" data-policy="${policy ? [policy.kind,policy.quota,policy.reserve,policy.floor].join("-") : "off"}"><summary>Governor · ${policy ? `Maintain ${policy.reserve} spare crew · ${policy.quota} × ${specs[policy.kind].name} · Keep ${policy.floor} gold` : "Production automation off"}</summary>
  <p>Set faction-wide minimums. Zero disables a target. At turn end, this port fills idle queues and counts pending orders everywhere. Training leaves at least 20 settlers.</p>
  <div>${field("reserve", "Spare crew", policy?.reserve ?? 50, 500)}
  <label>Design<select id="auto-kind">${targets}</select></label>
@@ -221,7 +244,7 @@ export function governor(o: Port, locked: boolean) {
 }
 export function roles(g:Game,o:Port){
  const p=g.players[o.owner], delay=roleDelay(g,o);
- return `<details class="governor portRoles"><summary>Island specialization · ${focusOf(o)?.name??"Unassigned"}</summary>
+ return `<details class="governor portRoles" data-section="role-${o.p}"><summary>Island specialization · ${focusOf(o)?.name??"Unassigned"}</summary>
  <p>Choose one role for 120 gold and 35 timber. It stays with the island after conquest. ${delay?"Available again in "+delay+" turns.":"You can change roles after eight turns."}</p>
  <div>${(Object.keys(specialties) as Specialty[]).map(k=>`<button data-act="specialize-${o.p}-${k}" aria-pressed="${o.specialty===k}" ${delay||o.specialty===k||p.done||g.paused||p.gold<120||p.wood<35?"disabled":""}>${specialties[k].name}<span>${roleEffects(k)}</span></button>`).join("")}</div>
  </details>`;
@@ -231,7 +254,7 @@ function treasury(g:Game,i:number){
  if(!a)return "";
  const b=budget(g,i);
  const locked=p.done||g.paused||p.gold<60||!ports(g,i).some(o=>!o.siege);
- return `<details class="governor treasury"><summary>Treasury · ${p.gold} gold (${b.net>0?"+":""}${b.net} / turn) · ${a.iron} iron · ${a.powder} powder${a.arrears?" · "+a.arrears+" owed":""}</summary>
+ return `<details class="governor treasury" data-section="treasury"><summary>Treasury · ${p.gold} gold (${b.net>0?"+":""}${b.net} / turn) · ${a.iron} iron · ${a.powder} powder${a.arrears?" · "+a.arrears+" owed":""}</summary>
  <p>Port income ${b.dues} gold, before trade or prizes. Expenses ${b.upkeep} gold per turn · Wages ${b.wages} · Officers ${b.officers} · Hull maintenance ${b.maintenance}. Unpaid expenses carry over.</p>
  <p>Open ports supply +${b.iron} iron and +${b.powder} gunpowder each turn. Drydocks and arsenals produce extra iron. Barracks and fortresses produce extra powder.</p>
  <div><button data-act="iron" ${locked?"disabled":""}>Buy 10 iron · 60 gold</button><button data-act="powder" ${locked?"disabled":""}>Buy 10 powder · 60 gold</button></div>

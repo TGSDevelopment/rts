@@ -135,10 +135,16 @@ try {
   await gallery.tap(".treasury summary");
   await click(gallery,"iron");
   await gallery.getByText(/46 iron/).waitFor();
+  await gallery.tap(".ordersForm summary");
+  await gallery.fill("#auto-reserve","72");
+  await gallery.selectOption("#auto-kind","scout");
   await gallery.tap(".courses summary");
   assert.ok(await gallery.locator('[data-act$="-elite"]').isDisabled());
   await gallery.tap('[data-act$="-pressed"]');
   await gallery.getByText("20 pressed sailors", {exact:true}).waitFor();
+  assert.equal(await gallery.locator("details[open][data-section]").count(),3);
+  assert.equal(await gallery.inputValue("#auto-reserve"),"72");
+  assert.equal(await gallery.inputValue("#auto-kind"),"scout");
   await click(gallery,"close");
   await click(gallery,"menu");
   await click(gallery,"diplomacy");
@@ -527,7 +533,7 @@ try {
   await click(a,"sortYards-output");
   await click(a,"inspectYard-1298");
   await a.locator(".admiralty .job").getByText("Frigate + Scout sloop").waitFor();
-  await a.locator(".governor summary").click();
+  await a.locator(".ordersForm summary").click();
   await a.locator("#auto-reserve").fill("45");
   await click(a,"appoint-1298");
   await a.getByText(/Maintain 45 spare crew/).waitFor();
