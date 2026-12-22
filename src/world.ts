@@ -243,6 +243,8 @@ export type Port = {
   history?: Census[];
 };
 export type Player = {
+  delivered?:number;
+  victories?:number;
   gold: number;
   wood: number;
   crew: number;
@@ -300,6 +302,8 @@ type Survey = {
 };
 export type Storm = { p: number; radius: number; starts: number; ends: number };
 export type Game = {
+  rules?:import("./campaign.js").Rules;
+  standings?:number[];
   storms?: Storm[];
   reports?: BattleReport[];
   registry?: number;
@@ -640,7 +644,7 @@ export function launch(
   g.ships.push(ship);
   return ship;
 }
-export function create(seed: number, humans: number[]): Game {
+export function create(seed: number, humans: number[],spacing=5): Game {
   const random = rng(seed);
   const g: Game = {
     seed,
@@ -771,7 +775,7 @@ export function create(seed: number, humans: number[]): Game {
       homes.some(
         ([x, y]) => Math.abs(x - col(p)) <= 5 && Math.abs(y - row(p)) <= 4,
       ) ||
-      g.ports.some((o) => dist(o.p, p) < 5)
+      g.ports.some((o) => dist(o.p, p) < spacing)
     )
       continue;
     const k = g.ports.length;

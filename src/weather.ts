@@ -44,7 +44,10 @@ export function warning(g: Game, s: Fleet) {
 export function forecast(g: Game) {
   const storms = (g.storms = (g.storms ?? []).filter((b) => b.ends >= g.turn));
   const random = rng((g.seed ^ Math.imul(g.turn, 0x9e3779b1)) >>> 0);
-  if (storms.length < 3 && (!storms.length || random() < 0.48)) {
+  const weather=g.rules?.weather??"normal";
+  if(weather==="calm"){g.storms=[];return;}
+  const chance={rare:.14,normal:.48,severe:.92}[weather];
+  if(storms.length<(weather==="severe"?5:3) && ((!storms.length&&weather!=="rare")|| random()<chance)){
     for (let attempt = 0; attempt < 24; attempt++) {
       const [x, y] = homes[Math.floor(random() * homes.length)];
       const coastal = random() < 0.65;

@@ -71,13 +71,14 @@ export function productivity(g: Game, o: Port) {
     supply = network(g, o);
   const labor = Math.round(30 * (1 - efficiency(o).workforce));
   const mood = (o.happy ?? 60) < 40 ? 15 : 0;
+  const pace={standard:1,fast:2,epic:.75,marathon:.5}[g.rules?.pace??"standard"];
   const rate = (facility: number) =>
     o.siege
       ? 0
       : Math.max(
           1,
           Math.round(
-            ((base + supply.bonus + facility) * (100 - labor - mood)) / 100,
+            ((base + supply.bonus + facility) * (100 - labor - mood) * pace) / 100,
           ),
         );
   return {

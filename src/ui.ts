@@ -1150,7 +1150,7 @@ export const help = `
 <p>M toggles chart and sea. L opens the quartermaster’s ledger. Select an entry to jump to it. O fits all your holdings. N cycles fleets with moves left. Use the dotted hexes to give orders in either view.</p>
 <p>Hatching marks uncharted water. Faded islands show your last report. Enemy fleets disappear outside current sight. Scouts see five hexes, bases four, and other fleets and outposts three. A sighting anywhere in your network lets you plan through that water. Use multiple short legs to explore.</p>
 <h3>Claim the archipelago</h3>
-<p>Hold eight ports or outlast every rival. Drag the sea to pan. Scroll or pinch to zoom. Use the minimap to jump, or the toolbar to find fleets, ports, routes and the log.</p>
+<p>Open Faction standings for your campaign goal, or outlast every rival. Drag the sea to pan. Scroll or pinch to zoom. Use the minimap to jump, or the toolbar to find fleets, ports, routes and the log.</p>
 <h3>Sail & settle</h3>
 <p>Select a ship and click a dotted hex. Try Windrunner near Palm Key. Move alongside an island with a scout or warship, save one movement and click the island. Recruit and build by selecting a friendly port. A base doubles income and unlocks warships.</p>
 <h3>Island economy</h3>

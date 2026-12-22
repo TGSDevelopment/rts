@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { WebSocketServer, WebSocket } from "ws";
+import {chooseSeed} from "./campaign.js";
 import { order, tick, create, upgradeSave } from "./engine.js";
 import type { Game } from "./world.js";
 import { pathToFileURL } from "node:url";
@@ -48,6 +49,7 @@ const files: Record<string, string> = {
       "audio.js",
       "effects.js",
       "production.js",
+      "campaign.js",
       "workshop.js",
       "roadmap.js",
       "engine.js",
@@ -254,7 +256,7 @@ export function server(save = true) {
             host: i,
           };
           r.seats[i] = seat;
-          if (solo) r.game = create(randomBytes(4).readUInt32LE(), [i]);
+          if (solo) r.game = create(chooseSeed(a.seed,randomBytes(4).readUInt32LE()),[i],a.rules);
           rooms.set(code, r);
           attach(c, r, i);
           return;

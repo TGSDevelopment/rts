@@ -1,3 +1,4 @@
+import {chooseSeed} from "./campaign.js";
 import { create, order, tick, upgradeSave } from "./engine.js";
 import { perspective } from "./sight.js";
 import type { Game, Order } from "./world.js";
@@ -51,7 +52,7 @@ export class LocalSocket {
       const name =
         String(a.name || "Captain").trim().replace(/[^a-zA-Z0-9 ._-]/g, "").slice(0, 20) || "Captain";
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-      this.room = { code: hex(3).toUpperCase(), key: hex(24), seat, name, game: create(seed, [seat]) };
+      this.room = { code: hex(3).toUpperCase(), key: hex(24), seat, name, game: create(chooseSeed(a.seed,seed), [seat],a.rules) };
       this.broadcast();
       return;
     }

@@ -7,6 +7,7 @@ import type { BattleReport } from "./reports.js";
 import { site, battery } from "./strategy.js";
 import { inspect, fleetBadge, hullName, type FleetPage } from "./fleet.js";
 import { isTech, shipRank, fittings } from "./refit.js";
+import {objective,standings,options as campaignOptions,defaults} from "./campaign.js";
 import {admiralty,commandView} from "./workshop.js";
 import { newDraft } from "./harbor.js";
 import { rank, designs, canBuild } from "./colony.js";
@@ -704,7 +705,7 @@ function panel() {
               "<h3>Journal</h3>"
             : "") +
           (g.log.map((line) => hint(line)).join("") ||
-            hint("Your first voyage begins. Hold eight ports to win."));
+            hint("Your first voyage begins. "+objective(g).label+" or eliminate all rivals."));
         break;
       case "island":
         if (o) {
@@ -756,12 +757,12 @@ function panel() {
         break;
       }
       case "factions":
-        title = "Race for eight ports";
-        body = factions
+        title = objective(g).label;
+        body = hint((objective(g).note+" Eliminate all opponents to win under any rule.").trim())+factions
           .map((f, j) =>
             rowItem(
               f.name + "<small>" + f.perk + "</small>",
-              (g.sight?.counts[j] ?? ports(g, j).length) + " / 8",
+              standings(g)[j]+(objective(g).target?" / "+objective(g).target:" points"),
             ),
           )
           .join("");
@@ -792,6 +793,7 @@ function panel() {
               g.turn +
               " · Saved on the host",
           ) +
+          hint(objective(g).label+" · Production "+campaignOptions.pace[(g.rules??defaults).pace]+" · Storms "+campaignOptions.weather[(g.rules??defaults).weather])+
           button("load", "Resume saved game", "wide") +
           button("admiralty","The Admiralty","wide") +
           button("factions", "Faction standings", "wide") +

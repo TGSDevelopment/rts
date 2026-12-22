@@ -265,6 +265,18 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "campaign-rules",
+    title: "Choose your campaign",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Set a course for a trading empire, naval dominance, territorial conquest or a sixty-turn score race.",
+    notes: [
+      "Expand Campaign rules & map seed before choosing a solo faction.",
+      "Choose production speed, starting reserves, storm frequency and island density. Replay a map by entering the same seed and density.",
+      "Track the current objective in Faction standings.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

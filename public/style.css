@@ -4634,3 +4634,10 @@ button.supplyKey {position:absolute;top:125px;left:50%;transform:translateX(-50%
  .commandTools button {flex:auto;min-height:41px;}
  .yardSort button {font-size:11px;}
 }
+
+#menu .campaignOptions {margin:14px 0;border-block:1px solid var(--rule);padding:0 4px;}
+#menu .campaignOptions summary {color:var(--brass);cursor:pointer;padding:14px 0;font-size:14px;}
+#menu .campaignOptions label {display:grid;grid-template-columns:1fr 58%;align-items:center;gap:6px;margin:7px 0;color:#ccdbdb;}
+#menu .campaignOptions select,#menu .campaignOptions input {min-width:0;width:100%;color:var(--ivory);padding:9px 6px;background:#0d262f;border:1px solid var(--rule);margin:0;font-size:14px;}
+#menu .campaignOptions p {font-size:12px;color:var(--muted);line-height:1.5;}
+@media(max-width:550px){#menu .campaignOptions label {grid-template-columns:1fr;gap:4px;}#menu .campaignOptions input,#menu .campaignOptions select {font-size:16px;}}

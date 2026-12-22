@@ -1,6 +1,7 @@
 // Title screen shown on a tab's first load and from the in-game menu.
 // It never talks to the server itself: every choice ends in launch(message, host).
 import {soundSettings} from "./audio.js";
+import {options as settingsList,settings} from "./campaign.js";
 import { factions } from "./world.js";
 import { esc, help } from "./ui.js";
 import { table } from "./table.js";
@@ -195,7 +196,12 @@ function choose(act: string) {
       show(n, true);
       return;
     case "solo":
-      options.launch({ type: "solo", seat: n, name: captainName() }, here);
+      if(form.seed && (!/^\d{1,10}$/.test(form.seed)||Number(form.seed)>4294967295)){
+        notice="Enter a map seed between 0 and 4294967295 or leave it blank.";
+        draw();
+        return;
+      }
+      options.launch({type:"solo",seat:n,name:captainName(),rules:settings(form),seed:form.seed?Number(form.seed):undefined},here);
       return;
     case "continue":
     case "resume": {
@@ -259,6 +265,16 @@ const choice = (act: string, label: string, on: boolean) =>
 const remote =
   "<p>This browser edition plays solo against computer captains. To sail with friends, download the source and run <b>npm run host</b>. The README explains how.</p>";
 
+function campaignOptions(){
+ const labels={goal:"Victory",pace:"Production pace",density:"Island density",weather:"Storms",resources:"Starting reserves"};
+ const chosen=settings(form);
+ const controls=(Object.keys(labels) as (keyof typeof labels)[]).map(key=>
+   `<label>${labels[key]}<select name="${key}">${Object.entries(settingsList[key]).map(([id,label])=>`<option value="${id}" ${chosen[key]===id?"selected":""}>${label}</option>`).join("")}</select></label>`
+ ).join("");
+ return `<details class="campaignOptions" ${notice?"open":""}><summary>Campaign rules &amp; map seed</summary>${controls}
+ ${field("seed","Map seed",form.seed??"",'placeholder="Random" inputmode="numeric" maxlength="10"')}
+ <p>Production pace applies to shipbuilding and crew training. All captains start with the same reserves. Eliminate every rival to win under any rule.</p></details>`;
+}
 function roadmapNote() {
   const news = unseen()?.length;
   return news
@@ -315,8 +331,9 @@ function draw() {
       break;
     case "new":
       body =
-        "<h2>New campaign</h2><p>Choose your colors. Computer captains take the other three factions. The first to hold eight ports rules the archipelago.</p>" +
+        "<h2>New campaign</h2><p>Set the rules, then choose a faction to sail. Computer captains take the remaining seats.</p>" +
         field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
+        campaignOptions()+
         '<div class="choices">' +
         factions
           .map(

@@ -1,3 +1,4 @@
+import {standings} from "./campaign.js";
 import { viewSalvo } from "./salvo.js";
 import { sightRange } from "./refit.js";
 import {
@@ -76,6 +77,8 @@ export function perspective(g: Game, i: number): Game {
   // captains' supply lines must never cross the wire.
   return {
     seed: 0,
+    rules:g.rules,
+    standings:standings(g),
     storms: g.storms,
     turn: g.turn,
     next: 0,

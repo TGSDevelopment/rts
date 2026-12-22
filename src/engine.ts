@@ -102,8 +102,15 @@ import {
   works,
 } from "./colony.js";
 import {build,train,captureYard,produce,manage} from "./production.js";
-export function create(seed: number, humans: number[]) {
-  const g = make(seed, humans);
+import {settings, campaignWinner} from "./campaign.js";
+export function create(seed: number, humans: number[], custom?:unknown) {
+  const rules=settings(custom);
+  const g = make(seed, humans,{normal:5,sparse:6,dense:4}[rules.density]);
+  g.rules=rules;
+  const factor={normal:1,scarce:.75,rich:1.5}[rules.resources];
+  for(const p of g.players){
+    p.gold=Math.floor(p.gold*factor);p.wood=Math.floor(p.wood*factor);p.crew=Math.floor(p.crew*factor);
+  }
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
   forecast(g);
   return g;
@@ -274,7 +281,7 @@ function checkWin(g: Game) {
   const alive = g.players
     .map((_, i) => i)
     .filter((i) => ports(g, i).length || fleet(g, i).length);
-  g.winner = alive.find((i) => ports(g, i).length >= 8 || alive.length === 1);
+  g.winner = campaignWinner(g,alive);
 }
 function claim(g: Game, s: Fleet, o: Port) {
   requireRule(
@@ -783,7 +790,11 @@ function trade(g: Game, s: Fleet) {
   if (dist(s.p, dest.p) === 1) {
     const gold = tradeGold(s, r.from, r.to);
     g.players[s.owner].gold += gold;
-    if (r.cargo > 0) advance(s, "trade");
+    if (r.cargo > 0) {
+      advance(s,"trade");
+      const p=g.players[s.owner];
+      p.delivered=(p.delivered??0)+r.cargo;
+    }
     if(r.cargo>0)(dest.imports??=[]).push({turn:g.turn,from:r.from,cargo:r.cargo});
     dest.stock += r.cargo;
     log(
@@ -1022,6 +1033,7 @@ function encounter(g: Game, a: Fleet, b: Fleet) {
 function award(g: Game, w: Fleet, l: Fleet, manual: boolean) {
   const { gold, food, xp } = rewards(w, manual);
   advance(w, "hunt");
+  g.players[w.owner].victories=(g.players[w.owner].victories??0)+1;
   for (const h of w.members) {
     h.xp += xp;
     (h.service ??= emptyService()).wins++;

@@ -174,6 +174,12 @@ Select **Harbor** to inspect each design’s profile, upper deck and starting st
 
 Use **Queue ship** for a single hull or **Stage ship** to plan a mixed fleet of up to five. **Queue fleet** orders all staged ships as one project. Unsubmitted drafts disappear when the port closes. Each shipyard has five project slots. Gold and timber are paid on ordering. Crew are drawn from the shared reserve on completion. A finished project waits for crew and a free berth. A commission from Organize joins the designated fleet if it is still alongside, free and has room. Otherwise the ship launches separately.
 
+## Solo campaign rules
+
+In **New campaign**, expand **Campaign rules & map seed** before choosing a faction. Pick starting reserves, storm frequency, island density and production pace. Enter an optional map seed (0–4294967295) to replay a layout with the same density. Combat outcomes can still differ.
+
+Choose eight or sixteen ports, 1,000 delivered stores, 12 naval victories or the highest score after 60 turns. Score awards 100 per port, 30 per victory and one per ten stores delivered. A tie continues until broken. Eliminating every rival wins under any rule. Open **Faction standings** for the current race. Older saves and private rooms use standard settings.
+
 ## Shipyards and crew training
 
 In **Overview**, train sailors in parallel with ship construction. Training reserves local settlers immediately and adds crew only upon graduation. Each queue works on its first order and completes at most one per turn. Training finishes before launches. Choose **Move first** to switch projects without losing progress. **Overtime** buys one extra shift for 50 gold and 15 local stores once per port per turn. Launches and graduation still happen at turn end. Cancellation refunds the unworked fraction of gold and timber and returns trainees to the island.
