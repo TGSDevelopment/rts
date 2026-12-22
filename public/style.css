@@ -4114,6 +4114,431 @@ article.salvo.setup { width: min(540px,98vw); }
   .salvo small, .salvo h3 {font-size:10px;letter-spacing:0;}
 }
 
+/* Roadmap: a treasure map on the captain's desk. Coordinates match desk.png (1672 × 941). */
+#menu.charting .helm,
+#menu.charting .plate,
+#menu.charting .tide {
+  display: none;
+}
+#menu .atlas {
+  --quill: #3a2414;
+  --seal: #a3261b;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 40%, #2a1d12 0, #120d09 100%);
+  animation: menuRise 0.5s ease both;
+}
+#menu .atlas[hidden] {
+  display: none;
+}
+#menu .atlasBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding: 10px clamp(14px, 2.5vw, 32px);
+  border-bottom: 1px solid rgb(213 185 129 / 0.16);
+}
+#menu .atlasBar .back {
+  margin: 0;
+  font-size: 14px;
+}
+#menu .key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+#menu .key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#menu .key svg {
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #dcc597;
+}
+#menu .key b {
+  font-weight: 500;
+  color: var(--ivory);
+}
+#menu .atlasBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: clamp(10px, 1.5vw, 20px);
+  padding: clamp(8px, 1.5vw, 18px);
+}
+#menu .chartwrap {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+/* Crop the desk's outer edges (x 84–1555, y 14–927) so the parchment fills more of the screen. */
+#menu .frame {
+  position: relative;
+  width: min(100cqw, 100cqh * 1471 / 913);
+  aspect-ratio: 1471 / 913;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 12px 34px rgb(0 0 0 / 0.55);
+}
+#menu .sheet {
+  position: absolute;
+  left: calc(-100% * 84 / 1471);
+  top: calc(-100% * 14 / 913);
+  width: calc(100% * 1672 / 1471);
+  aspect-ratio: 1672 / 941;
+  container-type: inline-size;
+}
+#menu .sheet > img,
+#menu .sheet > .ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#menu .sheet > img {
+  pointer-events: none;
+}
+#menu .ink .land {
+  fill: rgb(154 120 66 / 0.2);
+  stroke: #5a3d22;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+#menu .ink .shoal {
+  fill: none;
+  stroke: #5a3d22;
+  stroke-width: 1.1;
+  stroke-dasharray: 3 6;
+  opacity: 0.55;
+}
+#menu .ink .trail {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+#menu .ink .done {
+  stroke: #5a3d22;
+  stroke-dasharray: 1 11;
+  opacity: 0.7;
+}
+#menu .ink .ahead {
+  stroke: var(--seal);
+  stroke-dasharray: 14 10;
+  opacity: 0.85;
+}
+#menu .ink text {
+  font: 700 22px Cinzel, Georgia, serif;
+  fill: var(--quill);
+}
+#menu .cartouche {
+  position: absolute;
+  left: 50%;
+  top: 6.2%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: var(--quill);
+  pointer-events: none;
+}
+#menu .cartouche h2 {
+  margin: 0;
+  font: 700 clamp(15px, 2.5cqw, 40px) / 1.1 Cinzel, Georgia, serif;
+  letter-spacing: 0.08em;
+}
+#menu .cartouche p {
+  margin: 0.4em 0 0;
+  font: italic clamp(10px, 1.15cqw, 17px) Georgia, serif;
+  color: #5e4529;
+}
+/* The voyage so far, drawn with the ship from etchings.png. */
+#menu .here {
+  position: absolute;
+  width: 5.8cqw;
+  aspect-ratio: 636 / 532;
+  transform: translate(-50%, -62%);
+  background: url(etchings.png) 100% 86.97% / 198.4% auto no-repeat;
+  pointer-events: auto;
+}
+#menu .site {
+  position: absolute;
+  width: clamp(34px, 4.4cqw, 70px);
+  aspect-ratio: 1;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--quill);
+}
+#menu .site svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: transform 0.18s;
+}
+#menu .site:hover {
+  background: none;
+}
+#menu .site:hover svg,
+#menu .site:focus-visible svg {
+  transform: scale(1.12);
+}
+#menu .site:focus-visible {
+  outline: 2px solid var(--quill);
+  outline-offset: 4px;
+}
+#menu .site[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -16%;
+  border: 2px dashed var(--seal);
+  border-radius: 50%;
+  animation: siteTurn 18s linear infinite;
+}
+@keyframes siteTurn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+#menu .site.fresh::after {
+  content: "New";
+  position: absolute;
+  top: -14%;
+  right: -38%;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--seal);
+  font: 600 clamp(8px, 0.8cqw, 11px) Inter, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fbecd2;
+  transform: rotate(8deg);
+}
+#menu .site .tag {
+  position: absolute;
+  top: 96%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(var(--span) * 1cqw);
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: normal;
+  line-height: 1.15;
+  text-shadow:
+    0 0 3px #ead9b0,
+    0 0 6px #ead9b0,
+    0 0 10px #ead9b0;
+}
+#menu .site .tag b {
+  display: block;
+  font: italic 700 clamp(10px, 1.08cqw, 16px) Georgia, serif;
+}
+#menu .site .tag small {
+  display: block;
+  margin-top: 2px;
+  letter-spacing: 0.08em;
+  font: clamp(8.5px, 0.82cqw, 12.5px) Inter, sans-serif;
+  color: #6b5434;
+}
+#menu .s-buried .tag small {
+  color: #8f2a1c;
+}
+#menu .s-digging .shovel {
+  transform-origin: 41px 33px;
+  animation: dig 2.6s ease-in-out infinite;
+}
+@keyframes dig {
+  50% {
+    transform: rotate(-9deg);
+  }
+}
+#menu .logbook {
+  flex: 0 0 clamp(280px, 23vw, 360px);
+  overflow-y: auto;
+  padding: 16px 20px 22px;
+  background: rgb(var(--tide) / 0.82);
+  border: 1px solid rgb(213 185 129 / 0.18);
+  scrollbar-color: #8b7655 transparent;
+}
+#menu .logbook .segments {
+  margin: 0 0 18px;
+}
+#menu .dig h3 {
+  margin: 0 0 8px;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 25px/1.2 Georgia, serif;
+  color: #f3ecd8;
+}
+#menu .dig p,
+#menu .notes {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #c9d3cf;
+}
+#menu .notes {
+  padding-left: 18px;
+}
+#menu .notes li + li {
+  margin-top: 6px;
+}
+#menu .notes li::marker {
+  color: var(--brass);
+}
+#menu .dig .stamp {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+#menu .stamp svg,
+#menu .record svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #dcc597;
+}
+#menu .stamp.s-buried {
+  color: #f0a58a;
+}
+#menu .stamp.s-digging {
+  color: var(--mint);
+}
+#menu .steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(213 185 129 / 0.14);
+  font-size: 12px;
+  color: var(--muted);
+}
+#menu .steps button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+#menu .records h4 {
+  margin: 18px 0 4px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+#menu .records h4:first-child {
+  margin-top: 0;
+}
+#menu .record {
+  width: 100%;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 4px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgb(213 185 129 / 0.12);
+  text-align: left;
+  white-space: normal;
+}
+#menu .record:hover {
+  background: rgb(230 208 155 / 0.08);
+}
+#menu .record b {
+  display: block;
+  font: 16px Georgia, serif;
+  color: #f3ecd8;
+}
+#menu .record em {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--seal);
+  font: 600 10px Inter, sans-serif;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  color: #fbecd2;
+}
+#menu .record small {
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* Narrow and portrait screens: the chart scrolls sideways and the logbook sits below it. */
+@media (max-width: 900px), (orientation: portrait) {
+  #menu .atlas {
+    overflow-y: auto;
+  }
+  #menu .atlasBody {
+    flex: none;
+    flex-direction: column;
+    padding: 8px 0 max(12px, env(safe-area-inset-bottom));
+  }
+  #menu .chartwrap {
+    display: block;
+    flex: none;
+    container-type: normal;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 0 10px;
+  }
+  #menu .frame {
+    width: 760px;
+  }
+  #menu .logbook {
+    flex: none;
+    margin: 0 10px;
+    overflow: visible;
+  }
+  #menu .key {
+    gap: 4px 14px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu .atlas,
+  #menu .s-digging .shovel,
+  #menu .site[aria-pressed="true"]::before {
+    animation: none;
+  }
+  #menu .site svg {
+    transition: none;
+  }
+}
+
 /* Weather and the Royal Navy register */
 @media (min-width:741px) {
   .port.navy .tabs { grid-template-columns:repeat(6,minmax(0,1fr)); }

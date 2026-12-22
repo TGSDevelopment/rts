@@ -58,6 +58,46 @@ try {
   }
   await gallery.close();
 
+  // The roadmap opens from the title screen and flags changes since the last visit.
+  const { entries } = await import("../dist/src/roadmap.js");
+  const chartroom = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+  });
+  chartroom.setDefaultTimeout(7000);
+  chartroom.on("pageerror", (e) => errors.push(e));
+  await chartroom.goto(url);
+  await chartroom.click('[data-menu="roadmap"]');
+  assert.equal(await chartroom.locator("#menu .site").count(), entries.length);
+  assert.equal(await chartroom.locator("#menu .site.fresh").count(), 0);
+  const dig = entries.findIndex((e) => e.status !== "unearthed");
+  await chartroom.click(`#menu .site[data-menu="site-${dig}"]`);
+  assert.equal(
+    await chartroom.textContent("#menu .dig h3"),
+    entries[dig].title,
+  );
+  await chartroom.click('[data-menu="logbook-all"]');
+  assert.equal(
+    await chartroom.locator("#menu .record").count(),
+    entries.length,
+  );
+  await chartroom.keyboard.press("Escape");
+  await chartroom.locator("#menu .atlas").waitFor({ state: "hidden" });
+  // Forget the newest entry, as if the last visit came before it.
+  await chartroom.evaluate(() => {
+    const key = "blackwake-roadmap-seen";
+    const seen = localStorage.getItem(key).split(" ");
+    localStorage.setItem(key, seen.slice(0, -1).join(" "));
+  });
+  await chartroom.reload();
+  await chartroom.getByText("1 update since your last visit").waitFor();
+  await chartroom.click('[data-menu="roadmap"]');
+  assert.equal(await chartroom.locator("#menu .site.fresh").count(), 1);
+  assert.equal(
+    await chartroom.textContent("#menu .dig h3"),
+    entries.at(-1).title,
+  );
+  await chartroom.close();
+
   const phone = await player(390, 844, {
     isMobile: true,
     hasTouch: true,

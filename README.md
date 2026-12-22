@@ -19,6 +19,12 @@ The web version at [tgsdevelopment.github.io/rts](https://tgsdevelopment.github.
 
 Every push to `main` runs the tests and redeploys the site through `.github/workflows/pages.yml`. Run `npm run pages` to build the same static site into `site/`.
 
+## Roadmap and news
+
+Choose **Roadmap & news** on the title screen to see the game's updates as a treasure map. An open chest in a dug pit marks an update that is in the game. A shovel marks work in progress, and a red X marks a planned feature. Select a site to read its notes, or open **Ship's log** to see every update in a list. Sites that are new or have changed since your last visit are marked **New**.
+
+To update the map, edit `entries` in `src/roadmap.ts`. Add each update at the end, in order. Set `status` to `buried`, `digging` or `unearthed`, and add the release `date` once it ships. The trail, islands and labels lay themselves out for up to about two dozen sites. `npm test` checks the entries.
+
 ## Invite friends
 
 1. One player runs `npm run host` after `npm ci`. This starts the server on all network interfaces. Use a trusted LAN or a shared private VPN. Keep that terminal open.

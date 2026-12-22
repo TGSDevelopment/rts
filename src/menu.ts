@@ -3,6 +3,15 @@
 import { factions } from "./world.js";
 import { esc, help } from "./ui.js";
 import { table } from "./table.js";
+import {
+  entries,
+  latest,
+  renderAtlas,
+  selectSite,
+  selectedSite,
+  showLog,
+  signature,
+} from "./roadmap.js";
 
 export type MenuSave = {
   host: string;
@@ -17,7 +26,15 @@ type Options = {
   saves: () => MenuSave[];
   launch: (msg: Record<string, unknown>, host: string) => void;
 };
-type View = "main" | "new" | "load" | "host" | "join" | "settings" | "help";
+type View =
+  | "main"
+  | "new"
+  | "load"
+  | "host"
+  | "join"
+  | "settings"
+  | "help"
+  | "roadmap";
 
 const scenes = [
   {
@@ -48,6 +65,7 @@ let open = false;
 let keyboard = false;
 const form: Record<string, string> = {};
 const root = () => document.getElementById("menu")!;
+const atlas = () => root().querySelector<HTMLElement>(".atlas")!;
 const store = {
   get: (k: string) => {
     try {
@@ -63,6 +81,15 @@ const store = {
   },
 };
 export const captainName = () => store.get("blackwake-name") || "Captain Morgan";
+// Roadmap sites as of the last visit, so new or changed ones can be flagged.
+// Returns null before the first visit, when nothing counts as news yet.
+const SEEN = "blackwake-roadmap-seen";
+function unseen() {
+  const raw = store.get(SEEN);
+  if (raw === null) return null;
+  const seen = new Set(raw.split(" "));
+  return entries.filter((e) => !seen.has(signature(e)));
+}
 const still = () =>
   store.get("blackwake-backdrop") === "still" ||
   matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -75,7 +102,8 @@ export function initMenu(o: Options) {
     '<main class="helm" aria-label="Main menu"><div class="mark"><h1>Blackwake</h1>' +
     "<p>Corsairs of the Archipelago</p></div>" +
     '<div class="deck"></div><footer class="edition"></footer></main>' +
-    '<figure class="plate"><figcaption></figcaption><div class="gallery"></div></figure>';
+    '<figure class="plate"><figcaption></figcaption><div class="gallery"></div></figure>' +
+    '<section class="atlas" aria-labelledby="atlasTitle" hidden></section>';
   node.addEventListener("click", (e) => {
     const act = (e.target as HTMLElement).closest<HTMLElement>("[data-menu]")
       ?.dataset.menu;
@@ -91,9 +119,10 @@ export function initMenu(o: Options) {
     e.preventDefault();
     choose((e.target as HTMLFormElement).dataset.submit!);
   });
-  node.addEventListener("keydown", (e) => {
-    keyboard = true;
-    if (e.key === "Escape" && view !== "main") go("main");
+  node.addEventListener("keydown", () => (keyboard = true));
+  // On the document, so Escape still works after a redrawn button takes focus with it.
+  document.addEventListener("keydown", (e) => {
+    if (open && e.key === "Escape" && view !== "main") go("main");
   });
   node.addEventListener("pointerdown", () => (keyboard = false));
 }
@@ -167,6 +196,12 @@ function choose(act: string) {
     case "scene":
       show(n, true);
       return;
+    case "site":
+      selectSite(atlas(), n);
+      return;
+    case "logbook":
+      showLog(atlas(), arg);
+      return;
     case "solo":
       options.launch({ type: "solo", seat: n, name: captainName() }, here);
       return;
@@ -232,7 +267,28 @@ const choice = (act: string, label: string, on: boolean) =>
 const remote =
   "<p>This browser edition plays solo against computer captains. To sail with friends, download the source and run <b>npm run host</b>. The README explains how.</p>";
 
+function roadmapNote() {
+  const news = unseen()?.length;
+  return news
+    ? news + (news === 1 ? " update" : " updates") + " since your last visit"
+    : "Latest: " + latest().title;
+}
+// The roadmap replaces the whole title screen with a treasure map on the captain's desk.
+function chartRoadmap() {
+  const map = atlas(),
+    on = view === "roadmap";
+  if (on && map.hidden) {
+    renderAtlas(map, new Set((unseen() ?? []).map(signature)));
+    store.set(SEEN, entries.map(signature).join(" "));
+  }
+  map.hidden = !on;
+  root().classList.toggle("charting", on);
+  if (on && keyboard) selectedSite(map)?.focus({ preventScroll: true });
+  return on;
+}
+
 function draw() {
+  if (chartRoadmap()) return;
   const saves = options.saves();
   const last = saves[0];
   const name = captainName();
@@ -256,6 +312,7 @@ function draw() {
         item("host", "Host a match") +
         item("join", "Join a match") +
         '</div><div class="list">' +
+        item("roadmap", "Roadmap & news", roadmapNote()) +
         item("settings", "Settings") +
         item("help", "How to play") +
         item("signin", "Sign in", "Captain accounts arrive in a later update", true) +
