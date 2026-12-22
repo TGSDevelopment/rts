@@ -419,6 +419,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "port-polish",
+    title: "Port ledgers and fleet orders",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Check shipyard supply, treasury expenses and crew training at a glance.",
+    notes: [
+      "Supply meters and queue labels show which ports need attention. Inspect income, wages, maintenance and net gold in the Treasury.",
+      "Roomier mobile map controls, readable fleet panels and separate scrolling for wide tables.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

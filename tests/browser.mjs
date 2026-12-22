@@ -148,6 +148,7 @@ try {
   await click(gallery,"ports");
   await click(gallery,"admiralty");
   await gallery.tap(".treasury summary");
+  assert.equal(await gallery.locator(".budgetLines > span").count(),5);
   await click(gallery,"iron");
   await gallery.getByText(/46 iron/).waitFor();
   await gallery.tap(".ordersForm summary");
@@ -166,6 +167,13 @@ try {
   await click(gallery,"commercial-1");
   await gallery.getByText("Peace through turn 6").waitFor();
   await gallery.locator(".ratified").getByText("6 turns remaining").waitFor();
+  await click(gallery,"close");
+  await gallery.setViewportSize({width:320,height:640});
+  await click(gallery,"ports");
+  await gallery.tap('article [data-act^="port-"]');
+  await click(gallery,"tab-ledger");
+  await gallery.tap("article details summary");
+  assert.ok(await gallery.locator("article.port").evaluate(el=>el.scrollWidth<=el.clientWidth));
   await gallery.close();
 
   // The roadmap opens from the title screen and flags changes since the last visit.
@@ -401,6 +409,7 @@ try {
   await click(admiral, "automation");
   await click(admiral, "explore");
   await admiral.locator('[data-act="explore"].chosen').waitFor();
+  assert.equal(await admiral.getByRole("switch",{name:"Automatic exploration"}).getAttribute("aria-checked"),"true");
   await click(admiral, "close");
   const enemy = await admiral.evaluate(async () => {
     const map = await import("/map.js");

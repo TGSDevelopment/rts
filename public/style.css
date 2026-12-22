@@ -5048,3 +5048,165 @@ article .commandHead { padding-right: 48px; text-shadow: 0 2px 4px #02090c; }
   article[data-panel] > .row button, article[data-panel] .wide, article[data-panel] > .dismiss { min-height: 44px; }
   article[data-panel] > .dismiss { min-width: 44px; }
 }
+
+/* Port ledgers and orders */
+.portTable { overflow: auto; scrollbar-width: thin; scrollbar-color: #9f8659 #091e25; }
+.portTable .data { min-width: 385px; }
+.portTable .data tr:nth-child(even), .accountBook tr:nth-child(even) { background: #6b97aa0e; }
+.portTable .data tr:hover,.accountBook tbody tr:hover { background: #d0ba8017; }
+.portTable .data th:first-child { color: #f0e3c7; }
+.portIncome .amount { color: #efddba; font-size: 15px; margin-right: 7px; }
+.commandTools button,.governor button,.yardSort button { min-height: 42px; }
+.commandTools button.gold { color: #16212a; }
+.yardSort button { border-bottom: 2px solid transparent; }
+.yardSort button[aria-pressed=true] { border-bottom-color: var(--brass); }
+.yardSort button:enabled:hover { background: #2b4445; color: #fff0cd; }
+.yardRow .supplyScore .meter { max-width: 62px; margin: 4px auto 0; }
+.yardRow small { line-height: 1.5; }
+.yardRow[aria-pressed=true] strong { color: #ffe6af; }
+.yardRow:focus-visible { outline-offset: -2px; }
+.governor[open] { border-color: #bdab796e; background: #0a1c23; }
+.governor > summary,.workshop summary,.chronicle summary {
+  padding: 13px 0;
+  line-height: 1.45;
+  font-size: 13px;
+  min-height: 44px;
+}
+.governor > summary:hover,.workshop summary:hover,.chronicle summary:hover { color: #ffebbd; }
+.governor > summary::marker,.workshop summary::marker { color: #cfa366; }
+.governor[open] > summary { border-bottom: 1px solid var(--rule); margin-bottom: 12px; }
+.governor .budgetLines {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit,minmax(min(116px,100%),1fr));
+}
+.budgetLines > span { padding: 10px; background: #20383e; }
+.budgetLines > span:last-child { border-left: 2px solid var(--brass); background: #343c35; }
+.budgetLines small { margin-bottom: 6px; font-size: 10px; line-height: 1.4; letter-spacing: 1px; }
+.budgetLines b { font: 19px Georgia; color: var(--mint); }
+.budgetLines .debit { color: #ffb8a4; }
+.budgetLines .amount svg { width: 18px; height: 18px; }
+.treasury table { min-width: 340px; }
+.treasury th { color: var(--brass); }
+.ordersForm > div { align-items: end; }
+.ordersForm label { margin: 0; }
+.ordersForm input,.ordersForm select,.ordersForm button { height: 44px; }
+.ordersForm button:not(.gold) { color: #ffbba4; }
+.portRoles button[aria-pressed=true]::after { content: "Current role"; font: 12px Inter; color: var(--mint); }
+.workshop .workTitle strong { color: #f7e3bc; }
+.workshop .workTitle b { font-variant-numeric: tabular-nums; }
+.workshop details { margin-top: 4px; }
+.workshop .supplyDetail { border-bottom: 1px solid #b298663d; }
+.supplyDetail .meter { height: 5px; margin: 8px 0 0; }
+.supplyDetail p:last-child { margin-bottom: 12px; }
+.supplyDetail[open] summary { padding-bottom: 0; }
+.workshop .idleWork { padding: 7px 0; color: #bac8c6; }
+.workshop .job { font-variant-numeric: tabular-nums; }
+.workshop .job > div { min-width: 0; overflow-wrap: anywhere; }
+.workshop .job > div:first-child > span { display: block; margin-top: 3px; }
+.workshop .job button { white-space: normal; flex-wrap: wrap; gap: 6px; }
+.workshop .job button[data-act^="cancelJob"] { color: #ffccba; }
+.workshop .job button[data-act^="rush"]:enabled { border-color: #d7b36c; color: #f4d292; }
+.workshop .job button:disabled { opacity: .7; }
+.workshop .course { margin: 0; padding: 12px 0; }
+.workshop .course p { margin-top: 4px; }
+.workshop .course button:enabled { color: #f3dcad; }
+.ship .actions button { min-height: 38px; }
+#ledger h2 { margin: 3px 32px 12px 0; color: #f6e6be; }
+#ledger .dismiss { width: 40px; height: 40px; top: 13px; right: 6px; }
+.quarterTools button { min-height: 42px; color: var(--brass); }
+.standing .exploreSwitch { min-height: 44px; min-width: 92px; }
+.exploreSwitch::before {
+  content: "";
+  width: 30px;
+  height: 17px;
+  background: radial-gradient(circle at 8px 50%,#c6d3d1 5px,transparent 6px),#526268;
+  border-radius: 20px;
+}
+.exploreSwitch.chosen::before { background: radial-gradient(circle at 22px 50%,#13272b 5px,transparent 6px),var(--mint); }
+.standing select { font: 16px Inter,sans-serif; min-height: 44px; max-width: 100%; }
+.standing input[type=range] { min-height: 38px; }
+@media (max-width: 760px) {
+  .navy .fleetHead > div:first-child, article.port .portInfo { padding-right: 46px; }
+  .navy .fleetHead h1 { padding-right: 0; }
+  .navy .manifest { scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .manifest button { scroll-snap-align: start; }
+  article.port .tabs button,.branchPicker button,.plateHead button,.registry button,.officers button { min-height: 42px; }
+  .yardSort button,.commandTools button,.workshop .job button { min-height: 44px; }
+  .yardRow span { min-width: 0; overflow-wrap: anywhere; }
+  .yardRow strong,.yardRow small { margin-left: 8px; }
+  .portTable .data { font-size: 12px; }
+  .portTable .data th,.portTable .data td { padding: 8px 5px; }
+  .portTable .data thead th { letter-spacing: .02em; }
+  .ordersForm > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ordersForm label { min-width: 0; }
+  .ordersForm button { grid-column: 1/-1; }
+  .treasury button { flex: auto; }
+  .standing label:has(select) { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .workshop .job > div + div { flex-wrap: wrap; }
+  .ship .shortcut,.ship .inspect { min-height: 36px; min-width: 36px; }
+  .onPaper .ship .roster { margin-right: 20px; }
+  .onPaper .ship .dismiss { width: 34px; height: 34px; top: 0; right: 0; }
+}
+@media (max-width: 700px) {
+  .campaign .tool,.campaign .maptools button {
+    width: clamp(28px,8.6vw,42px);
+    height: 42px;
+    padding: 0;
+  }
+  .campaign aside { padding-left: 0; }
+  .campaign .maptools { left: min(35.5vw,178px); transform: none; }
+  .campaign .turn { right: 4px; }
+  .campaign .turn button { min-height: 38px; }
+  .campaign header nav > button { min-width: 32px; min-height: 40px; }
+  .campaign #controls .zoom { left: -40px; }
+  .campaign #controls .zoom button { width: 38px; height: 40px; }
+  .campaign:not(.onPaper) .ship {
+    transform: none;
+    left: 2vw;
+    bottom: 5px;
+    width: 96vw;
+    padding: 10px 12px;
+    max-height: 43dvh;
+    overflow-y: auto;
+  }
+  .campaign:not(.onPaper) .ship h2 { font-size: 18px; margin: 4px 24px 6px 0; }
+  .campaign:not(.onPaper) .ship > small { padding-right: 25px; font-size: 9px; }
+  .campaign:not(.onPaper) .ship .dismiss { right: 2px; top: 2px; width: 36px; height: 36px; }
+  .campaign:not(.onPaper) .ship .summary { font-size: 14px; justify-content: space-between; gap: 5px; }
+  .campaign:not(.onPaper) .ship .roster { padding-top: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .campaign:not(.onPaper) .ship .member { width: 30px; height: 38px; }
+  .campaign:not(.onPaper) .ship .actions { margin-bottom: 0; }
+}
+@media (max-height: 550px) and (min-width: 701px) {
+  .campaign #controls { top: 122px; bottom: auto; }
+  .campaign:not(.onPaper) .ship {
+    transform: none;
+    width: min(350px,44vw);
+    padding: 9px 12px;
+    max-height: calc(100dvh - 125px);
+    overflow-y: auto;
+  }
+  .campaign:not(.onPaper) .ship h2 { font-size: 18px; margin: 4px 20px; }
+  .campaign:not(.onPaper) .ship .roster { margin-top: 5px; padding-top: 4px; }
+  .campaign .ship .member { height: 38px; }
+}
+@media (max-width: 360px) {
+  .campaign header { padding-inline: 4px; }
+  .campaign .turn button { padding-inline: 5px; }
+  .campaign .ship .summary { font-size: 12px; gap: 4px; }
+  .campaign .ship .summary small { font-size: 8px; }
+  .commandTools { gap: 6px; }
+  .commandTools button { font-size: 12px; padding: 8px; }
+  .workshop .course button { width: 100%; }
+}
+
+@media (max-width: 620px) {
+  .budgetLines > span:last-child { grid-column: 1 / -1; }
+  .budgetLines > span:last-child small { display: inline; margin-right: 10px; }
+  .commandHead p { margin-right: -29px; }
+}
+@media (max-width:360px) {
+  .onPaper .ship > small { grid-column: 1 / -1; }
+  .onPaper .ship .roster { grid-row: 2; }
+}

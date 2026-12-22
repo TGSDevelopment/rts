@@ -869,13 +869,13 @@ function analytics(g: Game, o: Port) {
     .join("");
   const production =
     "<h3>Production breakdown</h3>" +
-    '<table class="data"><thead><tr><th>Resource</th><th>Sources</th><th>Base</th><th>After efficiency</th></tr></thead><tbody>' +
+    '<div class="portTable" tabindex="0" role="region" aria-label="Production breakdown"><table class="data"><thead><tr><th>Resource</th><th>Sources</th><th>Base</th><th>After efficiency</th></tr></thead><tbody>' +
     rows +
     "<tr><th>Upkeep</th><td>Settlers eat one store per 20 people</td><td>−" +
     y.upkeep +
     "</td><td>−" +
     y.upkeep +
-    "</td></tr></tbody></table>" +
+    "</td></tr></tbody></table></div>" +
     '<div class="efficiency">' +
     [
       ["Workforce", e.workforce, (o.pop ?? 0) + " of " + labor(o) + " hands"],
@@ -902,7 +902,7 @@ function analytics(g: Game, o: Port) {
     "</div>" +
     hint("Efficiency " + pct(e.total) + " = workforce × mood × garrison.");
   const table =
-    "<details><summary>Turn-by-turn ledger</summary>" +
+    '<details><summary>Turn-by-turn ledger</summary><div class="portTable" tabindex="0" role="region" aria-label="Port ledger">' +
     '<table class="data"><thead><tr><th>Turn</th><th>Settlers</th><th>Happy</th><th>Morale</th><th>Gold</th><th>Timber</th><th>Stores</th><th>Eaten</th><th>In store</th><th>Hull mended</th></tr></thead><tbody>' +
     [...h]
       .reverse()
@@ -926,7 +926,7 @@ function analytics(g: Game, o: Port) {
           "</tr>",
       )
       .join("") +
-    "</tbody></table></details>";
+    "</tbody></table></div></details>";
   return charts + why + production + table;
 }
 function siegePanel(g: Game, i: number, o: Port, support?: Fleet) {

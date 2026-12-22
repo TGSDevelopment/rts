@@ -28,7 +28,7 @@ export function automation(g: Game, s: Fleet) {
     html +=
       rowItem(
         "Explore automatically",
-        button("explore", s.explore ? "On" : "Off", s.explore ? "chosen" : ""),
+        `<button class="exploreSwitch${s.explore?" chosen":""}" role="switch" aria-label="Automatic exploration" aria-checked="${!!s.explore}" data-act="explore">${s.explore?"On":"Off"}</button>`,
       ) +
       hint(
         "Use remaining moves at turn end to chart new waters. Pause near enemies and keep enough stores to return.",
