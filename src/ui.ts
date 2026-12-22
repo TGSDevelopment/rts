@@ -10,6 +10,8 @@ import {
   type Inspector,
 } from "./fleet.js";
 import { shipRank } from "./refit.js";
+import {peaceful} from "./diplomacy.js";
+import {bombardment} from "./research.js";
 import {budget,ironFor,powderFor} from "./economy.js";
 import {workshop,roles} from "./workshop.js";
 import {capacity as queueLimit,estimate,hullWork} from "./production.js";
@@ -319,7 +321,7 @@ export function shipCard(g: Game, i: number, s: Fleet) {
         if (v.route && guard(g, v) === v && dist(s.p, v.p) === 1)
           actions.push(button("escort-" + v.id, "Escort " + v.name));
       for (const o of g.ports)
-        if (o.owner !== i && !o.seen && dist(s.p, o.p) <= (o.owner < 0 ? 1 : 2))
+        if (o.owner !== i && !peaceful(g,i,o.owner) && !o.seen && dist(s.p, o.p) <= (o.owner < 0 ? 1 : 2))
           actions.push(
             button(
               "island-" + o.p,
@@ -619,7 +621,7 @@ function overview(g: Game, i: number, o: Port) {
   const y = yields(o),
     e = efficiency(o),
     pop = o.pop ?? 0,
-    enemies = g.ships.some((s) => s.owner !== i && dist(s.p, o.p) <= 3);
+    enemies = g.ships.some((s) => s.owner !== i && !peaceful(g,i,s.owner)&&dist(s.p, o.p) <= 3);
   const alerts: string[] = [];
   if (pop / housing(o) > 0.85)
     alerts.push("Overcrowded. Build cottages to house more settlers.");
@@ -1070,6 +1072,7 @@ export function islandPanel(
         (level(o, "fort") ? " · Fort level " + level(o, "fort") : "")) +
     "</center>" +
     hint(site(o).name + " · " + site(o).effect);
+  if(peaceful(g,i,o.owner))return str+hint("Protected by treaty.")+button("diplomacy","Diplomacy","wide");
   {
     str += hint(
       empty
@@ -1116,7 +1119,7 @@ export function islandPanel(
       const k = stats(s);
       str += hint(
         "Bombard for " +
-          k.power +
+          (k.power+bombardment(g.players[i])) +
           " battery damage. Costs all remaining moves and " +
           amount("food", k.burn) +
           ". Deplete the battery to silence it through next turn.",

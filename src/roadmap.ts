@@ -343,6 +343,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "diplomacy",
+    title: "Terms of peace",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Negotiate a six-turn truce or commercial pact from the game menu or faction standings.",
+    notes: [
+      "Offer a rival gold for peace. A trade pact also pays both factions for loaded deliveries.",
+      "Human captains have three turns to respond. A faction may hold one agreement at a time.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

@@ -91,6 +91,11 @@ try {
   await gallery.tap(".treasury summary");
   await click(gallery,"iron");
   await gallery.getByText(/46 iron/).waitFor();
+  await click(gallery,"close");
+  await click(gallery,"menu");
+  await click(gallery,"diplomacy");
+  await click(gallery,"commercial-1");
+  await gallery.getByText("Peace through turn 6").waitFor();
   await gallery.close();
 
   // The roadmap opens from the title screen and flags changes since the last visit.

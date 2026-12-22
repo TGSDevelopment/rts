@@ -209,6 +209,12 @@ Iron is paid when ordering hulls. Attacking or bombarding uses one powder per sh
 
 Wages cost one gold per 30 assigned crew rounded up. Posted officers cost two gold each. Maintenance costs one per ship, two per frigate and four per ship of the line. Expenses settle after port income. Any unpaid balance carries over. The top bar forecasts net recurring income before trade, prizes and outstanding debt.
 
+## Diplomacy
+
+Open **Diplomacy** from the game menu or faction standings. Offer a six-turn truce for 90 gold or a trade pact for 150 gold. The other captain receives the payment on acceptance. AI captains accept eligible agreements immediately. Human offers stay private for three turns and can be refused or withdrawn. Each faction has one diplomatic slot.
+
+Peace prevents direct attacks, bombardment, sieges and coastal battery fire between the signatories. End an existing siege between them before negotiating. Commercial partners also earn 20 extra gold on their own loaded deliveries as long as the other party holds a port.
+
 ## Research and naval doctrine
 
 Choose **Research & doctrine** in the Admiralty. Each of six fields has two levels. Spend 85 gold and 30 research for the first level or 180 gold and 70 research for the second. One open port provides 5 research a turn, and each of the first three open naval bases adds 2. A siege of your last port pauses study. Administration increases output. Other subjects improve shipbuilding, training, trade, bombardment or supplies.

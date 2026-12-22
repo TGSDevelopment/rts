@@ -1,3 +1,4 @@
+import {peaceful} from "./diplomacy.js";
 import {
   type Fleet,
   type Game,
@@ -263,7 +264,7 @@ function explore(g: Game, s: Fleet, move: Move) {
   }
   const clear = visible(g, s.owner),
     known = new Set([...(g.charts?.[s.owner]?.known ?? []), ...clear]);
-  const danger = g.ships.filter((v) => v.owner !== s.owner && clear.has(v.p));
+  const danger = g.ships.filter((v) => v.owner !== s.owner && !peaceful(g,s.owner,v.owner) && clear.has(v.p));
   if (danger.some((v) => dist(s.p, v.p) <= 3)) {
     s.autoNote = "Exploration paused · enemy nearby";
     return;

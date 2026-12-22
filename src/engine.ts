@@ -102,6 +102,7 @@ import {
   works,
 } from "./colony.js";
 import {build,train,captureYard,produce,manage,appoint,govern} from "./production.js";
+import {peaceful,negotiations,dividend,expire} from "./diplomacy.js";
 import {closeBooks,ironFor,purchase,payPowder,powderFor} from "./economy.js";
 import {respond,dispatchTurn} from "./dispatches.js";
 import {begin,adopt,bombardment,founding,commerce,studyTurn} from "./research.js";
@@ -310,6 +311,7 @@ function claim(g: Game, s: Fleet, o: Port) {
     checkWin(g);
     return;
   }
+  requireRule(!peaceful(g,s.owner,o.owner),"A treaty protects this port.");
   requireRule(!o.siege, "A landing party is already ashore.");
   requireRule(!defended(g, o), "Sink the defending ships first.");
   const crew = captureCrew(o);
@@ -540,6 +542,7 @@ export function order(g: Game, i: number, a: Order) {
     }
     return;
   }
+  if(["treaty","ratify","refuse"].includes(a.type))return negotiations(g,i,a,(msg,...owners)=>log(g,msg,...owners));
   if(a.type==="iron"||a.type==="powder")return purchase(g,i,a.type);
   if(a.type==="respond"){
     requireRule(typeof a.enabled==="boolean");
@@ -711,7 +714,7 @@ export function order(g: Game, i: number, a: Order) {
       requireRule(
         dest &&
           dest.owner >= 0 &&
-          dest.owner !== i &&
+          dest.owner !== i && !peaceful(g,i,dest.owner) &&
           dist(s.p, dest.p) <= 2 &&
           s.mp > 0 &&
           warship(s),
@@ -753,7 +756,7 @@ export function order(g: Game, i: number, a: Order) {
     case "attack": {
       const clear = visible(g, i);
       requireRule(
-        t && t.owner !== i && s.mp > 0 && s.food > 0 && clear.has(t.p),
+        t && t.owner !== i && !peaceful(g,i,t.owner) && s.mp > 0 && s.food > 0 && clear.has(t.p),
       );
       const path = approach(g, s, t.p, clear);
       requireRule(
@@ -817,7 +820,7 @@ function trade(g: Game, s: Fleet) {
     move(g, s, [next]);
   }
   if (dist(s.p, dest.p) === 1) {
-    const gold = tradeGold(s, r.from, r.to)+commerce(g.players[s.owner],r.cargo,escorting);
+    const gold = tradeGold(s, r.from, r.to)+commerce(g.players[s.owner],r.cargo,escorting)+dividend(g,s.owner,r.cargo);
     g.players[s.owner].gold += gold;
     if (r.cargo > 0) {
       advance(s,"trade");
@@ -920,7 +923,7 @@ function bot(g: Game, i: number) {
     }
     const clear = visible(g, i);
     const enemy = nearest(
-      g.ships.filter((v) => v.owner !== i && clear.has(v.p)),
+      g.ships.filter((v) => v.owner !== i && !peaceful(g,i,v.owner)&& clear.has(v.p)),
     );
     const island = nearest(
       g.ports.filter((o) => o.owner < 0 && clear.has(o.p)),
@@ -937,7 +940,7 @@ function bot(g: Game, i: number) {
       s.food < stats(s).burn * reserve;
     const invasion = nearest(
       g.ports.filter((o) => {
-        if (o.owner < 0 || o.owner === i || o.siege || !clear.has(o.p))
+        if (o.owner < 0 || o.owner === i || peaceful(g,i,o.owner)|| o.siege || !clear.has(o.p))
           return false;
         const guns = battery(o, g.turn);
         return (
@@ -1028,7 +1031,7 @@ function nextEncounter(g: Game) {
     const guns = battery(o, g.turn);
     if (guns.silent) continue;
     const enemy = g.ships
-      .filter((s) => s.owner !== o.owner && dist(s.p, o.p) <= guns.range)
+      .filter((s) => s.owner !== o.owner && !peaceful(g,s.owner,o.owner)&& dist(s.p, o.p) <= guns.range)
       .sort((a, b) => dist(a.p, o.p) - dist(b.p, o.p) || a.id - b.id)[0];
     if (enemy) {
       const hit = shoreDamage(enemy, guns.damage);
@@ -1061,6 +1064,7 @@ function nextEncounter(g: Game) {
     s.mp = stats(s).speed;
   }
   resolveSieges(g);
+  expire(g,(msg,...owners)=>log(g,msg,...owners));
   for(const o of g.ports)if(o.governor)govern(g,o,msg=>log(g,msg,o.owner));
   forecast(g);
   g.players.forEach((_,i)=>dispatchTurn(g,i));

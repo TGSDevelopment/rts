@@ -1,3 +1,4 @@
+import {peaceful} from "./diplomacy.js";
 import { coastalLevel, branches, site,focusOf } from "./strategy.js";
 import { extraRepairs } from "./refit.js";
 import {
@@ -255,7 +256,7 @@ export function morale(g: Game, o: Port) {
   if (level(o, "fort")) f.push(["Fort", 12 * level(o, "fort")]);
   if (g.ships.some((s) => s.owner === o.owner && dist(s.p, o.p) === 1))
     f.push(["Fleet in harbour", 10]);
-  if (g.ships.some((s) => s.owner !== o.owner && dist(s.p, o.p) <= 3))
+  if (g.ships.some((s) => s.owner !== o.owner && !peaceful(g,s.owner,o.owner) && dist(s.p, o.p) <= 3))
     f.push(["Enemy sails nearby", -15]);
   const civic = Math.round(((o.happy ?? 50) - 50) * 0.3);
   if (civic) f.push(["Civic mood", civic]);

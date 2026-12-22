@@ -9,6 +9,8 @@ import { inspect, fleetBadge, hullName, type FleetPage } from "./fleet.js";
 import { isTech, shipRank, fittings } from "./refit.js";
 import {objective,standings,options as campaignOptions,defaults} from "./campaign.js";
 import {dispatchView} from "./dispatch.js";
+import {diplomacy} from "./embassy.js";
+import {peaceful} from "./diplomacy.js";
 import {powderFor} from "./economy.js";
 import {academy} from "./academy.js";
 import {admiralty,commandView} from "./workshop.js";
@@ -394,6 +396,7 @@ function connect(first?: object) {
       );
       if (notice && modal !== "island") toast(notice);
     }
+    if(g.pacts?.some(v=>v.pending&&v.to===i&&!previous?.pacts?.some(w=>w.pending&&w.to===i&&v.from===w.from)))toast("Treaty offer received · Open Diplomacy");
     const office=g.players[i],priorOffice=previous?.players[i];
     if(office.dispatch&&!office.dispatch.funded&&office.dispatch.opened!==priorOffice?.dispatch?.opened)toast("New dispatch · Open the captain’s log");
     else if(office.chronicle?.[0]&&office.chronicle[0].text!==priorOffice?.chronicle?.[0]?.text)toast(office.chronicle[0].text);
@@ -769,9 +772,14 @@ function panel() {
         }
         break;
       }
+      case "diplomacy":
+        wide=true;
+        title="Diplomacy";
+        body=diplomacy(g,i);
+        break;
       case "factions":
         title = objective(g).label;
-        body = hint((objective(g).note+" Eliminate all opponents to win under any rule.").trim())+factions
+        body = button("diplomacy","Diplomacy","wide")+hint((objective(g).note+" Eliminate all opponents to win under any rule.").trim())+factions
           .map((f, j) =>
             rowItem(
               f.name + "<small>" + f.perk + "</small>",
@@ -816,6 +824,7 @@ function panel() {
           button("load", "Resume saved game", "wide") +
           button("admiralty","The Admiralty","wide") +
           button("factions", "Faction standings", "wide") +
+          button("diplomacy","Diplomacy","wide")+
           button("new", "New solo campaign", "wide") +
           button("multi", "Multiplayer", "wide") +
           button("sound", "Audio settings", "wide") +
@@ -1059,7 +1068,7 @@ function clickMap(p: number) {
     return;
   }
   if (v) {
-    const course = s && v.owner !== i && approach(g, s, p);
+    const course = s && v.owner !== i && !peaceful(g,i,v.owner) && approach(g, s, p);
     if (
       !g.paused &&
       v.owner !== i &&
@@ -1183,6 +1192,14 @@ document.addEventListener("click", (e) => {
     case "find":
       if (innerWidth < 830) table.ledger = false;
       choose(vessel(g, num), true);
+      break;
+    case "truce":
+    case "commercial":
+      send("treaty",{target:num,enabled:act==="commercial"});
+      break;
+    case "refuse":
+    case "ratify":
+      send(act,{target:num});
       break;
     case "iron":
     case "powder":

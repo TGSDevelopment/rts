@@ -311,6 +311,7 @@ type Survey = {
 };
 export type Storm = { p: number; radius: number; starts: number; ends: number };
 export type Game = {
+  pacts?:import("./diplomacy.js").Pact[];
   practice?:{wind?:number;fog:boolean};
   rules?:import("./campaign.js").Rules;
   standings?:number[];

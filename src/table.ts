@@ -28,6 +28,7 @@ import { button, icon } from "./ui.js";
 import { amount } from "./resources.js";
 import { rank, yields } from "./colony.js";
 
+import {peaceful,dividend} from "./diplomacy.js";
 import {commerce} from "./research.js";
 import {network} from "./production.js";
 
@@ -430,7 +431,7 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
   const ships = fleet(g, i),
     bases = ports(g, i),
     routes = ships.filter((s) => s.route);
-  const enemies = g.ships.filter((s) => s.owner !== i);
+  const enemies = g.ships.filter((s) => s.owner !== i&&!peaceful(g,i,s.owner));
   const risks = routes.map((v) => {
     const r = v.route!,
       escort = guard(g, v);
@@ -449,7 +450,7 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
       land(g, r.from)!.name + " → " + land(g, r.to)!.name,
       r.cargo +
         " cargo · " +
-        amount("gold", tradeGold(v, r.from, r.to)+commerce(g.players[i],r.cargo,escort!==v)) +
+        amount("gold", tradeGold(v, r.from, r.to)+commerce(g.players[i],r.cargo,escort!==v)+dividend(g,i,r.cargo)) +
         " · " +
         note,
       blockaded(g, r) || risk || escort === v,
