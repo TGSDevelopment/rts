@@ -1423,6 +1423,9 @@ document.addEventListener("click", (e) => {
     case "cancelJob":
       send(act,{id:num,target:Number(k)});
       break;
+    case "enlist":
+      send("recruit", { id: num, course: k });
+      break;
     case "recruit":
     case "upgrade":
       send(act, { id: num, kind: k });

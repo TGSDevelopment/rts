@@ -14,7 +14,7 @@ import {peaceful} from "./diplomacy.js";
 import {bombardment} from "./research.js";
 import {budget,ironFor,powderFor} from "./economy.js";
 import {workshop,roles} from "./workshop.js";
-import {capacity as queueLimit,estimate,hullWork} from "./production.js";
+import {capacity as queueLimit,estimate,hullWork,landingForce} from "./production.js";
 import { harbor, type Draft, newDraft } from "./harbor.js";
 import { amount, cost, type Resource } from "./resources.js";
 import {
@@ -988,14 +988,14 @@ function siegePanel(g: Game, i: number, o: Port, support?: Fleet) {
       html += hint("Reinforcements will make two advances this turn.");
     else if (left >= 2) {
       html += hint(
-        "Gain one advance each turn. After the first, spend crew for a second advance this turn.",
+        "Gain one advance each turn. After the first, spend landing strength for a second advance this turn.",
       );
       html += button(
         "assault-" + o.p,
-        "Storm the walls " + amount("crew", assaultCost),
+        "Storm the walls · " + assaultCost + " of " + landingForce(g.players[i]) + " strength",
         "gold wide",
         "",
-        locked || !siege.progress || g.players[i].crew < assaultCost,
+        locked || !siege.progress || landingForce(g.players[i]) < assaultCost,
       );
     }
     const guns = battery(o, g.turn);
@@ -1039,7 +1039,7 @@ function siegePanel(g: Game, i: number, o: Port, support?: Fleet) {
       );
     html += button(
       "withdraw-" + o.p,
-      "Withdraw · crew lost",
+      "Withdraw · landing party lost",
       "wide",
       "",
       locked,
@@ -1079,8 +1079,8 @@ export function islandPanel(
         ? "Establish an outpost for " +
             cost({ gold: 120, wood: 35, crew: 10 }, g.players[i])
         : "Land " +
-            amount("crew", captureCrew(o), g.players[i].crew < captureCrew(o)) +
-            " crew after clearing the defending ships. Hold a fleet here for " +
+            captureCrew(o) + " of " + landingForce(g.players[i]) +
+            " landing strength after clearing the defending ships. Hold a fleet here for " +
             siegeGoal(o) +
             " advances at " +
             siegeStores(o) +
@@ -1134,8 +1134,8 @@ export function islandPanel(
         str += hint("Too damaged to storm the shore.");
       else if (!empty && s.food < siegeStores(o))
         str += hint("Load more stores before landing.");
-      else if (!empty && g.players[i].crew < captureCrew(o))
-        str += hint("Recruit more crew before landing.");
+      else if (!empty && landingForce(g.players[i]) < captureCrew(o))
+        str += hint("Train more sailors or marines before landing.");
       else
         str += button(
           "claim-" + o.p,
@@ -1161,7 +1161,7 @@ export const help = `
 <p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, barracks, taverns, forts, cottages and lighthouses. Each lighthouse level extends port sight by one hex. Each building can reach improvement level 1 at an outpost or 3 at a base. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
 <h3>Harbor</h3><p>Two improvements unlock brigantines at an outpost. A naval base unlocks frigates immediately. Four improvement levels at a base unlock ships of the line. Inspect a design’s profile or deck plan, then queue a single ship or stage up to five to launch together. Train crew from Overview while ships are built. Drydocks speed construction and barracks speed training. Regular deliveries help both. A finished ship waits for crew and a berth. One fleet takes one berth. Closing the port discards any unbuilt drafts.</p>
 <h3>Coastal defenses</h3><p>Outposts begin with light guns. Open Defenses to strengthen batteries, block landings and extend sight. A base supports a third tier. Clear nearby defenders, then bombard from up to two hexes to prevent return fire, or storm the port at a cost in hull.</p>
-<h3>Land sieges</h3><p>Land crew from an adjacent scout or warship. The fleet stays offshore and feeds the camp. Outposts need two advances and bases three, plus one per fort level. End turns to advance, or commit extra crew after the first turn to storm the walls. Trade and dock services stop. Run out of stores or lose the supporting fleet and the landing fails.</p>
+<h3>Land sieges</h3><p>Land troops from an adjacent scout or warship. Each point of landing strength uses one marine strength first, then one sailor if needed. The fleet stays offshore and feeds the camp. Outposts need two advances and bases three, plus one per fort level. End turns to advance, or commit extra crew after the first turn to storm the walls. Trade and dock services stop. Run out of stores or lose the supporting fleet and the landing fails.</p>
 <p>Defenders can use port stores to raise a barricade once. Finish a turn with a friendly warship or scout alongside the island to break the siege. The victor gets all stored supplies, gold and timber. Occupation cuts every route to that port.</p>
 <h3>Storms</h3><p>Dashed boundaries mark a storm brewing for next turn. Solid boundaries show an active storm. Open the ledger to locate each forecast. Entering or leaving a storm hex costs two moves, or your last move. Each ship ending the turn inside risks 6–14 hull damage, down to 1 HP. The chance falls from 40% to 10% beside any outpost or base.</p>
 <h3>Names and captains</h3><p>Choose Overview → Captains. Rename the fleet or the selected ship. Each player can post each historical Royal Navy officer to one ship. Orders follow that hull when it changes fleets. Relieve an officer to make them available again.</p>

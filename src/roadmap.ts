@@ -354,6 +354,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "special-training",
+    title: "Veteran crews and marine detachments",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Give your barracks a purpose beyond training speed.",
+    notes: [
+      "Raise sailors quickly at a cost to happiness, or invest in veterans who grant new ships experience.",
+      "Train marines for sieges and assaults while keeping sailors available for the fleet.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

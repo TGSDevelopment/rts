@@ -215,6 +215,19 @@ Open **Diplomacy** from the game menu or faction standings. Offer a six-turn tru
 
 Peace prevents direct attacks, bombardment, sieges and coastal battery fire between the signatories. End an existing siege between them before negotiating. Commercial partners also earn 20 extra gold on their own loaded deliveries as long as the other party holds a port.
 
+## Special training
+
+Open **Special training** in a port or the Admiralty. Courses use the regular class size and share the training queue. Every order needs ten settlers left at home.
+
+| Course | Barracks | Work | Recruitment cost | Result |
+| --- | --- | --- | --- | --- |
+| Pressed sailors | Any | 8 | Half, rounded up | Regular crew. Requires 40 happiness and costs 15 happiness immediately, even if cancelled. |
+| Veteran sailors | 1 | 40 | Double | New ships gain up to 60 XP based on the proportion of veterans in the order. |
+| Marines | 2 | 32 | 1.5×, rounded up | Two landing strength per recruit. |
+| Elite marines | 3 | 48 | Double | Three landing strength per recruit. |
+
+Ships take veteran sailors first. Landings and assaults spend dedicated marine strength first, then ordinary sailors and finally veterans. Marines never fill ship berths or a governor's crew reserve.
+
 ## Research and naval doctrine
 
 Choose **Research & doctrine** in the Admiralty. Each of six fields has two levels. Spend 85 gold and 30 research for the first level or 180 gold and 70 research for the second. One open port provides 5 research a turn, and each of the first three open naval bases adds 2. A siege of your last port pauses study. Administration increases output. Other subjects improve shipbuilding, training, trade, bombardment or supplies.

@@ -101,7 +101,7 @@ import {
   workOrder,
   works,
 } from "./colony.js";
-import {build,train,captureYard,produce,manage,appoint,govern} from "./production.js";
+import {build,train,captureYard,produce,manage,appoint,govern,landingForce} from "./production.js";
 import {peaceful,negotiations,dividend,expire} from "./diplomacy.js";
 import {closeBooks,ironFor,purchase,payPowder,powderFor} from "./economy.js";
 import {respond,dispatchTurn} from "./dispatches.js";
@@ -257,6 +257,12 @@ function spend(g: Game, i: number, gold: number, wood = 0, crew = 0) {
   p.gold -= gold;
   p.wood -= wood;
   p.crew -= crew;
+  if (p.veterans) p.veterans = Math.min(p.veterans, p.crew);
+}
+function deployLanding(g: Game, i: number, cost: number) {
+  const p = g.players[i], troops = Math.min(p.landing ?? 0, cost);
+  spend(g, i, 0, 0, cost - troops);
+  if (troops) p.landing! -= troops;
 }
 function move(g: Game, s: Fleet, path: number[]) {
   path = sailingLeg(g, s, path);
@@ -316,8 +322,8 @@ function claim(g: Game, s: Fleet, o: Port) {
   requireRule(!defended(g, o), "Sink the defending ships first.");
   const crew = captureCrew(o);
   requireRule(
-    g.players[s.owner].crew >= crew,
-    "This landing needs " + crew + " crew.",
+    landingForce(g.players[s.owner]) >= crew,
+    "This landing needs " + crew + " landing strength.",
   );
   requireRule(
     s.food >= siegeStores(o),
@@ -331,7 +337,7 @@ function claim(g: Game, s: Fleet, o: Port) {
     );
     shoreDamage(s, guns.damage);
   }
-  spend(g, s.owner, 0, 0, crew);
+  deployLanding(g, s.owner, crew);
   s.mp = 0;
   o.siege = {
     attacker: s.owner,
@@ -351,7 +357,7 @@ function claim(g: Game, s: Fleet, o: Port) {
       s.name +
       " landed " +
       crew +
-      " crew. The harbor is closed.",
+      " landing strength. The harbor is closed.",
     s.owner,
     o.owner,
   );
@@ -528,7 +534,7 @@ export function order(g: Game, i: number, a: Order) {
             siege.goal - siege.progress >= 2,
           "Establish a beachhead and leave at least two advances.",
         );
-        spend(g, i, 0, 0, assaultCost);
+        deployLanding(g, i, assaultCost);
         siege.assault = true;
         log(
           g,
@@ -589,7 +595,7 @@ export function order(g: Game, i: number, a: Order) {
     requireRule(o && o.owner === i);
     requireRule(!o.siege, "The harbor is under siege.");
     settle(o, g.turn);
-    if(a.type==="recruit")train(g,o);
+    if(a.type==="recruit")train(g,o,a.course);
     if(["cancelJob","priority","rush"].includes(a.type))manage(g,o,a.target!,a.type);
     if (a.type === "improve") {
       const k = a.work!;
@@ -945,7 +951,7 @@ function bot(g: Game, i: number) {
         const guns = battery(o, g.turn);
         return (
           !defended(g, o) &&
-          pl.crew >= captureCrew(o) &&
+          landingForce(pl) >= captureCrew(o) &&
           s.food >=
             siegeStores(o) * siegeGoal(o) +
               (dist(s.p, o.p) - 1) * stats(s).burn &&

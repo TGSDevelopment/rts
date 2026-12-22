@@ -193,7 +193,9 @@ export type Census = {
   stock: number;
   repaired: number;
 };
+export type Course = "pressed" | "veteran" | "marine" | "elite";
 export type Project = {
+  course?: Course;
   iron?:number;
   id:number;
   progress:number;
@@ -256,6 +258,8 @@ export type Player = {
   gold: number;
   wood: number;
   crew: number;
+  veterans?: number; // Included in crew. Used first at launch.
+  landing?: number; // Dedicated landing strength, separate from crew.
   done: boolean;
   human: boolean;
 };
@@ -335,6 +339,7 @@ export type Game = {
   result?: { title: string; detail: string; id: number; audience?: number[] };
 };
 export type Order = {
+  course?: Course;
   study?:import("./research.js").Study;
   doctrine?:import("./research.js").Doctrine;
   name?: string;

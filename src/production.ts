@@ -1,5 +1,7 @@
 import {
   type Game,
+  type Player,
+  type Course,
   type Port,
   type Project,
   type Kind,
@@ -39,7 +41,20 @@ export const hullWork: Record<Kind, number> = {
 };
 export const workFor = (list: Kind[]) =>
   list.reduce((n, k) => n + hullWork[k], 0);
+export const schools = {
+  pressed: { name: "Pressed sailors", work: 8, cost: 0.5, tier: 0, strength: 0 },
+  veteran: { name: "Veteran sailors", work: 40, cost: 2, tier: 1, strength: 0 },
+  marine: { name: "Marines", work: 32, cost: 1.5, tier: 2, strength: 2 },
+  elite: { name: "Elite marines", work: 48, cost: 2, tier: 3, strength: 3 },
+} as const;
+export function tuition(o: Port, course: Course) {
+  const r = recruitment(o);
+  return { ...schools[course], crew: r.crew, gold: Math.ceil(r.gold * schools[course].cost) };
+}
+const strength = (j: Project) => j.course ? schools[j.course].strength * j.crew : 0;
+export const landingForce = (p: Player) => p.crew + (p.landing ?? 0);
 export const projectName = (job: Project) =>
+  job.course ? job.crew + " " + schools[job.course].name.toLowerCase() :
   job.kinds?.map((k) => specs[k].name).join(" + ") ?? job.crew + " sailors";
 export function network(g: Game, o: Port) {
   const inbound = (o.imports ?? []).filter(
@@ -148,11 +163,16 @@ export function build(
   const cost = buildCost(o.owner, kinds);
   put(g, o, "yard", { ...cost, kinds, fleet, work: workFor(kinds) });
 }
-export function train(g: Game, o: Port) {
-  const r = recruitment(o);
+export function train(g: Game, o: Port, course?: Course) {
+  if (course !== undefined && (typeof course !== "string" || !Object.hasOwn(schools,course)))
+    throw Error("Unknown training course.");
+  const r = course ? tuition(o,course) : { ...recruitment(o), work: 20, tier: 0 };
+  if (level(o,"barracks") < r.tier) throw Error("Upgrade the barracks first.");
+  if (course === "pressed" && (o.happy ?? 60) < 40) throw Error("The settlement is too unhappy for a press gang.");
   if ((o.pop ?? 0) < r.crew + 10)
     throw Error("Too few settlers to recruit. Let the population grow.");
-  put(g, o, "training", { ...r, wood: 0, work: 20 });
+  put(g, o, "training", { course, crew: r.crew, gold: r.gold, wood: 0, work: r.work });
+  if (course === "pressed") o.happy = (o.happy ?? 60) - 15;
   o.pop! -= r.crew;
   o.drafted = g.turn;
 }
@@ -247,12 +267,19 @@ export function produce(g: Game, o: Port, report: (message: string) => void) {
     job.progress = Math.min(job.work, job.progress + rate[lane]);
     if (job.progress < job.work) continue;
     if (!job.kinds) {
-      p.crew += job.crew;
-      report(o.name + " trained " + job.crew + " sailors.");
+      const troops = strength(job);
+      if (troops) p.landing = (p.landing ?? 0) + troops;
+      else {
+        p.crew += job.crew;
+        if (job.course === "veteran") p.veterans = (p.veterans ?? 0) + job.crew;
+      }
+      report(o.name + " trained " + projectName(job) + (troops ? " for " + troops + " landing strength." : "."));
     } else {
       if (waiting(g, o, job)) continue;
       const dest = destination(g, o, job);
       const [first, ...others] = job.kinds;
+      const experienced = Math.min(p.veterans ?? 0, job.crew);
+      if (experienced) p.veterans! -= experienced;
       p.crew -= job.crew;
       if (dest) {
         dest.members.push(register(g, hull(first)));
@@ -261,6 +288,10 @@ export function produce(g: Game, o: Port, report: (message: string) => void) {
       }
       const ship =
         dest ?? launch(g, o.owner, berth(g, o)!, first, undefined, others);
+      if (experienced) {
+        const bonus = Math.floor(60 * experienced / job.crew);
+        for (const h of ship.members.slice(-job.kinds.length)) h.xp += bonus;
+      }
       report(
         o.name +
           " commissioned " +
@@ -313,6 +344,7 @@ export function govern(g: Game, o: Port, report: (text: string) => void) {
   const ordered = local.flatMap((port) => port.yard ?? []);
   const graduating = local
     .flatMap((port) => port.training ?? [])
+    .filter((j) => !strength(j))
     .reduce((n, j) => n + j.crew, 0);
   const committed = ordered.reduce((n, j) => n + j.crew, 0);
   const afloat = fleet(g, i)

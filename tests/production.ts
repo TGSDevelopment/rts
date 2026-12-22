@@ -152,3 +152,56 @@ test("governors count ships and crews in all queues, respect gold floors and sto
   assert.equal(o.governor, undefined);
   assert.equal(o.yard?.length, 1);
 });
+
+test("training options validate before spending, and impressment has a lasting cost", () => {
+  const { g, o, p } = setup();
+  const act = { type: "recruit", id: o.p };
+  const { gold } = p, { pop, happy } = o;
+  assert.throws(() => order(g, 0, { ...act, course: "elite" }));
+  assert.throws(() => order(g, 0, { ...act, course: "constructor" as never }));
+  assert.equal(p.gold, gold);
+  order(g, 0, { ...act, course: "pressed" });
+  assert.equal(o.training![0].work, 8);
+  assert.equal(o.happy, happy! - 15);
+  order(g, 0, { type: "cancelJob", id: o.p, target: o.training![0].id });
+  assert.equal(o.pop, pop);
+  assert.equal(o.happy, happy! - 15);
+  assert.equal(p.gold, gold);
+});
+test("veterans graduate into the crew pool and spend experience once per launch", () => {
+  const { g, o, p, queue } = setup();
+  o.works = { barracks: 1 };
+  p.crew = 0;
+  order(g, 0, { type: "recruit", id: o.p, course: "veteran" });
+  queue();
+  for (let n = 0; n < 8 && o.yard?.length; n++) next(g);
+  assert.equal(g.ships.at(-1)!.members[0].xp, 60);
+  assert.equal(p.crew, 8);
+  assert.equal(p.veterans, 8);
+  p.crew += 4;
+  queue();
+  for (let n = 0; n < 8 && o.yard?.length; n++) next(g);
+  assert.equal(g.ships.at(-1)!.members[0].xp, 40);
+  assert.equal(p.veterans, 0);
+});
+test("dedicated marine strength funds landings and assaults without crewing hulls", () => {
+  const g = create(7, [0, 1, 2, 3]), o = g.ports[1], s = g.ships[0],
+    p = g.players[0], base = ports(g,0)[0];
+  Object.assign(o, { owner: 1, level: 2, stock: 120 });
+  upgradeSave(g);
+  base.works = { barracks: 2 };
+  p.crew = 0;
+  order(g,0,{type:"recruit", id:base.p, course:"marine"});
+  order(g,0,{type:"build", id:base.p, kind:"scout"});
+  for (let n = 0; n < 8 && base.training?.length; n++) next(g);
+  assert.equal(p.landing, 40);
+  assert.equal(p.crew, 0);
+  assert.equal(base.yard?.length, 1);
+  s.p = o.p + 1;
+  order(g,0,{type:"claim", id:s.id, target:o.p});
+  assert.equal(p.landing, 25);
+  next(g);
+  order(g,0,{type:"assault", id:o.p});
+  assert.equal(p.landing, 15);
+  assert.equal(perspective(g,1).players[0].landing, undefined);
+});

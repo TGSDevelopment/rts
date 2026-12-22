@@ -1,5 +1,6 @@
 import {
   type Game,
+  type Course,
   type Port,
   type Project,
   vessel,
@@ -8,6 +9,9 @@ import {
 } from "./world.js";
 import {
   type Lane,
+  tuition,
+  schools,
+  estimate,
   projectName,
   productivity,
   waiting,
@@ -36,6 +40,24 @@ export function projectStatus(g: Game, o: Port, j: Project, rate: number) {
         ? "~1 turn"
         : "~" + Math.ceil((j.work - j.progress) / rate) + " turns")
   );
+}
+function school(g: Game, o: Port, locked: boolean) {
+  const p = g.players[o.owner];
+  const courses = (Object.keys(schools) as Course[]).map((course) => {
+    const r = tuition(o,course);
+    const need = r.tier > level(o,"barracks") ? "Needs barracks " + r.tier
+      : course === "pressed" && (o.happy ?? 60) < 40 ? "Needs 40 happiness"
+      : (o.pop ?? 0) < r.crew + 10 ? "Needs " + (r.crew + 10) + " settlers" : "";
+    const benefit = r.strength ? "+" + r.strength * r.crew + " landing strength"
+      : course === "pressed" ? "−15 happiness immediately, even if cancelled"
+      : "Up to +60 XP for new ships, scaled by veteran share";
+    return `<div class="job"><div><strong>${r.name}</strong><span>${need || estimate(g,o,"training",r.work)}</span>
+      <p>${benefit} · ${r.crew} settlers</p></div>
+      <button data-act="enlist-${o.p}-${course}" ${locked || need || p.gold < r.gold ? "disabled" : ""}>Train · ${r.gold} gold</button></div>`;
+  }).join("");
+  return `<details class="courses"><summary>Special training · Barracks ${level(o,"barracks")}</summary>
+    <p>Ships take veterans first. Marines serve only in landings and assaults, before sailors.</p>${courses}</details>
+    <p>${p.crew} sailors including ${p.veterans ?? 0} veterans · ${p.landing ?? 0} marine strength</p>`;
 }
 export function workshop(g: Game, o: Port, lane: Lane) {
   const rates = productivity(g, o),
@@ -73,6 +95,7 @@ export function workshop(g: Game, o: Port, lane: Lane) {
    <p>${o.stock} stores on hand. Received ${net.cargo} from ${net.partners} ports over five turns. Only delivered cargo counts.</p>
    </details>
    ${tasks}
+   ${yard ? "" : school(g, o, locked || list.length >= capacity)}
    ${list.length ? "<p>Overtime buys extra work for 50 gold and 15 stores once per turn. Cancel to recover unspent materials." + (yard ? " Ships join their assigned fleet if available or launch separately." : " Recruits return to the island on cancellation.") + "</p>" : ""}
  </section>`;
 }

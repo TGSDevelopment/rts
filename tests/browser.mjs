@@ -91,6 +91,10 @@ try {
   await gallery.tap(".treasury summary");
   await click(gallery,"iron");
   await gallery.getByText(/46 iron/).waitFor();
+  await gallery.tap(".courses summary");
+  assert.ok(await gallery.locator('[data-act$="-elite"]').isDisabled());
+  await gallery.tap('[data-act$="-pressed"]');
+  await gallery.getByText("20 pressed sailors", {exact:true}).waitFor();
   await click(gallery,"close");
   await click(gallery,"menu");
   await click(gallery,"diplomacy");
