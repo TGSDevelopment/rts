@@ -17,7 +17,7 @@ Open [Blackwake](http://localhost:3000). On Windows you can also double-click **
 
 The web version at [tgsdevelopment.github.io/rts](https://tgsdevelopment.github.io/rts/) needs no install. It runs the full engine in the page for solo campaigns against computer captains. **Game menu → Resume saved game** reopens up to six recent campaigns stored in that browser. Multiplayer needs the Node server described below.
 
-Every push to `main` runs the tests and redeploys the site through `.github/workflows/pages.yml`. Run `npm run pages` to build the same static site into `site/`.
+Changes reach `main` through pull requests. Every pull request and every push to `main` runs the full CI suite in `.github/workflows/ci.yml`, and the site redeploys only after it passes on `main`. Run `npm run pages` to build the same static site into `site/`.
 
 ## Sound
 
@@ -338,17 +338,12 @@ The captain’s log keeps each participant’s five most recent reports. Reports
 
 TypeScript shares the ship data, coordinates, movement rules and combat types across the browser and Node.js. Canvas 2D renders original illustrated sprites over textured water. The WebSocket server validates ownership, resolves orders and simulates manual battles at 20 steps per second. The game uses a fixed layout around each starting cove and randomizes the rest of the archipelago.
 
-- `src/world.ts` contains factions, fleet data, map generation and hex navigation.
-- `src/engine.ts` implements campaign orders, trading, AI and battle outcomes.
-- `src/strategy.ts` defines island specialties, defenses and fleet charters. `src/reports.ts` records battle snapshots and odds. `src/admiralty.ts` renders these screens.
-- `src/fleet.ts` renders the ship register and tabs. `src/refit.ts` defines the upgrade paths and costs.
-- `src/harbor.ts` renders the catalog, ship plans and staging controls. `src/resources.ts` supplies the inventory icons.
-- `src/colony.ts` simulates island population, mood, production, improvements and dockside repair. The server and browser share it, so the port screen always matches the turn result. `src/charts.ts` draws the port analytics.
-- `src/tactics.ts` simulates individual ships, turning, formations and gunnery. `src/helm.ts` manages selection and the tactical camera.
-- `src/server.ts` hosts rooms, static assets and saves. `src/sight.ts` maintains exploration and filters updates. `src/table.ts` renders the chart symbols and ledger.
-- `src/client.ts`, `src/map.ts` and `src/ui.ts` implement the browser game.
-- `ART.md` records original artwork prompts and paths.
-- `npm test` compiles and runs engine and WebSocket tests.
-- Run `npx playwright install chromium` once, then `npm run test:browser` to run the browser scenarios. Alternatively set `BROWSER_PATH` to an installed Chromium executable.
+- `src/game/` is the shared simulation: world generation, orders, colonies, fleets, combat, diplomacy and weather. The server, the browser's solo mode and the tests all run it.
+- `src/client/` is the browser game: rendering, screens, menus and audio. `src/server/` hosts rooms, saves and static files.
+- `tests/` mirrors `src/`, with Playwright scenarios in `tests/e2e/`. `public/` holds the page, styles, images and music.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the full folder map, the layer rules and where new code goes.
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) has the workflow, the quality checks, the size limits and the refactoring policy. `npm run check` runs every check except the browser suites.
+- `npm test` compiles and runs the engine and WebSocket tests.
+- Run `npx playwright install chromium` once, then `npm run test:browser` and `npm run test:audio` to run the browser scenarios. Alternatively set `BROWSER_PATH` to an installed Chromium executable.
 
 This first playable version uses a 2D campaign map, overhead fleet battles and simple computer opponents. It is designed for a trusted group of friends. There is no public account service, matchmaking infrastructure or cross-device seat recovery.
