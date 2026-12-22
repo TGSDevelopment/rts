@@ -545,15 +545,20 @@ export function selectSite(node: HTMLElement, i: number) {
   node
     .querySelectorAll<HTMLElement>(".site")
     .forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
-  const site = node.querySelectorAll<HTMLElement>(".site")[i];
-  // Only matters when the chart scrolls sideways on narrow screens.
-  const wrap = node.querySelector<HTMLElement>(".chartwrap")!;
-  if (wrap.scrollWidth > wrap.clientWidth) {
-    const at =
-      site.getBoundingClientRect().left - wrap.getBoundingClientRect().left;
-    wrap.scrollBy({ left: at - wrap.clientWidth / 2, behavior: "smooth" });
-  }
+  revealSite(node, "smooth");
   logbook(node);
+}
+// Center the selected site when the chart scrolls sideways on narrow screens.
+export function revealSite(
+  node: HTMLElement,
+  behavior: ScrollBehavior = "auto",
+) {
+  const site = selectedSite(node),
+    wrap = node.querySelector<HTMLElement>(".chartwrap")!;
+  if (!site || wrap.scrollWidth <= wrap.clientWidth) return;
+  const at =
+    site.getBoundingClientRect().left - wrap.getBoundingClientRect().left;
+  wrap.scrollBy({ left: at - wrap.clientWidth / 2, behavior });
 }
 export function showLog(node: HTMLElement, view: string) {
   tab = view === "all" ? "all" : "site";

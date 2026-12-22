@@ -4509,6 +4509,8 @@ article.salvo.setup { width: min(540px,98vw); }
   }
   #menu .chartwrap {
     display: block;
+    /* Centering would push the chart's left edge out of scroll reach. */
+    place-items: normal;
     flex: none;
     container-type: normal;
     overflow-x: auto;

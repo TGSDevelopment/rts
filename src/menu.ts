@@ -7,6 +7,7 @@ import {
   entries,
   latest,
   renderAtlas,
+  revealSite,
   selectSite,
   selectedSite,
   showLog,
@@ -277,11 +278,13 @@ function roadmapNote() {
 function chartRoadmap() {
   const map = atlas(),
     on = view === "roadmap";
-  if (on && map.hidden) {
+  const opening = on && map.hidden;
+  if (opening) {
     renderAtlas(map, new Set((unseen() ?? []).map(signature)));
     store.set(SEEN, entries.map(signature).join(" "));
   }
   map.hidden = !on;
+  if (opening) revealSite(map);
   root().classList.toggle("charting", on);
   if (on && keyboard) selectedSite(map)?.focus({ preventScroll: true });
   return on;
