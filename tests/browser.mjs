@@ -22,6 +22,92 @@ function click(page, act) {
   return page.click('[data-act="' + act + '"]');
 }
 try {
+  const refit = await player(1280, 720);
+  const panelAction = (key) =>
+    refit
+      .locator(
+        (key.startsWith("page-") ? "article .tabs " : "article ") +
+          '[data-act="' +
+          key +
+          '"]',
+      )
+      .click();
+  await click(refit, "manage");
+  await refit.locator(".shipTitle").getByText("Rank 1").waitFor();
+  await panelAction("page-tech");
+  assert.equal(await refit.locator(".techNode").count(), 20);
+  assert.equal(await refit.locator(".purchase button").isDisabled(), true);
+  await click(refit, "close");
+  await click(refit, "fleet");
+  await click(refit, "find-4");
+  await click(refit, "page-tech");
+  await panelAction("refit-carriages");
+  await refit.locator('[data-act="tech-carriages"].installed').waitFor();
+  await refit.locator(".shipTitle").getByText("Rank 2").waitFor();
+  await refit
+    .locator("#toast")
+    .getByText(/installed · Rank 2/)
+    .waitFor();
+  await panelAction("tech-optics");
+  await panelAction("refit-optics");
+  await refit.locator('[data-act="tech-shot"].closed').waitFor();
+  await panelAction("tech-shot");
+  assert.equal(await refit.locator(".purchase button").isDisabled(), true);
+  await panelAction("page-overview");
+  assert.match(await refit.locator(".specs").innerText(), /305 units/);
+  await panelAction("plan-deck");
+  await refit.locator(".diagram").getByText("Cannons").waitFor();
+  await panelAction("page-analytics");
+  await refit.locator(".snapshot").waitFor();
+  await refit.reload();
+  await click(refit, "fleet");
+  await click(refit, "find-4");
+  await refit.locator(".ship").getByText("Rank 3").waitFor();
+  await refit.setViewportSize({ width: 390, height: 844 });
+  await click(refit, "page-tech");
+  await refit.locator(".branchPicker").getByText("Logistics").click();
+  assert.equal(
+    await refit
+      .locator("article")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    true,
+  );
+  await refit.close();
+
+  const captain = await player(1280, 800);
+  await click(captain, "fleet");
+  await click(captain, "find-4");
+  await click(captain, "manage");
+  await click(captain, "page-campaigns");
+  assert.equal(await captain.locator(".contract").count(), 4);
+  await click(captain, "charter-trade");
+  await captain.locator(".contract.current").waitFor();
+  await click(captain, "close");
+  await click(captain, "ports");
+  await captain.locator('[data-act^="port-"]').first().click();
+  await click(captain, "tab-defense");
+  assert.equal(await captain.locator(".rung").count(), 9);
+  await captain.locator('[data-act$="-guns"]').click();
+  await captain.locator(".rung.installed").waitFor();
+  await click(captain, "close");
+  await click(captain, "fleet");
+  await click(captain, "find-1");
+  const rival = await captain.evaluate(async () =>
+    (await import("/map.js")).screen(1139),
+  );
+  await captain.mouse.click(rival.x, rival.y);
+  await click(captain, "attackNow-5");
+  await click(captain, "fast");
+  await captain.locator(".quickOdds").waitFor();
+  assert.equal(await captain.locator(".returnShip").count(), 6);
+  await click(captain, "dismissReport");
+  await click(captain, "log");
+  await captain.locator(".archive").first().click();
+  await captain.locator(".debrief").waitFor();
+  await captain.keyboard.press("Escape");
+  await captain.locator(".archive").waitFor();
+  await captain.close();
+
   const a = await player(1440, 900);
   const commands = [];
   a.on("websocket", (socket) =>
@@ -172,7 +258,7 @@ try {
     if ((await c.textContent(".turn")).includes("Turn 2")) break;
     for (const p of [b, c])
       await p
-        .locator('[data-act="fast"]:enabled')
+        .locator('[data-act="fast"]:enabled,[data-act="dismissReport"]')
         .evaluateAll((nodes) => nodes.forEach((n) => n.click()));
     await c.waitForTimeout(100);
   }
@@ -180,6 +266,9 @@ try {
   await c.reload();
   await c.waitForSelector(".ship");
   assert.match(await c.textContent(".identity"), /British Empire/);
+  await click(c, "page-analytics");
+  await c.locator(".record .chart").first().waitFor();
+  await click(c, "close");
   await click(c, "menu");
   await click(c, "new");
   await click(c, "solo-0");

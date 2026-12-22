@@ -2219,3 +2219,1233 @@ details .data {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
   }
 }
+/* Fleet register */
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  margin-left: 6px;
+  color: #c7bc9d;
+  font: 500 11px Inter;
+  letter-spacing: 0.15px;
+  white-space: nowrap;
+}
+.insignia svg {
+  width: 17px;
+  height: 19px;
+}
+.insignia.raised {
+  color: #f2cc74;
+}
+.ship .shortcut {
+  padding: 7px;
+  color: var(--brass);
+}
+.ship .shortcut svg {
+  width: 17px;
+  height: 17px;
+}
+.ship .inspect {
+  padding: 8px;
+}
+.ship:not(.onPaper .ship) .member {
+  width: 26px;
+}
+.ship:not(.onPaper .ship) .member .hullIcon {
+  width: 26px;
+  height: 41px;
+}
+article.navy {
+  width: min(1210px, 96vw);
+  padding-top: 20px;
+}
+.navy h3 {
+  margin: 0;
+}
+.fleetHead,
+.fleetStats,
+.shipTitle,
+.fleetFoot,
+.service,
+.purchase,
+.outfit {
+  display: flex;
+  align-items: center;
+}
+.fleetHead,
+.shipTitle {
+  justify-content: space-between;
+}
+.fleetHead {
+  padding-right: 45px;
+  gap: 10px;
+}
+.fleetHead h1 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 7px;
+}
+.fleetStats > div,
+.fleetFoot > div,
+.service > div {
+  padding: 1px 19px;
+  border-left: 1px solid var(--rule);
+}
+.fleetStats strong,
+.fleetFoot strong,
+.service strong {
+  display: block;
+  font:
+    21px Georgia,
+    serif;
+  margin-top: 5px;
+  color: #f7eacf;
+}
+.fleetHead .insignia,
+.shipTitle .insignia {
+  font-size: 13px;
+}
+.fleetHead .insignia svg,
+.shipTitle .insignia svg {
+  height: 23px;
+  width: 21px;
+}
+.inspection {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 14px;
+}
+.manifest {
+  border-right: 1px solid var(--rule);
+  padding-right: 15px;
+}
+.manifest h3 {
+  padding-block: 9px 16px;
+}
+.manifest button {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  white-space: normal;
+  background: linear-gradient(110deg, #344949, #10252a);
+  border-color: #809b9740;
+  margin-bottom: 7px;
+  padding: 9px 6px;
+  gap: 6px;
+  font: 16px Georgia;
+}
+.manifest button:hover,
+.manifest button[aria-pressed="true"] {
+  border-color: #d1b383;
+  background: linear-gradient(110deg, #644e2c, #283737);
+  box-shadow: inset 3px 0 #d1b383;
+}
+.manifest button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.manifest .insignia {
+  display: flex;
+  margin: 5px 0;
+}
+.manifest .meter {
+  height: 3px;
+  margin: 0;
+}
+.manifest .profile {
+  width: 50px;
+  height: 50px;
+}
+.record {
+  min-width: 0;
+}
+.shipTitle {
+  margin: 0 0 12px;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-height: 29px;
+}
+.shipTitle h2 {
+  font-size: 23px;
+}
+.vesselView {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 14px;
+}
+.shipRole {
+  font: italic 16px/1.35 Georgia;
+  color: #d4d5bd;
+  margin: 11px 0;
+}
+.outfit {
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.outfit h3 {
+  width: 100%;
+  margin: 0 0 2px;
+}
+.outfit button {
+  padding: 3px 8px;
+  gap: 5px;
+}
+.outfit button:last-child {
+  color: var(--brass);
+  padding: 7px 10px;
+  margin-left: auto;
+}
+.fleetFoot,
+.service {
+  justify-content: space-around;
+  background: #091a20;
+  padding: 12px 0;
+  margin-top: 14px;
+  border-block: 1px solid var(--rule);
+}
+.fleetFoot > div,
+.service > div {
+  padding: 0 10px;
+  text-align: center;
+  flex: 1;
+}
+.fleetFoot > div:first-child,
+.service > div:first-child {
+  border: none;
+}
+.organize {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 24px;
+}
+.organize h3,
+.organize p {
+  grid-column: 1/-1;
+  margin-top: 14px;
+}
+.organize .row {
+  flex-wrap: wrap;
+}
+.gear {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex: none;
+  width: 25px;
+  height: 25px;
+  background-color: #ead3a0;
+  box-shadow:
+    inset 0 0 0 1px #f4db9d,
+    inset 0 0 0 2px #8d6038,
+    inset 0 0 6px #62401d;
+}
+.gear::after {
+  content: "";
+  width: 81%;
+  height: 81%;
+  display: block;
+  border-radius: 25%;
+  background-image: url(refits.png);
+  background-size: 400% 500%;
+  background-position: inherit;
+  mix-blend-mode: multiply;
+}
+.techDetail .gear {
+  box-shadow:
+    inset 0 0 0 2px #f1d69b,
+    inset 0 0 0 4px #74532e,
+    inset 0 0 19px #935522,
+    0 4px 8px #0004;
+}
+.refitDelta {
+  font-size: 12px;
+  margin: 0 0 9px;
+}
+.refitDelta > div {
+  display: flex;
+  justify-content: space-between;
+  color: #bccdc6;
+}
+.refitDelta b {
+  color: var(--mint);
+}
+.snapshot {
+  margin-top: 12px;
+  background: #0b1a1f;
+  padding: 14px;
+  overflow: auto;
+}
+.snapshot h3 {
+  margin-bottom: 6px;
+}
+.snapshot th:first-child {
+  text-align: left;
+}
+.outfit > span {
+  padding: 4px 7px;
+  border: 1px solid var(--rule);
+}
+
+/* Branching fittings */
+.techLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 244px;
+  gap: 16px;
+}
+.branchPicker {
+  display: none;
+}
+.treeKey,
+.fork {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 27px;
+}
+.treeKey {
+  margin-bottom: 5px;
+  text-align: center;
+}
+.treeKey small {
+  color: #9db4b5;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.techBranch {
+  padding: 5px 0 8px;
+  border-top: 1px solid var(--rule);
+}
+.techBranch:last-child {
+  padding-bottom: 0;
+}
+.techBranch h3 {
+  margin: 0 0 4px;
+  font-size: 10px;
+}
+.fork {
+  grid-template-rows: repeat(2, 46px);
+  row-gap: 5px;
+  position: relative;
+}
+.techNode {
+  position: relative;
+  justify-content: flex-start;
+  font: 16px/1.05 Georgia;
+  text-align: left;
+  white-space: normal;
+  gap: 9px;
+  min-width: 0;
+  background: #172d33;
+  padding: 3px 8px;
+  border-color: #64817f77;
+}
+.techNode .gear {
+  height: 37px;
+  width: 37px;
+}
+.techNode:first-child {
+  grid-column: 1;
+  grid-row: 1/3;
+  align-self: center;
+  height: 57px;
+}
+.techNode:nth-child(3),
+.techNode:nth-child(4) {
+  grid-column: 2;
+}
+.techNode:nth-child(5) {
+  grid-column: 3;
+  grid-row: 1;
+}
+.techNode:nth-child(6) {
+  grid-column: 3;
+  grid-row: 2;
+}
+.junction {
+  position: absolute;
+  top: 25%;
+  height: 50%;
+  left: calc((100% - 54px) / 3 + 12px);
+  width: 15px;
+  border: solid #a89066;
+  border-width: 1px 0 1px 1px;
+}
+.junction::before,
+.techNode:nth-child(n + 5)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  left: -13px;
+  height: 1px;
+  background: #a89066;
+}
+.techNode:nth-child(n + 5)::before {
+  width: 27px;
+  left: -28px;
+}
+.techNode.needs,
+.techNode.closed {
+  color: #abbbba;
+  background: #0c1f25;
+}
+.techNode.needs .gear {
+  opacity: 0.8;
+}
+.techNode.closed .gear {
+  opacity: 0.42;
+  filter: saturate(0.4);
+}
+.techNode.closed {
+  color: #829498;
+}
+.techNode b {
+  position: absolute;
+  top: -3px;
+  right: 3px;
+  color: #b2aaa0;
+  font: 15px Inter;
+}
+.techNode.installed {
+  border-color: #70b298;
+  background: #1d413b;
+  color: #bfe7c9;
+}
+.techNode.installed b {
+  color: #a1dbb8;
+}
+.techNode[aria-pressed="true"],
+.techNode:hover {
+  border-color: #dbb679;
+  box-shadow: inset 0 0 0 1px #dab673;
+  background: linear-gradient(110deg, #5e4b30, #313831);
+  color: #ffebbd;
+}
+.techDetail {
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 17%, #435351, #13272b 39%, #091a20);
+  text-align: center;
+  border: 1px solid #c3b28760;
+  padding: 17px 15px;
+}
+.techDetail .gear {
+  height: 118px;
+  width: 118px;
+  margin: 14px auto 7px;
+}
+.techDetail h2 {
+  font-size: 24px;
+}
+.techDetail strong {
+  color: var(--mint);
+  font-weight: 500;
+  margin-top: 5px;
+}
+.techDetail p {
+  line-height: 1.5;
+  text-align: left;
+}
+.pathRule {
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  color: #b9c4bf;
+  padding: 12px 0;
+  text-align: left;
+}
+.pathRule b {
+  color: var(--brass);
+}
+.purchase {
+  flex-direction: column;
+  margin-top: auto;
+  gap: 10px;
+  padding-top: 12px;
+}
+.purchase button {
+  width: 100%;
+  font-size: 15px;
+  padding-inline: 5px;
+  white-space: normal;
+}
+.purchase button:disabled {
+  opacity: 1;
+  color: #c4c6b8;
+  background: #203136;
+  border-color: var(--rule);
+}
+.analyticsBody {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.analyticsBody > div {
+  background: #0b1a1f;
+  padding: 14px;
+}
+.analyticsBody h3 {
+  margin-bottom: 12px;
+}
+.analyticsBody p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.analyticsBody h2 {
+  font-size: 22px;
+  margin-top: 10px;
+}
+.analyticsBody button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(110px, 1fr) 1fr 35px;
+  font-size: 12px;
+  text-align: left;
+  white-space: normal;
+  padding: 6px 5px;
+  border: 0;
+  background: none;
+}
+.analyticsBody button[aria-pressed="true"],
+.analyticsBody button:hover {
+  color: #f4d49c;
+  background: #ceb68714;
+}
+.analyticsBody .meter {
+  margin: 0;
+}
+.analyticsBody button b {
+  text-align: right;
+}
+@media (min-width: 961px) and (max-height: 810px) {
+  article.navy {
+    padding-top: 12px;
+  }
+  .navy .tabs {
+    margin: 6px 0;
+  }
+  .inspection {
+    margin-top: 8px;
+  }
+  .shipTitle {
+    margin-bottom: 7px;
+  }
+  .fork {
+    grid-template-rows: repeat(2, 40px);
+  }
+  .techNode .gear {
+    width: 32px;
+    height: 32px;
+  }
+  .techBranch {
+    padding-block: 4px;
+  }
+  .techDetail .gear {
+    width: 95px;
+    height: 95px;
+  }
+  .navy .diagram {
+    max-height: 25vh;
+  }
+  .navy .fleetFoot {
+    padding: 7px 0;
+  }
+}
+@media (max-width: 1150px) {
+  .inspection {
+    grid-template-columns: 168px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .manifest {
+    padding-right: 9px;
+  }
+  .manifest button {
+    font-size: 14px;
+  }
+  .manifest .profile {
+    width: 38px;
+    height: 38px;
+  }
+  .techLayout {
+    grid-template-columns: minmax(0, 1fr) 213px;
+    gap: 10px;
+  }
+  .techNode {
+    font-size: 14px;
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  .techNode .gear {
+    width: 31px;
+    height: 31px;
+  }
+  .fleetStats > div {
+    padding-inline: 12px;
+  }
+  .service small,
+  .fleetFoot small {
+    letter-spacing: 0.8px;
+  }
+}
+@media (max-width: 960px) {
+  .inspection {
+    display: block;
+  }
+  .manifest {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    border: none;
+    margin-bottom: 6px;
+  }
+  .manifest h3 {
+    display: none;
+  }
+  .manifest button {
+    min-width: 146px;
+    width: auto;
+    flex: none;
+    padding: 5px;
+    margin: 0;
+  }
+  .manifest button .meter {
+    display: none;
+  }
+  .manifest .insignia {
+    margin: 2px 0 0;
+  }
+  .fleetHead h1 {
+    font-size: 21px;
+  }
+  .fleetStats > div {
+    padding-inline: 9px;
+  }
+  .fleetStats strong {
+    font-size: 17px;
+  }
+  .vesselView {
+    grid-template-columns: minmax(0, 1fr) 208px;
+  }
+}
+@media (max-width: 760px) {
+  article.navy {
+    padding: 14px 10px;
+  }
+  .navy .fleetHead {
+    display: block;
+    padding: 0;
+  }
+  .fleetHead h1 {
+    padding-right: 27px;
+    font-size: 19px;
+  }
+  .fleetHead .insignia,
+  .shipTitle .insignia {
+    font-size: 11px;
+  }
+  .fleetStats,
+  .fleetFoot,
+  .service {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px 0;
+    margin-top: 8px;
+  }
+  .fleetStats > div,
+  .fleetFoot > div,
+  .service > div {
+    padding-inline: 5px;
+  }
+  .fleetStats small,
+  .fleetFoot small,
+  .service small {
+    font-size: 9px;
+    letter-spacing: 0.4px;
+  }
+  .fleetStats strong,
+  .fleetFoot strong,
+  .service strong {
+    font-size: 16px;
+  }
+  .fleetFoot,
+  .service {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .fleetStats > div:first-child,
+  .service > div:nth-child(4),
+  .fleetFoot > div:nth-child(4) {
+    border: none;
+  }
+  .shipTitle h2 {
+    font-size: 17px;
+  }
+  .shipTitle > small {
+    font-size: 9px;
+  }
+  .shipTitle .cost {
+    font-size: 12px;
+  }
+  .inspection {
+    margin-top: 7px;
+  }
+  .vesselView,
+  .analyticsBody,
+  .organize,
+  .techLayout {
+    grid-template-columns: 1fr;
+  }
+  .branchPicker {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .branchPicker button {
+    padding: 6px 2px;
+    font-size: 11px;
+  }
+  .branchPicker button[aria-pressed="true"] {
+    color: var(--brass);
+    border-color: var(--brass);
+  }
+  .techBranch:not(.current),
+  .techBranch h3 {
+    display: none;
+  }
+  .treeKey small {
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+  .treeKey,
+  .fork {
+    column-gap: 14px;
+  }
+  .techNode {
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+    font-size: 13px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .techNode:first-child {
+    height: 78px;
+  }
+  .fork {
+    grid-template-rows: repeat(2, 74px);
+  }
+  .junction {
+    left: calc((100% - 28px) / 3 + 6px);
+    width: 8px;
+  }
+  .junction::before {
+    width: 7px;
+    left: -7px;
+  }
+  .techNode:nth-child(n + 5)::before {
+    width: 14px;
+    left: -15px;
+  }
+  .techDetail {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    padding: 10px;
+    gap: 2px 8px;
+    text-align: left;
+  }
+  .techDetail .gear {
+    grid-column: 1;
+    grid-row: 1/4;
+    height: 72px;
+    width: 72px;
+    margin: 0;
+  }
+  .techDetail h2 {
+    font-size: 21px;
+  }
+  .techDetail strong {
+    margin: 0;
+    font-size: 13px;
+  }
+  .techDetail p,
+  .pathRule,
+  .purchase,
+  .refitDelta {
+    grid-column: 1/-1;
+    margin: 5px 0;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .pathRule {
+    padding: 5px 0 0;
+  }
+  .purchase {
+    padding: 0;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .purchase button {
+    width: auto;
+    min-width: 52%;
+    padding: 8px;
+  }
+  .techLayout {
+    gap: 6px;
+  }
+  .analyticsBody .meter {
+    min-width: 0;
+  }
+  .onPaper .ship .shortcut {
+    padding: 5px;
+  }
+  .onPaper .ship .inspect {
+    padding: 6px;
+  }
+  .onPaper .ship h2 {
+    white-space: normal;
+  }
+  .onPaper .ship .insignia {
+    font-size: 10px;
+  }
+  .onPaper .ship > small {
+    white-space: normal;
+  }
+}
+
+/* Admiralty · commissions, shore batteries and after-action reports */
+.port .tabs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.charterHead,
+.charterOrders,
+.debrief footer,
+.battleOdds figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.charterHead {
+  color: var(--muted);
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.charters,
+.returns,
+.boughs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.contract,
+.returns section,
+.boughs section,
+.battery {
+  border: 1px solid var(--rule);
+  background: #091a20;
+}
+.contract.current {
+  border-color: var(--brass);
+}
+.contract.current .cover small,
+.rung.installed,
+.rung.installed span {
+  color: var(--mint);
+}
+.cover {
+  isolation: isolate;
+  position: relative;
+  padding: 14px 18px;
+  min-height: 105px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: end;
+  background: #151f24;
+  border-bottom: 1px solid var(--rule);
+  text-shadow: 0 2px 5px #000;
+}
+.seascape,
+.seascape:after {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+}
+.seascape div {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 100%;
+  aspect-ratio: 2.25;
+  background-image: url(voyages.png);
+  background-size: 200% 300%;
+}
+.seascape:after {
+  content: "";
+  z-index: 0;
+  background:
+    linear-gradient(75deg, #04151bf0 0%, #06141c70 51%, transparent 78%),
+    linear-gradient(0deg, #08171db8, transparent 58%);
+}
+.cover small,
+.returns section > small,
+.battleOdds figcaption span {
+  color: #ebcb88;
+}
+.cover h2,
+.returns h2 {
+  margin: 2px 0 0;
+  color: var(--ivory);
+  font:
+    700 20px Cinzel,
+    Georgia,
+    serif;
+}
+.briefing,
+.returns section,
+.boughs section {
+  padding: 13px 16px;
+}
+.briefing p,
+.battery p,
+.boughs p,
+.battleOdds p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.briefing p {
+  min-height: 2.9em;
+}
+.honor {
+  color: var(--mint);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.legs,
+.charterOrders,
+.boughs center {
+  color: var(--brass);
+  font-size: 13px;
+  margin-top: 10px;
+}
+.legs {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.legs span {
+  height: 5px;
+  flex: 1;
+  background: #2b3e41;
+}
+.legs span.met {
+  background: var(--mint);
+}
+.charterOrders button {
+  padding: 7px 10px;
+}
+.battery {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  align-items: stretch;
+}
+.battery .cover {
+  border: 0;
+  padding: 12px;
+}
+.battery > div + div {
+  padding: 12px 18px;
+  align-self: center;
+}
+.readings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.readings > div {
+  flex: 1;
+}
+.readings strong {
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.readings small,
+.returnShip small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.boughs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+}
+.boughs h3,
+.quickOdds h3 {
+  margin: 0 0 6px;
+}
+.boughs p {
+  min-height: 3em;
+}
+.rung {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+  background: #16282e;
+  color: var(--muted);
+  border: 1px solid #81989935;
+  padding: 10px;
+  font-size: 13px;
+}
+.rung + .rung:before {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: -11px;
+  height: 10px;
+  width: 1px;
+  background: #ae9c74;
+}
+.rung b {
+  width: 30px;
+  text-align: center;
+  font: 700 16px Cinzel;
+}
+.rung span {
+  color: var(--muted);
+  font-size: 11px;
+  margin-left: auto;
+}
+.rung.available {
+  border-color: #b79957;
+  color: #f1d59e;
+  background: #b8965415;
+}
+.rung.installed {
+  background: #1a3837;
+}
+.boughs button {
+  margin: 4px 0;
+}
+.reviewing #hud,
+.reviewing #tooltip {
+  visibility: hidden;
+}
+.reportVeil {
+  background: #0011179c;
+}
+article.debrief {
+  width: min(930px, 96vw);
+  padding: 13px;
+}
+.debrief .cover {
+  min-height: 120px;
+  justify-content: center;
+  padding: 12px 24px;
+}
+.debrief .cover h1 {
+  font-size: 36px;
+  color: #f3d797;
+}
+.debrief .seascape div {
+  width: 73%;
+  right: 0;
+}
+.debrief .seascape:after {
+  background: linear-gradient(90deg, #071920 27%, transparent 76%);
+}
+.debrief footer {
+  padding: 13px 4px 1px;
+  background: #102128;
+  position: sticky;
+  bottom: -13px;
+  box-shadow: 0 13px #102128;
+  font-size: 13px;
+}
+.battleOdds,
+.quickOdds {
+  margin: 10px 0;
+  padding: 10px 14px;
+}
+.battleOdds text {
+  font-size: 11px;
+  fill: #bbcfcf;
+}
+.battleOdds p {
+  font-size: 12px;
+}
+.returns h2 {
+  font-size: 18px;
+  margin-bottom: 9px;
+}
+.returns .readings {
+  gap: 6px;
+}
+.returns .readings small {
+  font-size: 10px;
+}
+.returnShip {
+  border-top: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  padding: 5px 0;
+}
+.returnShip .profile {
+  width: 62px;
+  height: 42px;
+}
+.returnShip span:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+.returnShip small {
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.quickOdds {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: #0a1a20;
+  color: var(--muted);
+  font-size: 13px;
+}
+.quickOdds strong {
+  font: 700 32px Cinzel;
+  color: var(--mint);
+}
+.quickOdds > div {
+  flex: 1;
+}
+.oddsBar {
+  height: 6px;
+  background: #bd7860;
+  margin-bottom: 5px;
+}
+.oddsBar div {
+  height: 100%;
+  background: var(--mint);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .afterBattle {
+    animation: reportIn 0.75s 1.1s backwards;
+  }
+  .afterBattle .debrief {
+    animation: reportRise 0.85s 1.1s backwards;
+  }
+  @keyframes reportIn {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes reportRise {
+    from {
+      transform: translateY(24px);
+    }
+  }
+}
+@media (max-height: 800px) {
+  .contract .cover {
+    min-height: 80px;
+  }
+  .debrief .cover {
+    min-height: 90px;
+  }
+  .briefing,
+  .returns section {
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 960px) {
+  .port .tabs button {
+    font-size: 12px;
+    padding: 8px 2px;
+  }
+  .port .tabs button svg {
+    display: none;
+  }
+  .boughs {
+    grid-template-columns: 1fr;
+  }
+  .boughs p {
+    min-height: 0;
+  }
+  .battery .cover h2 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 740px) {
+  .port .tabs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .port .tabs button {
+    flex: 1 1 30%;
+    min-width: 0;
+  }
+  .charters,
+  .returns,
+  .battery {
+    grid-template-columns: 1fr;
+  }
+  .cover {
+    padding: 12px;
+  }
+  .charters .cover h2 {
+    font-size: 17px;
+  }
+  .debrief .seascape div {
+    width: 100%;
+  }
+  .debrief .seascape:after {
+    background: linear-gradient(90deg, #071920ed, transparent);
+  }
+  .debrief .cover {
+    padding: 10px;
+  }
+  .debrief footer {
+    position: static;
+  }
+  .debrief footer button {
+    width: 100%;
+  }
+  .returnShip .profile {
+    width: 44px;
+    height: 30px;
+  }
+  .returns .readings > div {
+    flex-basis: 40%;
+  }
+  .battleOdds svg {
+    min-height: 68px;
+  }
+  .battleOdds text {
+    font-size: 17px;
+  }
+  .battleOdds {
+    padding: 8px;
+  }
+  .quickOdds {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .briefing p {
+    min-height: 0;
+  }
+}
+

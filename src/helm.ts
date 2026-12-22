@@ -1,4 +1,4 @@
-import { type Arena, type Pos, type Formation, specs } from "./world.js";
+import { type Arena, type Pos, type Formation, maxHull } from "./world.js";
 export const view = { scale: 1, x: 600, y: 360, zoom: 1, frameY: 0 };
 export const helm = {
   selected: [] as number[],
@@ -109,10 +109,9 @@ export function refresh(b: Arena) {
     node.classList.toggle("chosen", helm.selected.includes(n));
     node.disabled = u.hp <= 0;
     node.querySelector("small")!.textContent = u.hp
-      ? u.hp + " / " + specs[u.kind].hp
+      ? u.hp + " / " + maxHull(u)
       : "Sunk";
-    node.querySelector("i")!.style.width =
-      (100 * u.hp) / specs[u.kind].hp + "%";
+    node.querySelector("i")!.style.width = (100 * u.hp) / maxHull(u) + "%";
   }
   for (const k of ["line", "column", "wedge", "preserve"])
     el(k).classList.toggle("chosen", helm.formation === k);
@@ -121,7 +120,7 @@ export function refresh(b: Arena) {
     node.disabled =
       !group.length ||
       (k === "boost" && group.every((u) => u.boost > 0)) ||
-      (k === "heal" && group.every((u) => !u.heal || u.hp >= specs[u.kind].hp));
+      (k === "heal" && group.every((u) => !u.heal || u.hp >= maxHull(u)));
     if (k === "hold")
       node.textContent =
         group.length && group.every((u) => u.hold)

@@ -1,9 +1,15 @@
+import { debrief, reportLink } from "./admiralty.js";
+import type { BattleReport } from "./reports.js";
+import { site, battery } from "./strategy.js";
+import { inspect, fleetBadge, hullName, type FleetPage } from "./fleet.js";
+import { isTech, shipRank, fittings } from "./refit.js";
 import { newDraft } from "./harbor.js";
 import { rank, designs, canBuild } from "./colony.js";
 import { amount } from "./resources.js";
 import { table, tools, logistics, status } from "./table.js";
 import {
   type Game,
+  type Arena,
   type Kind,
   LIMIT,
   type Fleet,
@@ -26,6 +32,7 @@ import {
 import {
   assets,
   draw,
+  battle,
   canvas,
   pan,
   zoom,
@@ -93,12 +100,59 @@ let state: State,
 let socket: WebSocket,
   modal = "",
   draft = newDraft(),
+  inspector = inspect(),
   portTab: PortTab = "overview",
   target = -1,
-  lastResult = -1,
   notice = 0,
   auto = true,
   connected = false;
+let review: BattleReport | undefined;
+let aftermath: { arena: Arena; started: number; remaining: number } | undefined;
+function openReport(report: BattleReport, arena?: Arena) {
+  review = report;
+  aftermath = undefined;
+  if (
+    arena &&
+    report.manual &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    helm.start = helm.mouse = undefined;
+    helm.selected = [];
+    arena.fx = [];
+    for (const u of arena.units) {
+      const h = report.sides[u.side].ships[u.slot];
+      if (u.hp > 0 && !h.end)
+        arena.fx.push({ x: u.x, y: u.y, hit: true, t: 0.85 });
+      u.hp = h.end;
+      if (h.lostAt !== undefined) u.sankAt = 150 - h.lostAt;
+    }
+    arena.shots = [];
+    aftermath = {
+      arena,
+      started: performance.now(),
+      remaining: 150 - report.seconds,
+    };
+  }
+}
+function reportButton() {
+  const button = el("overlay").querySelector("button");
+  if (!button) return;
+  const label = g.duel
+    ? "Next battle · " +
+      Math.max(0, Math.ceil((g.duel.deadline - Date.now()) / 1000)) +
+      "s"
+    : modal === "win"
+      ? "Campaign result"
+      : modal === "log"
+        ? "Back to log"
+        : "Return to map";
+  if (button.textContent !== label) button.textContent = label;
+}
+function closeReport() {
+  review = undefined;
+  aftermath = undefined;
+  render();
+}
 type Save = {
   host: string;
   code: string;
@@ -238,6 +292,30 @@ function connect(first?: object) {
         );
       }
     }
+    const current = selected();
+    const before = previous && vessel(previous, current?.id);
+    if (current && before && modal === "manage") {
+      const prior = before.members[inspector.slot];
+      const slot = current.members.findIndex((h) => h.serial === prior?.serial);
+      inspector.slot = Math.max(0, slot);
+    }
+    // Feedback follows the server-confirmed hull, even if another was selected in transit.
+    const promoted =
+      current?.owner === i && before
+        ? current.members.find((h) => {
+            const prior = before.members.find((v) => v.serial === h.serial);
+            return prior && shipRank(h) > shipRank(prior);
+          })
+        : undefined;
+    const upgraded = promoted?.tech?.at(-1);
+    if (promoted && upgraded)
+      toast(
+        hullName(promoted) +
+          " · " +
+          fittings[upgraded][0] +
+          " installed · Rank " +
+          shipRank(promoted),
+      );
     sail(previous, g);
     if (g?.duel?.live) {
       if (previous?.duel?.live) return;
@@ -255,7 +333,7 @@ function connect(first?: object) {
     el("loading").style.display = "none";
     if (fresh) {
       modal = "";
-      lastResult = g?.result?.id ?? -1;
+      review = aftermath = undefined;
       const home = g && ports(g, i)[0];
       const s =
         (g && fleet(g, i).find((v) => !home || dist(v.p, home.p) <= 4)) ||
@@ -268,14 +346,48 @@ function connect(first?: object) {
       render();
       return;
     }
-    if (g.result && lastResult !== g.result.id) {
-      lastResult = g.result.id;
-      toast(g.result.title + " · " + g.result.detail);
+    const latest = g.reports?.[0];
+    if (g.duel?.live) review = aftermath = undefined;
+    else if (previous && latest && latest.id !== previous.reports?.[0]?.id) {
+      modal = "";
+      hover = -1;
+      openReport(
+        latest,
+        previous.duel?.ids.includes(latest.id) ? previous.duel.live : undefined,
+      );
     }
     if (g.duel) modal = "";
     if (g.winner !== undefined) modal = "win";
-    if (shipId && !selected()) shipId = fleet(g, i)[0]?.id;
+    if (shipId && !selected()) {
+      shipId = fleet(g, i)[0]?.id;
+      if (modal === "manage") modal = "";
+    }
     render();
+    if (
+      promoted &&
+      upgraded &&
+      current?.members[inspector.slot] === promoted &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      document
+        .querySelectorAll(
+          `.shipTitle .insignia, .manifest [aria-pressed=true] .insignia, .techNode[data-act="tech-${upgraded}"], .ship .insignia`,
+        )
+        .forEach((node) =>
+          node.animate(
+            [
+              { boxShadow: "0 0 0 transparent" },
+              {
+                backgroundColor: "#ffdd8e",
+                color: "#152221",
+                boxShadow: "0 0 22px #ffca60",
+              },
+              { boxShadow: "0 0 0 transparent" },
+            ],
+            { duration: 1250 },
+          ),
+        );
+    }
   };
 }
 function render() {
@@ -339,6 +451,25 @@ function show(id: string, n = -1) {
   panel();
 }
 function panel() {
+  document.body.classList.toggle("reviewing", !!review);
+  if (review) {
+    const overlay = el("overlay");
+    if (!overlay.querySelector('[data-battle="' + review.id + '"]')) {
+      overlay.innerHTML =
+        '<div class="veil reportVeil' +
+        (aftermath ? " afterBattle" : "") +
+        '"><article class="port debrief" role="dialog" aria-label="Battle report" data-battle="' +
+        review.id +
+        '">' +
+        debrief(review, i) +
+        "</article></div>";
+      overlay
+        .querySelector<HTMLButtonElement>("button")
+        ?.focus({ preventScroll: true });
+    }
+    reportButton();
+    return;
+  }
   let title = "",
     body = "",
     wide = false,
@@ -383,7 +514,9 @@ function panel() {
         const v = selected();
         if (v) {
           title = v.name;
-          body = manage(g, i, v);
+          wide = true;
+          if (!v.members[inspector.slot]) inspector.slot = 0;
+          body = manage(g, i, v, inspector);
         }
         break;
       }
@@ -394,6 +527,7 @@ function panel() {
             .map((v) =>
               rowItem(
                 v.name +
+                  fleetBadge(v) +
                   "<small>" +
                   v.members.length +
                   " ship" +
@@ -483,8 +617,13 @@ function panel() {
       case "log":
         title = "Captain’s log";
         body =
-          g.log.map((line) => hint(line)).join("") ||
-          hint("Your first voyage begins. Hold eight ports to win.");
+          (g.reports?.length
+            ? "<h3>Battle reports</h3>" +
+              g.reports.map((r) => reportLink(r, i)).join("") +
+              "<h3>Journal</h3>"
+            : "") +
+          (g.log.map((line) => hint(line)).join("") ||
+            hint("Your first voyage begins. Hold eight ports to win."));
         break;
       case "island":
         if (o) {
@@ -691,6 +830,8 @@ function panel() {
     }
   // Server updates re-render the overlay; keep the reader's place.
   const scroll = el("overlay").querySelector("article")?.scrollTop ?? 0;
+  const rosterScroll =
+    el("overlay").querySelector(".manifest")?.scrollLeft ?? 0;
   const open = el("overlay").querySelector("details")?.open;
   const active =
     wide &&
@@ -700,19 +841,39 @@ function panel() {
       : null;
   el("overlay").innerHTML = title
     ? '<div class="veil"><article' +
-      (wide ? ' class="port"' : "") +
+      (wide
+        ? modal === "manage"
+          ? ' class="port navy"'
+          : ' class="port"'
+        : "") +
       ">" +
       (locked ? "" : button("close", icon("close"), "dismiss", "Close")) +
       (wide ? "" : "<h1>" + title + "</h1>") +
       body +
       "</article></div>"
     : "";
-  const view = [modal, target, portTab].join();
+  const view = [
+    modal,
+    target,
+    portTab,
+    modal === "manage" ? inspector.page : "",
+  ].join();
   if (view === lastView) {
     const article = el("overlay").querySelector("article");
     const details = el("overlay").querySelector("details");
     if (details && open) details.open = true;
     if (article) article.scrollTop = scroll;
+  }
+  const roster = el("overlay").querySelector(".manifest");
+  if (roster && modal === "manage") {
+    roster.scrollLeft = rosterScroll;
+    const ship = roster.querySelector('[aria-pressed="true"]');
+    if (ship) {
+      const box = ship.getBoundingClientRect(),
+        area = roster.getBoundingClientRect();
+      if (box.left < area.left) roster.scrollLeft -= area.left - box.left;
+      if (box.right > area.right) roster.scrollLeft += box.right - area.right;
+    }
   }
   if (active)
     el("overlay")
@@ -803,6 +964,10 @@ document.addEventListener("click", (e) => {
     miniPan(node as HTMLCanvasElement, e.clientX, e.clientY);
     return;
   }
+  if (review) {
+    if (node.closest("button")?.dataset.act === "dismissReport") closeReport();
+    return;
+  }
   if (node.classList.contains("veil") && g && !g.duel) {
     show("");
     return;
@@ -854,7 +1019,38 @@ document.addEventListener("click", (e) => {
     case "island":
       show(act, num);
       break;
+    case "manage":
+      inspector = inspect();
+      show("manage");
+      break;
+    case "member":
+      if (!s?.members[num]) break;
+      if (modal !== "manage") inspector = inspect();
+      inspector.slot = num;
+      show("manage");
+      break;
+    case "page":
+      if (modal !== "manage") inspector = inspect();
+      inspector.page = n as FleetPage;
+      show("manage");
+      break;
+    case "tech":
+      if (!isTech(n) || !s || s.owner !== i) break;
+      inspector.page = "tech";
+      inspector.tech = n;
+      panel();
+      break;
+    case "refit":
+      if (!s || !isTech(n)) break;
+      send("refit", {
+        id: s.id,
+        target: inspector.slot,
+        serial: s.members[inspector.slot].serial,
+        tech: n,
+      });
+      break;
     case "edit":
+      inspector = inspect("organize");
       shipId = num;
       modal = "manage";
       render();
@@ -937,7 +1133,8 @@ document.addEventListener("click", (e) => {
       panel();
       break;
     case "plan":
-      draft.deck = n === "deck";
+      if (modal === "manage") inspector.deck = n === "deck";
+      else draft.deck = n === "deck";
       panel();
       break;
     case "stage": {
@@ -961,6 +1158,26 @@ document.addEventListener("click", (e) => {
     case "upgrade":
       send(act, { id: num, kind: k });
       break;
+    case "report": {
+      const r = g.reports?.find((v) => v.id === num);
+      if (r) {
+        openReport(r);
+        panel();
+      }
+      break;
+    }
+    case "charter":
+      send(act, { id: s?.id, charter: n });
+      break;
+    case "abandon":
+      send(act, { id: s?.id });
+      break;
+    case "commend":
+      send(act, { id: s?.id, target: num });
+      break;
+    case "defense":
+      send(act, { id: num, coast: k });
+      break;
     case "improve":
       send(act, { id: num, work: k });
       break;
@@ -972,6 +1189,7 @@ document.addEventListener("click", (e) => {
     case "transfer":
     case "repair":
     case "refuel":
+    case "bombard":
     case "claim":
     case "attackNow":
     case "assign":
@@ -996,7 +1214,7 @@ function mapMode(active: boolean) {
 function tooltip() {
   const node = el("tooltip");
   node.style.display = "none";
-  if (!g || hover < 0 || g.duel || modal || drag) return;
+  if (!g || hover < 0 || review || g.duel || modal || drag) return;
   const s = mine(),
     v = at(g, hover),
     o = land(g, hover);
@@ -1015,7 +1233,15 @@ function tooltip() {
     label =
       o.name +
       " · " +
-      (o.level ? factions[o.owner].name + " · Level " + rank(o) : "Unclaimed");
+      (o.level
+        ? factions[o.owner].name +
+          " · Level " +
+          rank(o) +
+          " · Battery " +
+          battery(o, g.turn).strength
+        : "Unclaimed") +
+      " · " +
+      site(o).name;
   else if (range?.length && s)
     label =
       "Sail " +
@@ -1145,6 +1371,10 @@ canvas.onwheel = (e) => {
   if (!g?.duel) zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
 };
 window.onkeydown = (e) => {
+  if (review) {
+    if (e.key === "Escape") closeReport();
+    return;
+  }
   if (!g) return;
   if (g.duel?.live) {
     const key = e.key.toLowerCase();
@@ -1165,7 +1395,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (
-    modal === "island" &&
+    (modal === "island" || modal === "manage") &&
     e.target instanceof HTMLButtonElement &&
     e.target.matches(".tabs button") &&
     ["ArrowRight", "ArrowLeft"].includes(e.key)
@@ -1234,11 +1464,20 @@ function frame(time: number) {
     }
     lastTooltip = time;
   }
-  if (g) {
+  if (review && g.duel) reportButton();
+  if (aftermath) {
+    const t = (time - aftermath.started) / 1000;
+    if (t < 3.25) {
+      aftermath.arena.time = aftermath.remaining - t;
+      if (t > 0.85) aftermath.arena.fx = [];
+      else for (const f of aftermath.arena.fx) f.t = 0.85 - t;
+      battle(aftermath.arena, time / 1000);
+    }
+  } else if (g) {
     draw(g, i, selected()?.p ?? -1, hover, time / 1000);
     const chart = el("mini") as HTMLCanvasElement;
     if (chart) mini(chart, g, i);
-    if (g.duel) {
+    if (g.duel && !review) {
       const b = g.duel.live;
       if (b) {
         if (time - lastPanel > 75 || !el("timer").textContent) {

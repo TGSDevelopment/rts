@@ -1,3 +1,13 @@
+import { fortifications } from "./admiralty.js";
+import { charters, battery, site, progress as objective } from "./strategy.js";
+import {
+  dossier,
+  badge,
+  fleetBadge,
+  hullName,
+  type Inspector,
+} from "./fleet.js";
+import { shipRank } from "./refit.js";
 import { harbor, type Draft, newDraft } from "./harbor.js";
 import { amount, cost, type Resource } from "./resources.js";
 import {
@@ -5,6 +15,7 @@ import {
   type Fleet,
   type Arena,
   stats,
+  maxHull,
   warship,
   has,
   LIMIT,
@@ -227,6 +238,19 @@ export function shipCard(g: Game, i: number, s: Fleet) {
     own = s.owner === i,
     dock = ports(g, i).find((o) => dist(o.p, s.p) === 1);
   const actions: string[] = [];
+  if (own && s.voyage)
+    actions.push(
+      button(
+        "page-campaigns",
+        charters[s.voyage.kind].title +
+          " · " +
+          s.voyage.count +
+          "/" +
+          charters[s.voyage.kind].goal,
+        "",
+        objective(g, s),
+      ),
+    );
   if (own && !g.players[i].done && !g.paused) {
     if (s.route || s.escort)
       actions.push(button("cancel", "Stop " + (s.route ? "route" : "escort")));
@@ -250,11 +274,11 @@ export function shipCard(g: Game, i: number, s: Fleet) {
         if (v.route && guard(g, v) === v && dist(s.p, v.p) === 1)
           actions.push(button("escort-" + v.id, "Escort " + v.name));
       for (const o of g.ports)
-        if (o.owner !== i && dist(s.p, o.p) === 1)
+        if (o.owner !== i && !o.seen && dist(s.p, o.p) <= (o.owner < 0 ? 1 : 2))
           actions.push(
             button(
               "island-" + o.p,
-              o.owner < 0 ? "Establish outpost" : "Capture port",
+              o.owner < 0 ? "Establish outpost" : "Attack port",
               "gold",
             ),
           );
@@ -274,6 +298,7 @@ export function shipCard(g: Game, i: number, s: Fleet) {
     (s.members.length === 1 ? " ship" : " ships") +
     "</small><h2>" +
     s.name +
+    fleetBadge(s) +
     '</h2><div class="summary">' +
     datum("Power", k.power) +
     datum("Hull", k.hp + " / " + k.max) +
@@ -281,16 +306,20 @@ export function shipCard(g: Game, i: number, s: Fleet) {
     datum("Moves", own ? s.mp + " / " + k.speed : "—") +
     '</div><div class="roster">' +
     s.members
-      .map((h) =>
+      .map((h, j) =>
         button(
-          "manage",
+          "member-" + j,
           portrait(h.kind),
           "member",
-          specs[h.kind].name + " · " + h.hp + " HP",
+          hullName(h) + " · Rank " + shipRank(h) + " · " + h.hp + " HP",
         ),
       )
       .join("") +
-    button("manage", own && dock ? "Edit fleet" : "Fleet details", "inspect") +
+    button("manage", "Overview", "inspect") +
+    (own
+      ? button("page-tech", icon("improve"), "shortcut", "Tech tree") +
+        button("page-analytics", icon("bars"), "shortcut", "Analytics")
+      : "") +
     "</div>" +
     (actions.length
       ? '<div class="actions">' + actions.join("") + "</div>"
@@ -298,23 +327,26 @@ export function shipCard(g: Game, i: number, s: Fleet) {
     "</section>"
   );
 }
-export function manage(g: Game, i: number, s: Fleet) {
+export function manage(g: Game, i: number, s: Fleet, d: Inspector) {
+  return dossier(
+    g,
+    i,
+    s,
+    d,
+    d.page === "organize" && s.owner === i ? organize(g, i, s) : "",
+    icon,
+  );
+}
+function organize(g: Game, i: number, s: Fleet) {
   const dock = ports(g, i).find((o) => dist(o.p, s.p) === 1);
   const edit =
-    s.owner === i && dock && !s.route && !s.escort && !g.players[i].done;
-  const k = stats(s);
-  let out = hint(
-    s.members.length +
-      " / " +
-      LIMIT +
-      " ships · " +
-      k.power +
-      " power · " +
-      k.speed +
-      " moves · " +
-      k.burn +
-      " stores per hex",
-  );
+    s.owner === i &&
+    dock &&
+    !s.route &&
+    !s.escort &&
+    !g.players[i].done &&
+    !g.paused;
+  let out = "";
   if (!edit)
     out += hint(
       s.owner !== i
@@ -325,18 +357,20 @@ export function manage(g: Game, i: number, s: Fleet) {
             ? "Wait for the next turn."
             : "End the current assignment before editing.",
     );
+  if (s.voyage) out += hint("Finish or abandon this campaign to detach ships.");
   out += s.members
     .map((h, j) =>
       rowItem(
-        specs[h.kind].name +
+        hullName(h) +
+          badge(shipRank(h)) +
           "<small>" +
           h.hp +
           " / " +
-          specs[h.kind].hp +
+          maxHull(h) +
           " hull · " +
           h.xp +
           " XP</small>",
-        edit && s.members.length > 1
+        edit && !s.voyage && s.members.length > 1
           ? button("detach-" + j, "Detach")
           : portrait(h.kind),
       ),
@@ -349,6 +383,7 @@ export function manage(g: Game, i: number, s: Fleet) {
         dist(v.p, dock.p) === 1 &&
         !v.route &&
         !v.escort &&
+        !v.voyage &&
         v.members.length + s.members.length <= LIMIT,
     );
     if (options.length)
@@ -405,6 +440,8 @@ export function battleHud(g: Game, b: Arena, side: number) {
           portrait(u.kind) +
           "<span>" +
           specs[u.kind].name +
+          " · R" +
+          shipRank(u) +
           "<small></small><i></i></span></button>"
         : "",
     )
@@ -445,12 +482,14 @@ const islandPic = (o: Port, cl = "islandPic") =>
         ? "right top"
         : "left bottom") +
   '"></div>';
-export type PortTab = "overview" | "improve" | "shipyard" | "ledger";
+export type PortTab =
+  "overview" | "improve" | "shipyard" | "ledger" | "defense";
 const portTabs: [PortTab, string][] = [
   ["overview", "Overview"],
   ["improve", "Improvements"],
   ["shipyard", "Harbor"],
   ["ledger", "Analytics"],
+  ["defense", "Defenses"],
 ];
 const signed = (n: number) => (n < 0 ? "−" + Math.abs(n) : "+" + n);
 const pct = (n: number) => Math.round(n * 100) + "%";
@@ -477,7 +516,7 @@ function portScreen(g: Game, i: number, o: Port, tab: PortTab, draft: Draft) {
     portTabs
       .map(
         ([k, label], n) =>
-          `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? "active" : ""}" data-act="tab-${k}">${icon(["ports", "improve", "fleet", "bars"][n])}${label}</button>`,
+          `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? "active" : ""}" data-act="tab-${k}">${icon(["ports", "improve", "fleet", "bars", "hp"][n])}${label}</button>`,
       )
       .join("") +
     "</nav>";
@@ -510,7 +549,9 @@ function portScreen(g: Game, i: number, o: Port, tab: PortTab, draft: Draft) {
         o.stock < y.upkeep * 3,
       ) +
       "</div>";
-  if (tab === "overview") str += overview(g, i, o);
+  if (tab === "defense") str += fortifications(g, o);
+  if (tab === "overview")
+    str += hint(site(o).name + " · " + site(o).effect) + overview(g, i, o);
   if (tab === "improve") str += improvements(g, i, o);
   if (tab === "shipyard") str += harbor(g, i, o, draft);
   if (tab === "ledger") str += analytics(g, o);
@@ -849,7 +890,8 @@ export function islandPanel(
         " · Level " +
         rank(o) +
         (level(o, "fort") ? " · Fort level " + level(o, "fort") : "")) +
-    "</center>";
+    "</center>" +
+    hint(site(o).name + " · " + site(o).effect);
   {
     str += hint(
       empty
@@ -862,22 +904,57 @@ export function islandPanel(
     const ready =
       s &&
       s.owner === i &&
-      dist(s.p, o.p) === 1 &&
       s.mp > 0 &&
       !s.escort &&
       !s.route &&
-      warship(s);
-    if (ready && (empty || !defended(g, o)))
-      str += button(
-        "claim-" + o.p,
-        empty ? "Establish outpost" : "Capture port",
-        "gold wide",
-      );
-    else
+      warship(s) &&
+      !g.players[i].done &&
+      !g.paused;
+    const b = battery(o, g.turn),
+      guarded = !empty && defended(g, o);
+    if (!empty)
       str += hint(
-        ready
-          ? "Enemy defenders nearby."
-          : "Select a scout or warship alongside the coast with 1 movement left.",
+        b.silent
+          ? "Guns silenced through turn " + o.silenced
+          : "Battery " +
+              b.strength +
+              " / " +
+              b.max +
+              " · " +
+              b.damage +
+              " hull damage on assault or at turn end within " +
+              b.range +
+              " hex · Repairs " +
+              b.recovery +
+              " per turn.",
+      );
+    if (guarded) return str + hint("Enemy defenders nearby.");
+    if (ready && dist(s.p, o.p) <= 2 && !empty && !b.silent) {
+      const k = stats(s);
+      str += hint(
+        "Bombard for " +
+          k.power +
+          " battery damage. Costs all remaining moves and " +
+          amount("food", k.burn) +
+          ". Deplete the battery to silence it through next turn.",
+      );
+      str +=
+        s.food >= k.burn
+          ? button("bombard-" + o.p, "Bombard coast", "wide")
+          : hint("Insufficient supplies to bombard.");
+    }
+    if (ready && dist(s.p, o.p) === 1) {
+      if (!empty && !b.silent && stats(s).hp - s.members.length < b.damage)
+        str += hint("Too damaged to storm the shore.");
+      else
+        str += button(
+          "claim-" + o.p,
+          empty ? "Establish outpost" : "Capture port",
+          "gold wide",
+        );
+    } else
+      str += hint(
+        "To claim, select a free scout or warship alongside the coast with movement left.",
       );
   }
   return str;
@@ -893,8 +970,10 @@ export const help = `
 <h3>Island economy</h3>
 <p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, taverns, forts, cottages and lighthouses. Each lighthouse level extends port sight by one hex. Each building can reach improvement level 1 at an outpost or 3 at a base. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
 <h3>Harbor</h3><p>Two improvements unlock brigantines at an outpost. A naval base unlocks frigates immediately. Four improvement levels at a base unlock ships of the line. Inspect a design’s profile or deck plan, then launch one ship or stage up to five to launch together. One fleet takes one berth. Closing the port discards any unbuilt drafts.</p>
-<h3>Fleets</h3><p>Choose Edit fleet beside a friendly port to commission, merge or detach ships. Up to five sail together at the slowest ship’s speed minus one per additional ship, down to one move. All consume stores. Detaching splits supplies by hold capacity.</p>
-<h3>Supply lines</h3>
+<h3>Coastal defenses</h3><p>Outposts begin with light guns. Open Defenses to strengthen batteries, block landings and extend sight. A base supports a third tier. Clear nearby defenders, then bombard from up to two hexes to prevent return fire, or storm the port at a cost in hull.</p>
+<h3>Fleet campaigns</h3><p>Open Overview and choose Campaigns at port. Complete an objective and return to a friendly harbor to claim resources or ship experience. Each fleet can earn each honor once. Review recent battle reports in the captain’s log.</p>
+<h3>Fleets</h3><p>Use Overview to inspect each hull, Analytics to compare performance and Organize to commission, merge or detach ships beside a friendly port. Up to five sail together at the slowest ship’s speed minus one per additional ship, down to one move. All consume stores. Detaching splits supplies by hold capacity.</p>
+<h3>Tech tree</h3><p>Choose a ship, then a fitting in Gunnery, Sailing, Hull or Logistics. Dock at a friendly port and end assignments before installing. Tier II choices are permanent. Tier III requires a naval base. Each fitting raises the ship’s rank by one. The fleet displays its highest rank. New speed applies to campaign movement next turn. Resupply to fill expanded holds.</p><h3>Supply lines</h3>
 <p>Each hex costs supplies. Scouts use 1, merchants and supply ships 2, brigs 3, frigates 5 and ships of the line 8. Adjacent ports refill holds each turn. Move a supply ship beside a depleted vessel and choose Supply. It keeps 10 in reserve.</p>
 <h3>Protect trade</h3>
 <p>At a port, select a merchant and set a route to another port. It shuttles supplies and earns gold each leg. Select a neighboring warship to escort it. An escort takes attacks first and can slow the convoy.</p>

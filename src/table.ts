@@ -1,3 +1,5 @@
+import { site, tradeGold, charters } from "./strategy.js";
+import { rankSuffix } from "./refit.js";
 import {
   type Game,
   type Fleet,
@@ -222,16 +224,18 @@ export function portMark(
           : "italic " + Math.min(18, Math.max(12, 15 * z)) + "px Georgia",
         color,
       );
-      if (o.seen || o.level)
+      if (o.seen || o.level || z > 0.78)
         print(
           c,
           o.seen
             ? "T" + o.seen
-            : o.owner === i
-              ? o.stock + " stores"
-              : base
-                ? "Enemy base"
-                : "Enemy outpost",
+            : !o.level
+              ? site(o).name
+              : o.owner === i
+                ? o.stock + " stores"
+                : base
+                  ? "Enemy base"
+                  : "Enemy outpost",
           x,
           y + size * 0.3 + (o.level ? 30 : 21),
           "500 11px Inter",
@@ -258,7 +262,7 @@ export function shipMark(
     const width = (selected ? 100 : 76) * z;
     vignette(c, 3, x, y - 6 * z, width);
     if (!moving && z > 0.64) {
-      const label = s.name;
+      const label = s.name + rankSuffix(s);
       c.font = "bold 14px Georgia";
       const l = c.measureText(label).width + 19;
       c.fillStyle = color;
@@ -325,7 +329,7 @@ export function overviewLabels(
       color = ours ? teal : red;
     const id =
       "members" in v
-        ? v.members.length + " · " + v.name
+        ? v.members.length + " · " + v.name + rankSuffix(v)
         : "Lv " + rank(v) + " · " + v.name + (ours ? " · " + v.stock : "");
     c.font = "bold 12px Georgia";
     const w = c.measureText(id).width + 12,
@@ -434,7 +438,7 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
       land(g, r.from)!.name + " → " + land(g, r.to)!.name,
       r.cargo +
         " cargo · " +
-        amount("gold", 50 + dist(r.from, r.to) * 5 + (v.owner === 3 ? 25 : 0)) +
+        amount("gold", tradeGold(v, r.from, r.to)) +
         " · " +
         note,
       risk || escort === v,
@@ -450,20 +454,26 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
       .map((v) => {
         const k = stats(v),
           range = Math.floor(v.food / k.burn);
-        const task = v.route
-          ? "Trading"
-          : v.escort
-            ? "Guarding " + vessel(g, v.escort)?.name
-            : has(v, "supply")
-              ? "Supply"
-              : has(v, "trade")
-                ? "Merchant"
-                : v.members.every((h) => h.kind === "scout")
-                  ? "Scout"
-                  : "Patrol";
+        const task = v.voyage
+          ? charters[v.voyage.kind].role +
+            " " +
+            v.voyage.count +
+            "/" +
+            charters[v.voyage.kind].goal
+          : v.route
+            ? "Trading"
+            : v.escort
+              ? "Guarding " + vessel(g, v.escort)?.name
+              : has(v, "supply")
+                ? "Supply"
+                : has(v, "trade")
+                  ? "Merchant"
+                  : v.members.every((h) => h.kind === "scout")
+                    ? "Scout"
+                    : "Patrol";
         return entry(
           "find-" + v.id,
-          v.name,
+          v.name + rankSuffix(v),
           v.members.length +
             (v.members.length === 1 ? " ship · " : " ships · ") +
             k.hp +

@@ -1,3 +1,4 @@
+import { rankSuffix } from "./refit.js";
 import { rank } from "./colony.js";
 import {
   table,
@@ -25,7 +26,7 @@ import {
   land,
   factions,
   has,
-  specs,
+  maxHull,
   reach,
   type Game,
   type Arena,
@@ -565,13 +566,13 @@ function squadron(g: Game, v: Fleet, i: number, active: boolean, t: number) {
   }
   if (z > 0.5 && !moving) {
     const label =
-      active || v.owner !== i || v.members.length > 1
+      (active || v.owner !== i || v.members.length > 1
         ? v.name
         : has(v, "supply")
           ? "Supply"
           : has(v, "trade")
             ? "Merchant"
-            : v.name;
+            : v.name) + rankSuffix(v);
     const y = -58,
       sz = 12 / Math.min(z, 1);
     ctx.font = "500 " + sz + "px Inter";
@@ -902,7 +903,7 @@ export function miniPan(el: HTMLCanvasElement, x: number, y: number) {
 
 let poses: { x: number; y: number; heading: number }[] = [],
   last = 0;
-function battle(b: Arena, t: number) {
+export function battle(b: Arena, t: number) {
   fit();
   const key = [view.scale, view.x, view.y, w, h].join();
   if (key !== battleKey) {
@@ -1012,10 +1013,10 @@ function battle(b: Arena, t: number) {
     ctx.fillStyle = "#08191e";
     ctx.fillRect(p.x - 28, y - 1, 56, 8);
     ctx.fillStyle = color;
-    ctx.fillRect(p.x - 27, y, (54 * u.hp) / specs[u.kind].hp, 4);
+    ctx.fillRect(p.x - 27, y, (54 * u.hp) / maxHull(u), 4);
     ctx.fillStyle = "#f6d9a0";
     ctx.fillRect(p.x - 27, y + 5, 54 * Math.max(0, 1 - u.reload / 5.6), 1.5);
-    if (u.hp < specs[u.kind].hp * 0.44)
+    if (u.hp < maxHull(u) * 0.44)
       for (let j = 0; j < 13; j++) {
         const q = (t * 0.44 + j * 0.33) % 1;
         circle(
