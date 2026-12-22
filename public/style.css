@@ -3449,3 +3449,450 @@ article.debrief {
   }
 }
 
+/* Title screen. A painting from voyages.png fills the screen; the menu rides a dark tide on the left. */
+#menu {
+  --tide: 4 14 19;
+  --focus: 0.64;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: #06141a;
+}
+#menu[hidden] {
+  display: none;
+}
+#menu .backdrop {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.8s ease 0.2s;
+}
+#menu .backdrop.ready {
+  opacity: 1;
+}
+/* Each cell keeps its 2.25:1 shape and covers the screen. --x keeps the subject near --focus. */
+#menu .scene {
+  --x: var(--cx);
+  --w: max(100vw, 225vh);
+  --h: max(100vh, 44.45vw);
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  left: clamp(
+    100vw - var(--w),
+    var(--focus) * 100vw - var(--w) * var(--x),
+    0px
+  );
+  top: calc((100vh - var(--h)) * 0.45);
+  background: url(voyages.png) no-repeat;
+  background-size: 200% 300%;
+  background-position: calc(var(--col) * 100%) calc(var(--row) * 50%);
+  transform-origin: calc(var(--x) * 100%) 55%;
+  opacity: 0;
+  transition: opacity 2.4s ease;
+  animation: menuDrift 26s linear forwards;
+}
+#menu .scene.shown {
+  opacity: 1;
+}
+#menu .scene.held {
+  animation: none;
+  transform: scale(1.03);
+  transition: none;
+}
+@keyframes menuDrift {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.13);
+  }
+}
+#menu .tide {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--tide) / 0.95) 0,
+      rgb(var(--tide) / 0.86) 22%,
+      rgb(var(--tide) / 0.45) 42%,
+      transparent 62%
+    ),
+    linear-gradient(0deg, rgb(var(--tide) / 0.72) 0, transparent 30%),
+    radial-gradient(
+      ellipse at 64% 42%,
+      transparent 50%,
+      rgb(var(--tide) / 0.55) 100%
+    );
+}
+/* Fine grain hides how far the paintings are enlarged. */
+#menu .tide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.1;
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+#menu .helm {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(28px, 8vh, 92px) 24px clamp(18px, 4vh, 36px)
+    clamp(24px, 6.5vw, 104px);
+}
+#menu .mark {
+  animation: menuRise 0.9s ease both;
+}
+#menu .mark h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font:
+    700 clamp(46px, 5.6vw, 82px) / 0.95 Cinzel,
+    Georgia,
+    serif;
+  letter-spacing: 0.05em;
+  color: #f3ecd8;
+  text-shadow: 0 2px 30px rgb(0 0 0 / 0.55);
+}
+#menu .mark p {
+  margin: 12px 0 0;
+  font:
+    italic 19px Georgia,
+    serif;
+  color: var(--brass);
+}
+#menu .mark::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 1px;
+  margin-top: 24px;
+  background: linear-gradient(90deg, var(--brass), transparent);
+}
+#menu .deck {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: 400px;
+  margin-top: clamp(18px, 5vh, 52px);
+  overflow-y: auto;
+  scrollbar-color: #8b7655 transparent;
+  animation: menuRise 0.9s 0.25s ease both;
+}
+#menu .deck.sub {
+  padding: 18px 22px 22px;
+  margin-left: -22px;
+  background: rgb(var(--tide) / 0.6);
+  backdrop-filter: blur(6px);
+}
+@keyframes menuRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+#menu .list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: 22px;
+  margin-left: -22px;
+}
+#menu .list + .list {
+  margin-top: 20px;
+}
+#menu .item {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  font:
+    22px/1.25 Georgia,
+    serif;
+  color: rgb(237 232 217 / 0.86);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
+  transition:
+    color 0.15s,
+    transform 0.2s;
+}
+#menu .item::before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: 20px;
+  width: 13px;
+  height: 1px;
+  background: var(--brass);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+#menu .item:enabled:hover,
+#menu .item:focus-visible {
+  color: #fff6dc;
+  background: none;
+  transform: translateX(6px);
+}
+#menu .item:enabled:hover::before,
+#menu .item:focus-visible::before {
+  transform: scaleX(1);
+}
+#menu .item small,
+#menu .pick small {
+  display: block;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  text-align: left;
+}
+#menu .item small {
+  font:
+    italic 13.5px Georgia,
+    serif;
+  color: var(--muted);
+}
+#menu :focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+/* Menu entries show focus with the brass dash and brighter type instead of a box. */
+#menu .item:focus-visible {
+  outline: none;
+}
+#menu .back {
+  padding: 4px 0;
+  margin-bottom: 12px;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+#menu .back:hover {
+  background: none;
+  color: var(--ivory);
+}
+#menu .view h2 {
+  margin: 0 0 8px;
+  font:
+    27px Georgia,
+    serif;
+  color: #f3ecd8;
+}
+#menu .view > p,
+#menu .handbook p {
+  max-width: 46ch;
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #c9d3cf;
+}
+#menu .notice {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-left: 2px solid #e08a5a;
+  background: rgb(120 40 20 / 0.4);
+  font-size: 13px;
+  color: #ffd9b5;
+}
+#menu .choices {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+#menu .pick {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 12px 6px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgb(213 185 129 / 0.14);
+  font:
+    18px Georgia,
+    serif;
+  text-align: left;
+  white-space: normal;
+}
+#menu .pick:hover {
+  background: rgb(230 208 155 / 0.08);
+}
+#menu .pick small {
+  margin-top: 3px;
+  font:
+    12.5px/1.45 Inter,
+    sans-serif;
+  color: var(--muted);
+}
+/* A hanging swallowtail banner in the faction's color. */
+#menu .pennant {
+  flex: none;
+  width: 14px;
+  height: 30px;
+  background: var(--flag);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+#menu .setting {
+  margin: 18px 0;
+  font-size: 13px;
+  color: #cddbe4;
+}
+#menu .segments {
+  display: flex;
+  margin-top: 6px;
+}
+#menu .segments button {
+  flex: 1;
+  padding: 9px 10px;
+  font-size: 13px;
+}
+#menu .segments button + button {
+  border-left: 0;
+}
+#menu .segments [aria-pressed="true"] {
+  background: rgb(213 185 129 / 0.2);
+  border-color: var(--brass);
+  color: #fff5d8;
+}
+#menu .handbook {
+  max-width: 52ch;
+}
+#menu .edition {
+  margin-top: auto;
+  padding-top: 18px;
+  font-size: 12px;
+  color: rgb(175 192 190 / 0.72);
+}
+#menu .plate {
+  position: absolute;
+  z-index: 2;
+  right: clamp(16px, 4vw, 56px);
+  bottom: clamp(18px, 5vh, 48px);
+  max-width: 320px;
+  margin: 0;
+  text-align: right;
+}
+#menu figcaption b {
+  display: block;
+  font:
+    italic 19px Georgia,
+    serif;
+  color: #f3ecd8;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
+}
+#menu figcaption span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #cfd8d4;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.85);
+}
+#menu .gallery {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+}
+#menu .gallery button {
+  position: relative;
+  width: 24px;
+  height: 18px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+#menu .gallery button::after {
+  content: "";
+  position: absolute;
+  inset: 8px 3px auto;
+  height: 2px;
+  background: rgb(237 232 217 / 0.35);
+}
+#menu .gallery button:hover::after {
+  background: rgb(237 232 217 / 0.7);
+}
+#menu .gallery [aria-current]::after {
+  background: var(--brass);
+}
+@media (max-width: 760px) {
+  #menu {
+    --focus: 0.5;
+  }
+  /* On phones the painting fills the upper screen and the menu sits below it. */
+  #menu .scene {
+    --x: var(--nx);
+    --h: 62vh;
+    --w: calc(62vh * 2.25);
+    top: 0;
+  }
+  #menu .tide {
+    background: linear-gradient(
+      0deg,
+      rgb(var(--tide)) 0,
+      rgb(var(--tide) / 0.9) 40%,
+      rgb(var(--tide) / 0.25) 60%,
+      transparent 76%
+    );
+  }
+  #menu .helm {
+    justify-content: flex-end;
+    padding: 16px;
+  }
+  #menu .mark h1 {
+    font-size: 44px;
+  }
+  #menu .mark p {
+    font-size: 16px;
+  }
+  #menu .mark::after {
+    margin-top: 16px;
+  }
+  #menu .deck {
+    margin-top: 16px;
+  }
+  #menu .deck.sub {
+    margin-left: 0;
+    padding: 14px 16px 16px;
+  }
+  #menu .item {
+    font-size: 20px;
+    padding: 5px 0;
+  }
+  #menu .edition {
+    margin-top: 0;
+  }
+  #menu .plate {
+    display: none;
+  }
+}
+@media (max-height: 640px) and (min-width: 761px) {
+  #menu .item {
+    font-size: 19px;
+    padding: 4px 0;
+  }
+  #menu .list + .list {
+    margin-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu .mark,
+  #menu .deck,
+  #menu .scene {
+    animation: none;
+  }
+  #menu .scene {
+    transform: scale(1.03);
+    transition: none;
+  }
+  #menu .item,
+  #menu .item::before {
+    transition: none;
+  }
+}

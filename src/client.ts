@@ -74,6 +74,13 @@ import {
   magnify,
 } from "./helm.js";
 import { LocalSocket } from "./local.js";
+import {
+  initMenu,
+  openMenu,
+  closeMenu,
+  menuError,
+  isMenuOpen,
+} from "./menu.js";
 // Static hosting (GitHub Pages) marks the page offline and runs the engine here.
 const offline = document.documentElement.hasAttribute("data-offline");
 // Server snapshots are immutable between orders. Hovering can reuse a flood fill.
@@ -105,7 +112,9 @@ let socket: WebSocket,
   target = -1,
   notice = 0,
   auto = true,
-  connected = false;
+  connected = false,
+  // True from a title-screen launch (or reload resume) until the first snapshot.
+  pending = false;
 let review: BattleReport | undefined;
 let aftermath: { arena: Arena; started: number; remaining: number } | undefined;
 function openReport(report: BattleReport, arena?: Arena) {
@@ -230,6 +239,16 @@ function connect(first?: object) {
   socket.onclose = (e) => {
     connected = false;
     draft.launching = false;
+    if (pending) {
+      pending = false;
+      sessionStorage.removeItem("seat");
+      menuError(
+        e.code === 4001
+          ? "That campaign is open in another tab."
+          : "Cannot reach " + host + ". Check that its server is running.",
+      );
+      return;
+    }
     if (e.code === 4001) {
       auto = false;
       el("loading").style.display = "grid";
@@ -254,6 +273,15 @@ function connect(first?: object) {
   socket.onmessage = (e) => {
     const data = JSON.parse(e.data);
     if (data.error) {
+      // A campaign chosen on the title screen failed to open: go back there.
+      if (pending) {
+        pending = false;
+        socket.onclose = null;
+        socket.close();
+        sessionStorage.removeItem("seat");
+        menuError(data.error);
+        return;
+      }
       if (draft.launching) {
         draft.launching = false;
         panel();
@@ -330,6 +358,7 @@ function connect(first?: object) {
     );
     sessionStorage.setItem("host", host);
     remember();
+    pending = false;
     el("loading").style.display = "none";
     if (fresh) {
       modal = "";
@@ -690,7 +719,8 @@ function panel() {
         body =
           hint(factions[g.winner!].name + " rule the archipelago.") +
           button("new", "New campaign", "gold wide") +
-          button("multi", "Multiplayer", "wide");
+          button("multi", "Multiplayer", "wide") +
+          button("mainMenu", "Main menu", "wide");
         break;
       case "help":
         title = "Captain’s handbook";
@@ -710,7 +740,8 @@ function panel() {
           button("factions", "Faction standings", "wide") +
           button("new", "New solo campaign", "wide") +
           button("multi", "Multiplayer", "wide") +
-          button("help", "How to play", "wide");
+          button("help", "How to play", "wide") +
+          button("mainMenu", "Return to main menu", "wide");
         break;
       case "load":
         title = "Resume saved game";
@@ -1097,6 +1128,9 @@ document.addEventListener("click", (e) => {
       show("");
       break;
     }
+    case "mainMenu":
+      toMainMenu();
+      break;
     case "solo":
       send("solo", { seat: num, name: state.seats[i]?.name });
       break;
@@ -1371,6 +1405,7 @@ canvas.onwheel = (e) => {
   if (!g?.duel) zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
 };
 window.onkeydown = (e) => {
+  if (isMenuOpen()) return;
   if (review) {
     if (e.key === "Escape") closeReport();
     return;
@@ -1449,6 +1484,11 @@ let wideView = false,
   tipGame: Game | undefined,
   lastPanel = 0;
 function frame(time: number) {
+  // The title screen covers everything; skip drawing the campaign behind it.
+  if (isMenuOpen()) {
+    requestAnimationFrame(frame);
+    return;
+  }
   const wide = table.active && camera.zoom < 0.41;
   if (wide !== wideView) {
     document.body.classList.toggle("overview", wide);
@@ -1495,9 +1535,34 @@ function frame(time: number) {
   }
   requestAnimationFrame(frame);
 }
+function launch(msg: Record<string, unknown>, address: string) {
+  closeMenu();
+  const loading = el("loading");
+  loading.innerHTML = '<div class="rose">✦</div>Charting waters…';
+  loading.style.display = "grid";
+  host = address;
+  auto = true;
+  pending = true;
+  assets.then(() => connect(msg));
+}
+function toMainMenu() {
+  if (socket) {
+    socket.onclose = null;
+    socket.close();
+  }
+  connected = false;
+  sessionStorage.removeItem("seat");
+  modal = "";
+  openMenu();
+}
+// A tab's first visit opens the title screen. Reloading the tab resumes its seat.
+initMenu({ offline, saves, launch });
+const resuming = !!sessionStorage.getItem("seat");
+if (!resuming) openMenu();
+pending = resuming;
 assets
   .then(() => {
-    connect();
+    if (resuming) connect();
     requestAnimationFrame(frame);
   })
   .catch(

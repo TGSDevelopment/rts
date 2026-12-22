@@ -15,7 +15,11 @@ async function player(width, height) {
   page.setDefaultTimeout(7000);
   page.on("pageerror", (e) => errors.push(e));
   await page.goto(url);
+  // A tab's first visit always opens the title screen.
+  await page.click('[data-menu="new"]');
+  await page.click('[data-menu="solo-0"]');
   await page.waitForSelector('[data-act="multi"]');
+  assert.ok(await page.locator("#menu").isHidden());
   return page;
 }
 function click(page, act) {
@@ -117,6 +121,8 @@ try {
   );
   await a.reload();
   await a.waitForSelector(".ship");
+  // Reloading the same tab resumes its seat instead of the title screen.
+  assert.ok(await a.locator("#menu").isHidden());
   async function tile(cell) {
     const p = await a.evaluate(
       async (q) => (await import("/map.js")).screen(q),

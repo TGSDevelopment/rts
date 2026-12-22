@@ -1,0 +1,392 @@
+// Title screen shown on a tab's first load and from the in-game menu.
+// It never talks to the server itself: every choice ends in launch(message, host).
+import { factions } from "./world.js";
+import { esc, help } from "./ui.js";
+import { table } from "./table.js";
+
+export type MenuSave = {
+  host: string;
+  code: string;
+  key: string;
+  seat: number;
+  turn?: number;
+  private: boolean;
+};
+type Options = {
+  offline: boolean;
+  saves: () => MenuSave[];
+  launch: (msg: Record<string, unknown>, host: string) => void;
+};
+type View = "main" | "new" | "load" | "host" | "join" | "settings" | "help";
+
+// Cells of public/voyages.png (2 columns x 3 rows). cx is the subject's
+// horizontal center within the painting; nx is the narrower crop for phones.
+const scenes = [
+  {
+    cell: [1, 2],
+    cx: 0.62,
+    nx: 0.8,
+    title: "Broadside at dusk",
+    line: "A ship of the line rakes a burning rival as the sun drops into the gulf.",
+  },
+  {
+    cell: [1, 1],
+    cx: 0.55,
+    nx: 0.55,
+    title: "Running the squall",
+    line: "A red-sailed corsair brig holds her course through a Caribbean storm.",
+  },
+  {
+    cell: [0, 1],
+    cx: 0.45,
+    nx: 0.42,
+    title: "The silver galleon",
+    line: "A treasure ship carries the season\u2019s silver before the trade winds.",
+  },
+  {
+    cell: [0, 2],
+    cx: 0.5,
+    nx: 0.42,
+    title: "Guns of the citadel",
+    line: "A harbor battery keeps watch over the anchorage below.",
+  },
+  {
+    cell: [0, 0],
+    cx: 0.66,
+    nx: 0.78,
+    title: "Landfall",
+    line: "A scout sloop sights an uncharted island and its falls.",
+  },
+  {
+    cell: [1, 0],
+    cx: 0.45,
+    nx: 0.35,
+    title: "Market at the quay",
+    line: "Sugar, timber and rum change hands at a colonial port.",
+  },
+];
+const HOLD = 15000;
+
+let options: Options;
+let view: View = "main";
+let notice = "";
+let scene = 0;
+let timer = 0;
+let open = false;
+// Move focus between screens only for keyboard captains; a mouse click shouldn't draw rings.
+let keyboard = false;
+const form: Record<string, string> = {};
+const root = () => document.getElementById("menu")!;
+const store = {
+  get: (k: string) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k: string, v: string) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  },
+};
+export const captainName = () => store.get("blackwake-name") || "Captain Morgan";
+const still = () =>
+  store.get("blackwake-backdrop") === "still" ||
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function initMenu(o: Options) {
+  options = o;
+  const node = root();
+  node.innerHTML =
+    '<div class="backdrop" aria-hidden="true"></div><div class="tide" aria-hidden="true"></div>' +
+    '<main class="helm" aria-label="Main menu"><div class="mark"><h1>Blackwake</h1>' +
+    "<p>Corsairs of the Archipelago</p></div>" +
+    '<div class="deck"></div><footer class="edition"></footer></main>' +
+    '<figure class="plate"><figcaption></figcaption><div class="gallery"></div></figure>';
+  const art = new Image();
+  art.src = "voyages.png";
+  art
+    .decode()
+    .then(() => node.querySelector(".backdrop")!.classList.add("ready"))
+    .catch(() => {});
+  node.addEventListener("click", (e) => {
+    const act = (e.target as HTMLElement).closest<HTMLElement>("[data-menu]")
+      ?.dataset.menu;
+    if (act) choose(act);
+  });
+  node.addEventListener("input", (e) => {
+    const field = e.target as HTMLInputElement;
+    if (!field.name) return;
+    form[field.name] = field.value;
+    if (field.name === "name") store.set("blackwake-name", field.value.trim());
+  });
+  node.addEventListener("submit", (e) => {
+    e.preventDefault();
+    choose((e.target as HTMLFormElement).dataset.submit!);
+  });
+  node.addEventListener("keydown", (e) => {
+    keyboard = true;
+    if (e.key === "Escape" && view !== "main") go("main");
+  });
+  node.addEventListener("pointerdown", () => (keyboard = false));
+}
+export const isMenuOpen = () => open;
+export function openMenu(error = "") {
+  notice = error;
+  if (!open) view = "main";
+  open = true;
+  root().hidden = false;
+  document.body.classList.add("titled");
+  show(scene, true);
+  draw();
+}
+export function closeMenu() {
+  open = false;
+  clearInterval(timer);
+  root().hidden = true;
+  document.body.classList.remove("titled");
+}
+// Failures return to the screen the captain launched from, with fields intact.
+export function menuError(error: string) {
+  const from = view;
+  openMenu(error);
+  view = from;
+  draw();
+}
+
+function go(next: View) {
+  view = next;
+  notice = "";
+  draw();
+}
+function show(n: number, restart = false) {
+  scene = (n + scenes.length) % scenes.length;
+  const back = root().querySelector(".backdrop")!;
+  const s = scenes[scene];
+  const layer = document.createElement("div");
+  layer.className = "scene";
+  layer.style.setProperty("--col", String(s.cell[0]));
+  layer.style.setProperty("--row", String(s.cell[1]));
+  layer.style.setProperty("--cx", String(s.cx));
+  layer.style.setProperty("--nx", String(s.nx));
+  if (still()) layer.classList.add("held");
+  const old = [...back.children];
+  back.append(layer);
+  requestAnimationFrame(() => layer.classList.add("shown"));
+  setTimeout(() => old.forEach((v) => v.remove()), still() ? 0 : 2600);
+  root().querySelector("figcaption")!.innerHTML =
+    "<b>" + s.title + "</b><span>" + s.line + "</span>";
+  root().querySelector(".gallery")!.innerHTML = scenes
+    .map(
+      (v, j) =>
+        `<button data-menu="scene-${j}" aria-label="Show ${v.title}"${j === scene ? ' aria-current="true"' : ""}></button>`,
+    )
+    .join("");
+  if (restart || !still()) {
+    clearInterval(timer);
+    if (!still()) timer = window.setInterval(() => show(scene + 1), HOLD);
+  }
+}
+
+function choose(act: string) {
+  const [kind, arg] = act.split("-");
+  const n = Number(arg);
+  const here = location.host;
+  switch (kind) {
+    case "scene":
+      show(n, true);
+      return;
+    case "solo":
+      options.launch({ type: "solo", seat: n, name: captainName() }, here);
+      return;
+    case "continue":
+    case "resume": {
+      const save = options.saves()[kind === "continue" ? 0 : n];
+      if (save)
+        options.launch(
+          { type: "resume", code: save.code, key: save.key },
+          options.offline ? here : save.host,
+        );
+      return;
+    }
+    case "submit": {
+      const password = form.password ?? "";
+      const code = (form.code ?? "").trim().toUpperCase();
+      const address = (form.address ?? here)
+        .trim()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/$/, "");
+      const problem =
+        password.length < 6
+          ? "Enter a match password of at least 6 characters."
+          : arg === "join" && !/^[\w.-]+(:\d{1,5})?$/.test(address)
+            ? "Enter the host as a hostname or IP, with an optional port."
+            : arg === "join" && code.length !== 6
+              ? "Enter the 6-character match code from your host."
+              : "";
+      if (problem) {
+        notice = problem;
+        draw();
+        return;
+      }
+      options.launch(
+        { type: arg, name: captainName(), password, code },
+        arg === "join" ? address : here,
+      );
+      return;
+    }
+    case "map":
+      table.active = arg === "chart";
+      store.set("blackwake-map", arg === "chart" ? "chart" : "sea");
+      draw();
+      return;
+    case "backdrop":
+      store.set("blackwake-backdrop", arg);
+      show(scene, true);
+      draw();
+      return;
+    default:
+      go(kind as View);
+  }
+}
+
+const item = (act: string, label: string, note = "", disabled = false) =>
+  `<button class="item" data-menu="${act}"${disabled ? " disabled" : ""}><span>${label}</span>${note ? "<small>" + note + "</small>" : ""}</button>`;
+const field = (name: string, label: string, value: string, extra = "") =>
+  `<label>${label}<input name="${name}" value="${esc(value)}" ${extra}></label>`;
+const pennant = (seat: number) =>
+  `<i class="pennant" style="--flag:${factions[seat].color}"></i>`;
+const choice = (act: string, label: string, on: boolean) =>
+  `<button data-menu="${act}" aria-pressed="${on}">${label}</button>`;
+const remote =
+  "<p>This browser edition plays solo against computer captains. To sail with friends, download the source and run <b>npm run host</b>. The README explains how.</p>";
+
+function draw() {
+  const saves = options.saves();
+  const last = saves[0];
+  const name = captainName();
+  let body = "";
+  switch (view) {
+    case "main":
+      body =
+        '<div class="list">' +
+        (last
+          ? item(
+              "continue",
+              "Continue",
+              factions[last.seat].name +
+                ", " +
+                (last.turn ? "turn " + last.turn : "in the lobby"),
+            )
+          : "") +
+        item("new", "New campaign") +
+        item("load", "Load campaign") +
+        '</div><div class="list">' +
+        item("host", "Host a match") +
+        item("join", "Join a match") +
+        '</div><div class="list">' +
+        item("settings", "Settings") +
+        item("help", "How to play") +
+        item("signin", "Sign in", "Captain accounts arrive in a later update", true) +
+        "</div>";
+      break;
+    case "new":
+      body =
+        "<h2>New campaign</h2><p>Choose your colors. Computer captains take the other three factions. The first to hold eight ports rules the archipelago.</p>" +
+        field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
+        '<div class="choices">' +
+        factions
+          .map(
+            (f, j) =>
+              `<button class="pick" data-menu="solo-${j}">${pennant(j)}<span>${f.name}<small>${f.perk}. Sails from ${f.home}.</small></span></button>`,
+          )
+          .join("") +
+        "</div>";
+      break;
+    case "load":
+      body =
+        "<h2>Load campaign</h2>" +
+        (saves.length
+          ? (options.offline
+              ? "<p>Campaigns saved in this browser.</p>"
+              : "<p>Recent seats from this browser. The server that hosted a campaign must be running to resume it.</p>") +
+            '<div class="choices">' +
+            saves
+              .map(
+                (v, j) =>
+                  `<button class="pick" data-menu="resume-${j}">${pennant(v.seat)}<span>${factions[v.seat].name}<small>${
+                    (v.turn ? "Turn " + v.turn : "Lobby") +
+                    (v.private ? ", private match " + esc(v.code) : ", solo campaign") +
+                    (!options.offline && v.host !== location.host ? " on " + esc(v.host) : "")
+                  }</small></span></button>`,
+              )
+              .join("") +
+            "</div>"
+          : "<p>No campaigns saved in this browser yet. Start one and it will appear here.</p>" +
+            '<button class="gold wide" data-menu="new">New campaign</button>');
+      break;
+    case "host":
+      body =
+        "<h2>Host a match</h2>" +
+        (options.offline
+          ? remote
+          : "<p>Open a private lobby for up to four captains. Share this server\u2019s address, the match code and the password. Empty seats become computer captains when you start.</p>" +
+            '<form data-submit="submit-host">' +
+            field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
+            field("password", "Match password", form.password ?? "", 'type="password" maxlength="100" placeholder="At least 6 characters" autocomplete="new-password"') +
+            '<button class="gold wide">Create match</button></form>');
+      break;
+    case "join":
+      body =
+        "<h2>Join a match</h2>" +
+        (options.offline
+          ? remote
+          : "<p>Ask your host for their address, match code and password.</p>" +
+            '<form data-submit="submit-join">' +
+            field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
+            field("address", "Host address", form.address ?? location.host, 'spellcheck="false"') +
+            field("code", "Match code", form.code ?? "", 'maxlength="6" placeholder="6 characters" spellcheck="false" autocapitalize="characters"') +
+            field("password", "Match password", form.password ?? "", 'type="password" maxlength="100"') +
+            '<button class="gold wide">Join match</button></form>');
+      break;
+    case "settings": {
+      const motion = store.get("blackwake-backdrop") !== "still";
+      body =
+        "<h2>Settings</h2><p>Changes save in this browser right away.</p>" +
+        field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
+        '<div class="setting">Campaign map opens on<div class="segments">' +
+        choice("map-sea", "Open sea", !table.active) +
+        choice("map-chart", "Captain\u2019s chart", table.active) +
+        "</div></div>" +
+        '<div class="setting">Title screen paintings<div class="segments">' +
+        choice("backdrop-moving", "Drift and rotate", motion) +
+        choice("backdrop-still", "Hold still", !motion) +
+        "</div></div>";
+      break;
+    }
+    case "help":
+      body = '<h2>How to play</h2><div class="handbook">' + help + "</div>";
+      break;
+  }
+  const deck = root().querySelector(".deck")!;
+  deck.innerHTML =
+    (view === "main"
+      ? ""
+      : '<button class="back" data-menu="main">\u2039 Main menu</button>') +
+    (notice ? '<p class="notice" role="alert">' + esc(notice) + "</p>" : "") +
+    '<div class="view">' +
+    body +
+    "</div>";
+  deck.classList.toggle("sub", view !== "main");
+  root().querySelector(".edition")!.textContent = options.offline
+    ? "Browser edition. Campaigns save on this device."
+    : "Connected to " + location.host;
+  if (keyboard)
+    deck
+      .querySelector<HTMLElement>(
+        view === "main" ? ".item:enabled" : ".pick, input, .gold, .view button",
+      )
+      ?.focus({ preventScroll: true });
+}
