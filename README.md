@@ -23,13 +23,13 @@ Every push to `main` runs the tests and redeploys the site through `.github/work
 
 Open **Settings** on the title screen or **Audio settings** in the campaign menu. Music and sound effects have separate volume sliders. Set either to zero to mute it. This browser remembers both settings. Music starts with your first interaction and pauses when the tab is hidden.
 
-The four sailing tracks alternate period tunes and instrumental sea shanties. Use **Next track** to skip one. Combat has its own score. Sailing, construction, refits, storms and battles also have distinct sound effects. See [the recording notes](AUDIO.md) for credits and how to render the music. After building, run `node tests/audio.mjs` with Playwright Chromium installed to check playback and settings.
+The four sailing tracks alternate period tunes and instrumental sea shanties. Use **Next track** to skip one. Combat has its own score. Sailing, construction, refits, storms and battles also have distinct sound effects. See [the recording notes](docs/AUDIO.md) for credits and how to render the music. Run `npm run test:audio` with Playwright Chromium installed to check playback and settings.
 
 ## Roadmap and news
 
 Choose **Roadmap & news** on the title screen. Browse planned features and recent releases, or search titles, summaries and notes. **Previous** and **Next** follow the filtered list. On phones, **Browse updates** returns to the list and keeps your search. The game marks additions and status changes **New** until your next visit.
 
-To publish an update, edit `entries` in `src/roadmap.ts`. Keep released entries in chronological order. Use the original status keys `buried` (planned), `digging` (in progress) or `unearthed` (released) and give released features a `date`. Keep each entry's ID stable so returning players see changes in status. Run `npm test` to check the entries.
+To publish an update, edit `entries` in `src/client/menu/roadmap.ts`. Keep released entries in chronological order. Use the original status keys `buried` (planned), `digging` (in progress) or `unearthed` (released) and give released features a `date`. Keep each entry's ID stable so returning players see changes in status. Run `npm test` to check the entries.
 
 ## Invite friends
 
@@ -338,17 +338,10 @@ The captain’s log keeps each participant’s five most recent reports. Reports
 
 TypeScript shares the ship data, coordinates, movement rules and combat types across the browser and Node.js. Canvas 2D renders original illustrated sprites over textured water. The WebSocket server validates ownership, resolves orders and simulates manual battles at 20 steps per second. The game uses a fixed layout around each starting cove and randomizes the rest of the archipelago.
 
-- `src/world.ts` contains factions, fleet data, map generation and hex navigation.
-- `src/engine.ts` implements campaign orders, trading, AI and battle outcomes.
-- `src/strategy.ts` defines island specialties, defenses and fleet charters. `src/reports.ts` records battle snapshots and odds. `src/admiralty.ts` renders these screens.
-- `src/fleet.ts` renders the ship register and tabs. `src/refit.ts` defines the upgrade paths and costs.
-- `src/harbor.ts` renders the catalog, ship plans and staging controls. `src/resources.ts` supplies the inventory icons.
-- `src/colony.ts` simulates island population, mood, production, improvements and dockside repair. The server and browser share it, so the port screen always matches the turn result. `src/charts.ts` draws the port analytics.
-- `src/tactics.ts` simulates individual ships, turning, formations and gunnery. `src/helm.ts` manages selection and the tactical camera.
-- `src/server.ts` hosts rooms, static assets and saves. `src/sight.ts` maintains exploration and filters updates. `src/table.ts` renders the chart symbols and ledger.
-- `src/client.ts`, `src/map.ts` and `src/ui.ts` implement the browser game.
-- `ART.md` records original artwork prompts and paths.
-- `npm test` compiles and runs engine and WebSocket tests.
+- `src/game/` holds the shared simulation: the map, orders and turns, islands, fleets, combat and weather. The server, the browser edition and the tests all run it.
+- `src/client/` holds the browser game: rendering, screens, menus and audio. `src/server/` hosts rooms, saves and static files.
+- `docs/ARCHITECTURE.md` maps every folder and explains where new code goes. `docs/ART.md` and `docs/AUDIO.md` record artwork prompts and music credits.
+- `npm test` compiles and runs the engine, client and WebSocket tests in `tests/`.
 - Run `npx playwright install chromium` once, then `npm run test:browser` to run the browser scenarios. Alternatively set `BROWSER_PATH` to an installed Chromium executable.
 
 This first playable version uses a 2D campaign map, overhead fleet battles and simple computer opponents. It is designed for a trusted group of friends. There is no public account service, matchmaking infrastructure or cross-device seat recovery.

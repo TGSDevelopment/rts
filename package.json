@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc",
-    "host": "npm run build && node dist/src/server.js --lan",
-    "pages": "npm run build && node scripts/pages.mjs",
-    "test:browser": "npm run build && node tests/browser.mjs",
-    "start": "npm run build && node dist/src/server.js",
-    "test": "npm run build && node --test dist/tests/*.js"
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc",
+    "start": "npm run build && node dist/src/server/main.js",
+    "host": "npm run build && node dist/src/server/main.js --lan",
+    "test": "npm run build && node --test \"dist/tests/**/*.test.js\"",
+    "test:browser": "npm run build && node tests/e2e/browser.mjs",
+    "test:audio": "npm run build && node tests/e2e/audio.mjs",
+    "pages": "npm run build && node scripts/pages.mjs"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.2.0",
