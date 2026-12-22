@@ -1,3 +1,5 @@
+import { harbor, type Draft, newDraft } from "./harbor.js";
+import { amount, cost, type Resource } from "./resources.js";
 import {
   type Game,
   type Fleet,
@@ -8,7 +10,7 @@ import {
   LIMIT,
   type Port,
   type Kind,
-  price,
+  hull,
   specs,
   factions,
   ports,
@@ -19,6 +21,15 @@ import {
 } from "./world.js";
 import {
   captureCrew,
+  rank,
+  rankNames,
+  portSight,
+  outpostGoal,
+  baseGoal,
+  investment,
+  designs,
+  canBuild,
+  buildCost,
   effect,
   efficiency,
   happiness,
@@ -54,6 +65,8 @@ const shapes: Record<string, string> = {
   multi:
     '<circle cx="9" cy="8" r="3.5"/><path d="M2 20q0-7 7-7t7 7zm14-15q6 3 0 6m1 3q5 0 5 6h-3"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1"/>',
+  bars: '<path d="M3 20h18M5 16v-4h2v4M11 16V7h2v9m4 0V3h2v13"/>',
+  improve: '<path d="m4 13 8-8 8 8M4 20l8-8 8 8"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
   target:
     '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/>',
@@ -125,8 +138,13 @@ export function header(g: Game, i: number, name: string, code: string) {
         '"><small>' +
         label +
         "</small><div>" +
-        v.toLocaleString("en-US") +
-        (gain ? "<em> " + (gain > 0 ? "+" : "−") + Math.abs(gain) + "</em>" : "") +
+        amount(
+          (["gold", "wood", "food", "crew"] as Resource[])[j],
+          v.toLocaleString("en-US"),
+        ) +
+        (gain
+          ? "<em> " + (gain > 0 ? "+" : "−") + Math.abs(gain) + "</em>"
+          : "") +
         "</div></div>"
       );
     })
@@ -186,7 +204,14 @@ export function bottom(g: Game, i: number) {
   );
 }
 function portrait(k: Kind) {
-  const n = k === "brig" ? 0 : k === "frigate" ? 1 : k === "scout" ? 2 : 3;
+  const n =
+    k === "brig"
+      ? 0
+      : k === "frigate" || k === "line"
+        ? 1
+        : k === "scout"
+          ? 2
+          : 3;
   return (
     '<span class="hullIcon" style="background-position:' +
     (n % 2 ? "right" : "left") +
@@ -206,7 +231,12 @@ export function shipCard(g: Game, i: number, s: Fleet) {
     if (s.route || s.escort)
       actions.push(button("cancel", "Stop " + (s.route ? "route" : "escort")));
     if (dock && k.hp < k.max)
-      actions.push(button("repair-" + dock.p, "Repair · 40g 12t"));
+      actions.push(
+        button(
+          "repair-" + dock.p,
+          "Repair " + cost(repairCost(dock), g.players[i]),
+        ),
+      );
     if (dock && s.food < k.cap)
       actions.push(button("refuel-" + dock.p, "Resupply"));
     if (has(s, "trade") && !s.route && !s.escort)
@@ -247,7 +277,7 @@ export function shipCard(g: Game, i: number, s: Fleet) {
     '</h2><div class="summary">' +
     datum("Power", k.power) +
     datum("Hull", k.hp + " / " + k.max) +
-    datum("Stores", own ? s.food + " / " + k.cap : "—") +
+    datum("Stores", own ? amount("food", s.food + " / " + k.cap) : "—") +
     datum("Moves", own ? s.mp + " / " + k.speed : "—") +
     '</div><div class="roster">' +
     s.members
@@ -335,20 +365,19 @@ export function manage(g: Game, i: number, s: Fleet) {
           )
           .join("");
     out += "<h3>Build into fleet</h3>";
-    for (const kind of Object.keys(specs) as Kind[]) {
-      if (dock.level < 2 && ["brig", "frigate"].includes(kind)) continue;
+    for (const kind of designs) {
+      if (!canBuild(dock, kind)) continue;
       const v = specs[kind];
       out += rowItem(
         v.name +
           "<small>" +
-          v.crew +
-          " crew · +" +
+          amount("crew", v.crew) +
+          " · +" +
           v.power +
           " power · " +
-          (Math.min(k.speed + s.members.length - 1, v.speed) -
-            s.members.length) +
+          stats({ members: [...s.members, hull(kind)] }).speed +
           " moves after</small>",
-        button("commission-" + kind, price(i, kind) + "g · " + v.wood + "t"),
+        button("commission-" + kind, cost(buildCost(i, [kind]), g.players[i])),
       );
     }
   }
@@ -420,43 +449,70 @@ export type PortTab = "overview" | "improve" | "shipyard" | "ledger";
 const portTabs: [PortTab, string][] = [
   ["overview", "Overview"],
   ["improve", "Improvements"],
-  ["shipyard", "Shipyard"],
+  ["shipyard", "Harbor"],
   ["ledger", "Analytics"],
 ];
 const signed = (n: number) => (n < 0 ? "−" + Math.abs(n) : "+" + n);
 const pct = (n: number) => Math.round(n * 100) + "%";
-function portScreen(g: Game, i: number, o: Port, tab: PortTab) {
+function progress(o: Port) {
+  const n = investment(o);
+  return [
+    "",
+    "Unlock brigantines · " + n + " / " + outpostGoal + " improvements",
+    "Upgrade to a naval base for frigates",
+    "Unlock ship of the line · " + n + " / " + baseGoal + " improvement levels",
+    "All hull designs unlocked · " + n + " improvement levels",
+  ][rank(o)];
+}
+function portScreen(g: Game, i: number, o: Port, tab: PortTab, draft: Draft) {
   const y = yields(o),
     e = efficiency(o),
     pop = o.pop ?? 0,
     room = housing(o),
     happy = o.happy ?? 0,
     spirit = o.morale ?? 0;
+  const r = rank(o);
   let str =
-    '<div class="portHead">' +
-    islandPic(o, "portPic") +
-    "<div><small>" +
-    (o.level === 2 ? "Naval base" : "Outpost") +
-    " · " +
-    factions[o.owner].name +
-    '</small><div class="tiles">' +
-    tile("Population", pop + " / " + room, pct(pop / room) + " of housing", pop / room > 0.85) +
-    tile("Happiness", String(happy), "toward " + happiness(g, o).target, happy < 40) +
-    tile("Morale", String(spirit), "toward " + morale(g, o).target, spirit < 30) +
-    tile("Efficiency", pct(e.total), "of full output", e.total < 0.8) +
-    tile("Stores", String(o.stock), signed(y.food - y.upkeep) + " a turn", o.stock < y.upkeep * 3) +
-    '</div></div></div><nav class="tabs" role="tablist">' +
+    `<div class="portHead">${islandPic(o, "portPic")}<div class="portInfo"><small>${rankNames[r]} · Level ${r} <span class="stars">${"◆".repeat(r)}${"◇".repeat(4 - r)}</span></small><h1>${o.name}</h1><div class="advance">${progress(o)} &nbsp;·&nbsp; Sight ${portSight(o)} hex</div></div><div class="wallet"><small>Fleet reserves</small>${cost(g.players[i])}</div></div><nav class="tabs" role="tablist">` +
     portTabs
       .map(
-        ([k, label]) =>
-          '<button role="tab" aria-selected="' + (k === tab) + '" class="' + (k === tab ? "active" : "") +
-          '" data-act="tab-' + k + '">' + label + "</button>",
+        ([k, label], n) =>
+          `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? "active" : ""}" data-act="tab-${k}">${icon(["ports", "improve", "fleet", "bars"][n])}${label}</button>`,
       )
       .join("") +
     "</nav>";
+  if (tab === "overview" || tab === "ledger")
+    str +=
+      '<div class="tiles">' +
+      tile(
+        "Population",
+        pop + " / " + room,
+        pct(pop / room) + " of housing",
+        pop / room > 0.85,
+      ) +
+      tile(
+        "Happiness",
+        String(happy),
+        "toward " + happiness(g, o).target,
+        happy < 40,
+      ) +
+      tile(
+        "Morale",
+        String(spirit),
+        "toward " + morale(g, o).target,
+        spirit < 30,
+      ) +
+      tile("Efficiency", pct(e.total), "of full output", e.total < 0.8) +
+      tile(
+        "Stores",
+        amount("food", o.stock),
+        signed(y.food - y.upkeep) + " a turn",
+        o.stock < y.upkeep * 3,
+      ) +
+      "</div>";
   if (tab === "overview") str += overview(g, i, o);
   if (tab === "improve") str += improvements(g, i, o);
-  if (tab === "shipyard") str += shipyard(i, o);
+  if (tab === "shipyard") str += harbor(g, i, o, draft);
   if (tab === "ledger") str += analytics(g, o);
   return str;
 }
@@ -468,12 +524,16 @@ function overview(g: Game, i: number, o: Port) {
   const alerts: string[] = [];
   if (pop / housing(o) > 0.85)
     alerts.push("Overcrowded. Build cottages to house more settlers.");
-  if (o.stock === 0) alerts.push("Storehouses are empty. Settlers are leaving.");
+  if (o.stock === 0)
+    alerts.push("Storehouses are empty. Settlers are leaving.");
   else if (o.stock < y.upkeep * 3) alerts.push("Stores are running low.");
   if (e.workforce < 1)
-    alerts.push("Short of hands: " + pop + " of " + labor(o) + " workers needed.");
+    alerts.push(
+      "Short of hands: " + pop + " of " + labor(o) + " workers needed.",
+    );
   if (enemies) alerts.push("Enemy sails within three hexes.");
-  if ((o.morale ?? 50) < 30) alerts.push("Unrest is cutting production by 15%.");
+  if ((o.morale ?? 50) < 30)
+    alerts.push("Unrest is cutting production by 15%.");
   if (o.taken !== undefined && g.turn - o.taken < 8)
     alerts.push("Recently conquered. The townsfolk are wary.");
   const r = recruitment(o),
@@ -484,43 +544,92 @@ function overview(g: Game, i: number, o: Port) {
     [
       ["Gold", y.gold, "", hue.gold],
       ["Timber", y.wood, "", hue.wood],
-      ["Stores", y.food - y.upkeep, y.food + " grown · " + y.upkeep + " eaten", hue.food],
+      [
+        "Stores",
+        y.food - y.upkeep,
+        y.food + " grown · " + y.upkeep + " eaten",
+        hue.food,
+      ],
     ]
       .map(
         ([label, v, note, color]) =>
-          '<div><i style="background:' + color + '"></i><small>' + label + " per turn</small><strong>" +
-          signed(v as number) + "</strong><span>" + (note || "after " + pct(e.total) + " efficiency") + "</span></div>",
+          '<div><i style="background:' +
+          color +
+          '"></i><small>' +
+          label +
+          " per turn</small><strong>" +
+          amount(
+            label === "Gold" ? "gold" : label === "Timber" ? "wood" : "food",
+            signed(v as number),
+          ) +
+          "</strong><span>" +
+          (note || "after " + pct(e.total) + " efficiency") +
+          "</span></div>",
       )
       .join("") +
     "</div>";
   str +=
     "<h3>Reports</h3>" +
     (alerts.length
-      ? alerts.map((a) => '<p class="alert">' + icon("help") + a + "</p>").join("")
+      ? alerts
+          .map((a) => '<p class="alert">' + icon("help") + a + "</p>")
+          .join("")
       : hint("All quiet. The settlers are fed, housed and at work."));
-  str += "<h3>Harbour</h3>";
+  str += "<h3>Docked fleets</h3>";
   str += rowItem(
-    "Dockside repairs<small>Docked ships regain " + repairRate(level(o, "drydock")) + " hull each per turn</small>",
-    "<span class=\"figure\">" + fix.gold + "g · " + fix.wood + "t to fully repair</span>",
+    "Dockside repairs<small>Docked ships regain " +
+      repairRate(level(o, "drydock")) +
+      " hull each per turn</small>",
+    '<span class="figure">' + cost(fix) + " to fully repair</span>",
   );
   for (const v of docked)
     str += rowItem(
-      v.name + "<small>" + v.members.length + " ships · " + stats(v).hp + " / " + stats(v).max + " hull</small>",
+      v.name +
+        "<small>" +
+        v.members.length +
+        (v.members.length === 1 ? " ship" : " ships") +
+        " · " +
+        stats(v).hp +
+        " / " +
+        stats(v).max +
+        " hull</small>",
       button("edit-" + v.id, "Edit fleet"),
     );
-  if (!docked.length) str += hint("No fleets alongside. Bring ships beside the island to repair and refit.");
+  if (!docked.length)
+    str += hint(
+      "No fleets alongside. Bring ships beside the island to repair and refit.",
+    );
   str += "<h3>Orders</h3>";
   const short = pop < r.crew + 10;
   str += rowItem(
-    "Recruit " + r.crew + " crew<small>" +
-      (short ? "Needs " + (r.crew + 10) + " settlers" : "Draws from the population · lowers happiness briefly") +
+    "Recruit " +
+      amount("crew", r.crew) +
+      "<small>" +
+      (short
+        ? "Needs " + (r.crew + 10) + " settlers"
+        : "Draws from the population · lowers happiness briefly") +
       "</small>",
-    button("recruit-" + o.p, r.gold + " gold", "", "", short),
+    button(
+      "recruit-" + o.p,
+      amount("gold", r.gold, g.players[i].gold < r.gold),
+      "",
+      "",
+      short || g.players[i].done || !!g.paused || g.players[i].gold < r.gold,
+    ),
   );
   if (o.level === 1)
     str += rowItem(
-      "Upgrade to base<small>Doubles output, unlocks warships and level 3 improvements</small>",
-      button("upgrade-" + o.p, "200g · 65t"),
+      "Upgrade to base<small>Doubles base production and unlocks frigates and higher improvement levels</small>",
+      button(
+        "upgrade-" + o.p,
+        cost({ gold: 200, wood: 65 }, g.players[i]),
+        "",
+        "",
+        g.players[i].done ||
+          !!g.paused ||
+          g.players[i].gold < 200 ||
+          g.players[i].wood < 65,
+      ),
     );
   return str;
 }
@@ -530,30 +639,51 @@ function improvements(g: Game, i: number, o: Port) {
     hint(
       o.level === 2
         ? "Each improvement can reach level 3. Costs rise with every level."
-        : "Outposts can build one level of each improvement. Upgrade to a base for levels 2 and 3.",
+        : "Outposts can build one level of each improvement. Upgrade to a base for improvement levels 2 and 3.",
     ) +
     '<div class="works">' +
     workOrder
-      .map((k) => {
+      .map((k, j) => {
         const n = level(o, k),
           top = n >= 3,
           capped = n >= maxLevel(o),
           c = workCost(o, k),
           poor = p.gold < c.gold || p.wood < c.wood;
         const pips = [1, 2, 3]
-          .map((j) => '<b class="' + (j <= n ? "on" : j > maxLevel(o) ? "locked" : "") + '"></b>')
+          .map(
+            (j) =>
+              '<b class="' +
+              (j <= n ? "on" : j > maxLevel(o) ? "locked" : "") +
+              '"></b>',
+          )
           .join("");
         return (
-          '<div class="work"><div class="workHead"><strong>' + works[k].name + '</strong><span class="pips" aria-label="Level ' + n + ' of 3">' +
-          pips + "</span></div><p>" + works[k].about + "</p>" +
-          "<dl><dt>Now</dt><dd>" + effect(k, n) + "</dd>" +
-          (top ? "" : "<dt>Next</dt><dd>" + effect(k, n + 1) + "</dd>") + "</dl>" +
+          `<div class="work"><div class="workHead"><i style="background-position:${((j % 4) * 100) / 3}% ${j < 4 ? 0 : 100}%"></i><div><strong>${works[k].name}</strong><span class="pips" aria-label="Level ${n} of 3">` +
+          pips +
+          "</span></div></div><p>" +
+          works[k].about +
+          "</p>" +
+          "<dl><dt>Now</dt><dd>" +
+          effect(k, n, amount) +
+          "</dd>" +
+          (top
+            ? ""
+            : "<dt>Next</dt><dd>" + effect(k, n + 1, amount) + "</dd>") +
+          "</dl>" +
           button(
             "improve-" + o.p + "-" + k,
-            top ? "Fully built" : capped ? "Base needed" : c.gold + "g · " + c.wood + "t",
+            top ? "Fully built" : capped ? "Base needed" : cost(c, p),
             "wide",
-            poor && !capped ? "Not enough gold or timber" : "",
-            capped || poor,
+            capped
+              ? ""
+              : (poor ? "Insufficient resources for " : "Improve ") +
+                  works[k].name +
+                  " · " +
+                  c.gold +
+                  " gold, " +
+                  c.wood +
+                  " timber",
+            capped || poor || p.done || !!g.paused,
           ) +
           "</div>"
         );
@@ -561,31 +691,6 @@ function improvements(g: Game, i: number, o: Port) {
       .join("") +
     "</div>"
   );
-}
-function shipyard(i: number, o: Port) {
-  let str = "";
-  for (const k of Object.keys(specs) as Kind[]) {
-    const v = specs[k],
-      locked = o.level < 2 && ["brig", "frigate"].includes(k);
-    str += rowItem(
-      v.name +
-        "<small>" +
-        v.crew +
-        " crew · " +
-        v.power +
-        " power · " +
-        Math.floor(v.cap / v.burn) +
-        " hex range</small>",
-      button(
-        "build-" + o.p + "-" + k,
-        locked ? "Base only" : price(i, k) + "g · " + v.wood + "t",
-        "",
-        "",
-        locked,
-      ),
-    );
-  }
-  return str;
 }
 function analytics(g: Game, o: Port) {
   const h = o.history ?? [],
@@ -598,41 +703,65 @@ function analytics(g: Game, o: Port) {
     turns.length < 2
       ? lineChart("Turn history", turns, [])
       : '<div class="charts">' +
-    lineChart("Population and housing", turns, [
-      { name: "Settlers", color: "#c9c3b0", values: h.map((c) => c.pop) },
-      { name: "Housing", color: "#7f9399", values: h.map((c) => c.housing ?? housing(o)), reference: true },
-    ]) +
-    lineChart(
-      "Happiness and morale",
-      turns,
-      [
-        { name: "Happiness", color: hue.happy, values: h.map((c) => c.happy) },
-        { name: "Morale", color: hue.morale, values: h.map((c) => c.morale) },
-      ],
-      100,
-    ) +
-    lineChart("Production per turn", turns, [
-      { name: "Gold", color: hue.gold, values: h.map((c) => c.gold) },
-      { name: "Timber", color: hue.wood, values: h.map((c) => c.wood) },
-      { name: "Stores", color: hue.food, values: h.map((c) => c.food) },
-    ]) +
-    lineChart("Storehouse", turns, [
-      { name: "Stores", color: hue.food, values: h.map((c) => c.stock) },
-    ]) +
-    "</div>";
+        lineChart("Population and housing", turns, [
+          { name: "Settlers", color: "#c9c3b0", values: h.map((c) => c.pop) },
+          {
+            name: "Housing",
+            color: "#7f9399",
+            values: h.map((c) => c.housing ?? housing(o)),
+            reference: true,
+          },
+        ]) +
+        lineChart(
+          "Happiness and morale",
+          turns,
+          [
+            {
+              name: "Happiness",
+              color: hue.happy,
+              values: h.map((c) => c.happy),
+            },
+            {
+              name: "Morale",
+              color: hue.morale,
+              values: h.map((c) => c.morale),
+            },
+          ],
+          100,
+        ) +
+        lineChart("Production per turn", turns, [
+          { name: "Gold", color: hue.gold, values: h.map((c) => c.gold) },
+          { name: "Timber", color: hue.wood, values: h.map((c) => c.wood) },
+          { name: "Stores", color: hue.food, values: h.map((c) => c.food) },
+        ]) +
+        lineChart("Storehouse", turns, [
+          { name: "Stores", color: hue.food, values: h.map((c) => c.stock) },
+        ]) +
+        "</div>";
   const why =
     '<div class="why">' +
     drivers("What drives happiness", mood.factors, o.happy ?? 0, mood.target) +
-    drivers("What drives morale", spirit.factors, o.morale ?? 0, spirit.target) +
+    drivers(
+      "What drives morale",
+      spirit.factors,
+      o.morale ?? 0,
+      spirit.target,
+    ) +
     "</div>";
   const rows = (["gold", "wood", "food"] as const)
     .map((k) => {
       const parts = y.parts[k].filter(([, v]) => v),
         base = parts.reduce((n, [, v]) => n + v, 0);
       return (
-        "<tr><th>" + { gold: "Gold", wood: "Timber", food: "Stores" }[k] + "</th><td>" +
+        "<tr><th>" +
+        { gold: "Gold", wood: "Timber", food: "Stores" }[k] +
+        "</th><td>" +
         (parts.map(([label, v]) => label + " " + v).join(" · ") || "None") +
-        "</td><td>" + base + "</td><td>" + y[k] + "</td></tr>"
+        "</td><td>" +
+        base +
+        "</td><td>" +
+        y[k] +
+        "</td></tr>"
       );
     })
     .join("");
@@ -640,17 +769,32 @@ function analytics(g: Game, o: Port) {
     "<h3>Production breakdown</h3>" +
     '<table class="data"><thead><tr><th>Resource</th><th>Sources</th><th>Base</th><th>After efficiency</th></tr></thead><tbody>' +
     rows +
-    "<tr><th>Upkeep</th><td>Settlers eat one store per 20 people</td><td>−" + y.upkeep + "</td><td>−" + y.upkeep + "</td></tr></tbody></table>" +
+    "<tr><th>Upkeep</th><td>Settlers eat one store per 20 people</td><td>−" +
+    y.upkeep +
+    "</td><td>−" +
+    y.upkeep +
+    "</td></tr></tbody></table>" +
     '<div class="efficiency">' +
     [
       ["Workforce", e.workforce, (o.pop ?? 0) + " of " + labor(o) + " hands"],
       ["Mood", e.mood, "65% + half of happiness"],
-      ["Garrison", e.unrest, e.unrest < 1 ? "Unrest below 30 morale" : "Orderly"],
+      [
+        "Garrison",
+        e.unrest,
+        e.unrest < 1 ? "Unrest below 30 morale" : "Orderly",
+      ],
     ]
       .map(
         ([label, v, note]) =>
-          "<div><small>" + label + "</small><strong>×" + (v as number).toFixed(2) + "</strong>" +
-          meter((v as number) * 100 / 1.15, "#c9c3b0") + "<span>" + note + "</span></div>",
+          "<div><small>" +
+          label +
+          "</small><strong>×" +
+          (v as number).toFixed(2) +
+          "</strong>" +
+          meter(((v as number) * 100) / 1.15, "#c9c3b0") +
+          "<span>" +
+          note +
+          "</span></div>",
       )
       .join("") +
     "</div>" +
@@ -663,7 +807,18 @@ function analytics(g: Game, o: Port) {
       .map(
         (c) =>
           "<tr>" +
-          [c.turn, c.pop, c.happy, c.morale, c.gold, c.wood, c.food, c.upkeep, c.stock, c.repaired]
+          [
+            c.turn,
+            c.pop,
+            c.happy,
+            c.morale,
+            c.gold,
+            c.wood,
+            c.food,
+            c.upkeep,
+            c.stock,
+            c.repaired,
+          ]
             .map((v) => "<td>" + v + "</td>")
             .join("") +
           "</tr>",
@@ -678,10 +833,11 @@ export function islandPanel(
   o: Port,
   s?: Fleet,
   tab: PortTab = "overview",
+  draft: Draft = newDraft(o),
 ) {
   const own = o.owner === i,
     empty = o.owner < 0;
-  if (own) return portScreen(g, i, o, tab);
+  if (own) return portScreen(g, i, o, tab, draft);
   let str =
     islandPic(o) +
     "<center>" +
@@ -689,16 +845,19 @@ export function islandPanel(
       ? "Unclaimed island"
       : factions[o.owner].name +
         " · " +
-        (o.level === 2 ? "Base" : "Outpost") +
+        rankNames[rank(o)] +
+        " · Level " +
+        rank(o) +
         (level(o, "fort") ? " · Fort level " + level(o, "fort") : "")) +
     "</center>";
   {
     str += hint(
       empty
-        ? "Establish an outpost for 120 gold, 35 timber and 10 crew."
+        ? "Establish an outpost for " +
+            cost({ gold: 120, wood: 35, crew: 10 }, g.players[i])
         : "Take this port for " +
-            captureCrew(o) +
-            " crew. First clear all enemy ships adjacent to the island.",
+            amount("crew", captureCrew(o)) +
+            ". First clear all enemy ships adjacent to the island.",
     );
     const ready =
       s &&
@@ -732,10 +891,11 @@ export const help = `
 <h3>Sail & settle</h3>
 <p>Select a ship and click a dotted hex. Try Windrunner near Palm Key. Move alongside an island with a scout or warship, save one movement and click the island. Recruit and build by selecting a friendly port. A base doubles income and unlocks warships.</p>
 <h3>Island economy</h3>
-<p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, taverns, forts and cottages. Outposts reach level 1 and bases level 3. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
-<h3>Fleets</h3><p>Choose Edit fleet beside a friendly port to commission, merge or detach ships. Up to five sail together at the slowest ship’s speed minus one per additional ship. All consume stores. Detaching splits supplies by hold capacity.</p>
+<p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, taverns, forts, cottages and lighthouses. Each lighthouse level extends port sight by one hex. Each building can reach improvement level 1 at an outpost or 3 at a base. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
+<h3>Harbor</h3><p>Two improvements unlock brigantines at an outpost. A naval base unlocks frigates immediately. Four improvement levels at a base unlock ships of the line. Inspect a design’s profile or deck plan, then launch one ship or stage up to five to launch together. One fleet takes one berth. Closing the port discards any unbuilt drafts.</p>
+<h3>Fleets</h3><p>Choose Edit fleet beside a friendly port to commission, merge or detach ships. Up to five sail together at the slowest ship’s speed minus one per additional ship, down to one move. All consume stores. Detaching splits supplies by hold capacity.</p>
 <h3>Supply lines</h3>
-<p>Each hex costs supplies. Scouts use 1, merchants and supply ships 2, brigs 3 and frigates 5. Adjacent ports refill holds each turn. Move a supply ship beside a depleted vessel and choose Supply. It keeps 10 in reserve.</p>
+<p>Each hex costs supplies. Scouts use 1, merchants and supply ships 2, brigs 3, frigates 5 and ships of the line 8. Adjacent ports refill holds each turn. Move a supply ship beside a depleted vessel and choose Supply. It keeps 10 in reserve.</p>
 <h3>Protect trade</h3>
 <p>At a port, select a merchant and set a route to another port. It shuttles supplies and earns gold each leg. Select a neighboring warship to escort it. An escort takes attacks first and can slow the convoy.</p>
 <h3>Battle</h3>

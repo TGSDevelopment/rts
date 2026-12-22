@@ -1,6 +1,11 @@
+import { newDraft } from "./harbor.js";
+import { rank, designs, canBuild } from "./colony.js";
+import { amount } from "./resources.js";
 import { table, tools, logistics, status } from "./table.js";
 import {
   type Game,
+  type Kind,
+  LIMIT,
   type Fleet,
   stats,
   has,
@@ -87,6 +92,7 @@ let state: State,
   hover = -1;
 let socket: WebSocket,
   modal = "",
+  draft = newDraft(),
   portTab: PortTab = "overview",
   target = -1,
   lastResult = -1,
@@ -169,6 +175,7 @@ function connect(first?: object) {
   };
   socket.onclose = (e) => {
     connected = false;
+    draft.launching = false;
     if (e.code === 4001) {
       auto = false;
       el("loading").style.display = "grid";
@@ -193,6 +200,10 @@ function connect(first?: object) {
   socket.onmessage = (e) => {
     const data = JSON.parse(e.data);
     if (data.error) {
+      if (draft.launching) {
+        draft.launching = false;
+        panel();
+      }
       if (first) {
         host = sessionStorage.getItem("host") || location.host;
         connect();
@@ -212,6 +223,21 @@ function connect(first?: object) {
     state = data;
     i = state.seat;
     g = data.game;
+    if (g && previous && modal === "island" && draft.launching) {
+      const built = fleet(g, i).find(
+        (v) => !vessel(previous, v.id) && dist(v.p, target) === 1,
+      );
+      if (built) {
+        draft.launching = false;
+        draft.ships = [];
+        toast(
+          built.name +
+            " launched · " +
+            built.members.length +
+            (built.members.length === 1 ? " ship" : " ships"),
+        );
+      }
+    }
     sail(previous, g);
     if (g?.duel?.live) {
       if (previous?.duel?.live) return;
@@ -304,7 +330,10 @@ function render() {
   panel();
 }
 function show(id: string, n = -1) {
-  if (id === "island" && (modal !== id || target !== n)) portTab = "overview";
+  if (id === "island" && (modal !== id || target !== n)) {
+    portTab = "overview";
+    draft = newDraft(land(g, n));
+  }
   modal = id;
   target = n;
   panel();
@@ -388,9 +417,11 @@ function panel() {
                 v.name +
                   "<small>" +
                   (v.level === 2 ? "Base" : "Outpost") +
+                  " · Level " +
+                  rank(v) +
                   " · " +
-                  v.stock +
-                  " supplies</small>",
+                  amount("food", v.stock) +
+                  "</small>",
                 button("port-" + v.p, "Manage"),
               ),
             )
@@ -470,7 +501,7 @@ function panel() {
                     : "Unclaimed at last sighting.") +
                   " Return to these waters to update your chart.",
               )
-            : islandPanel(g, i, o, s, portTab);
+            : islandPanel(g, i, o, s, portTab, draft);
           wide = !o.seen && o.owner === i;
         }
         break;
@@ -661,14 +692,18 @@ function panel() {
   // Server updates re-render the overlay; keep the reader's place.
   const scroll = el("overlay").querySelector("article")?.scrollTop ?? 0;
   const open = el("overlay").querySelector("details")?.open;
+  const active =
+    wide &&
+    document.activeElement instanceof HTMLButtonElement &&
+    el("overlay").contains(document.activeElement)
+      ? document.activeElement.dataset.act
+      : null;
   el("overlay").innerHTML = title
     ? '<div class="veil"><article' +
       (wide ? ' class="port"' : "") +
       ">" +
       (locked ? "" : button("close", icon("close"), "dismiss", "Close")) +
-      "<h1>" +
-      title +
-      "</h1>" +
+      (wide ? "" : "<h1>" + title + "</h1>") +
       body +
       "</article></div>"
     : "";
@@ -679,12 +714,20 @@ function panel() {
     if (details && open) details.open = true;
     if (article) article.scrollTop = scroll;
   }
+  if (active)
+    el("overlay")
+      .querySelector<HTMLButtonElement>(
+        `button[data-act="${CSS.escape(active)}"]`,
+      )
+      ?.focus({ preventScroll: true });
   lastView = view;
 }
 let lastView = "";
 // Chart hover: move the crosshair and fill the tooltip from the hit column.
 document.addEventListener("pointermove", (e) => {
-  const hit = (e.target as Element).closest?.(".chart .hit") as SVGRectElement | null;
+  const hit = (e.target as Element).closest?.(
+    ".chart .hit",
+  ) as SVGRectElement | null;
   for (const fig of document.querySelectorAll<HTMLElement>(".chart.hover"))
     if (!hit || !fig.contains(hit)) fig.classList.remove("hover");
   if (!hit) return;
@@ -699,7 +742,10 @@ document.addEventListener("pointermove", (e) => {
   tip.innerHTML = hit.dataset.tip!;
   const box = svg.getBoundingClientRect(),
     frame = fig.getBoundingClientRect(),
-    px = box.left - frame.left + (Number(x) / svg.viewBox.baseVal.width) * box.width;
+    px =
+      box.left -
+      frame.left +
+      (Number(x) / svg.viewBox.baseVal.width) * box.width;
   const flip = px > frame.width * 0.6;
   tip.style.left = (flip ? px - tip.offsetWidth - 12 : px + 12) + "px";
   tip.style.top = box.top - frame.top + 8 + "px";
@@ -886,7 +932,31 @@ document.addEventListener("click", (e) => {
       } else send(act, msg);
       break;
     }
+    case "design":
+      if (designs.includes(n as Kind)) draft.kind = n as Kind;
+      panel();
+      break;
+    case "plan":
+      draft.deck = n === "deck";
+      panel();
+      break;
+    case "stage": {
+      const port = land(g, target);
+      if (port && canBuild(port, draft.kind) && draft.ships.length < LIMIT)
+        draft.ships.push(draft.kind);
+      panel();
+      break;
+    }
+    case "unstage":
+      draft.ships.splice(num, 1);
+      panel();
+      break;
     case "build":
+      if (draft.launching) break;
+      draft.launching = connected;
+      send(act, { id: num, kind: k, escorts: draft.ships.slice(1) });
+      panel();
+      break;
     case "recruit":
     case "upgrade":
       send(act, { id: num, kind: k });
@@ -942,7 +1012,10 @@ function tooltip() {
       (v.owner !== i ? " · " + factions[v.owner].name : "");
   else if (o?.seen) label = o.name + " · Last seen on turn " + o.seen;
   else if (o)
-    label = o.name + " · " + (o.level ? factions[o.owner].name : "Unclaimed");
+    label =
+      o.name +
+      " · " +
+      (o.level ? factions[o.owner].name + " · Level " + rank(o) : "Unclaimed");
   else if (range?.length && s)
     label =
       "Sail " +
@@ -1089,6 +1162,27 @@ window.onkeydown = (e) => {
   if (e.key === "Escape") {
     if (modal) show("");
     else choose();
+    return;
+  }
+  if (
+    modal === "island" &&
+    e.target instanceof HTMLButtonElement &&
+    e.target.matches(".tabs button") &&
+    ["ArrowRight", "ArrowLeft"].includes(e.key)
+  ) {
+    const tabs = [
+      ...document.querySelectorAll<HTMLButtonElement>(".tabs button"),
+    ];
+    const next =
+      tabs[
+        (tabs.indexOf(e.target) +
+          (e.key === "ArrowLeft" ? -1 : 1) +
+          tabs.length) %
+          tabs.length
+      ];
+    e.preventDefault();
+    next.focus();
+    next.click();
     return;
   }
   if (e.target instanceof HTMLInputElement || modal) return;

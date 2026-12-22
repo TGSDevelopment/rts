@@ -6,8 +6,11 @@ import {
   type Player,
   type Pos,
   specs,
-  power,
   reach,
+  reloadTime,
+  turnRate,
+  volley,
+  sailingSpeed,
 } from "./world.js";
 
 const clamp = (v: number, min: number, max: number) =>
@@ -151,17 +154,14 @@ function sail(
   face: number | undefined,
   loaded: boolean,
 ) {
-  const agility = specs[u.kind].speed;
   const direction = destination
     ? Math.atan2(destination.y - u.y, destination.x - u.x)
     : (face ?? u.heading);
   const delta = diff(direction - u.heading);
-  const turn = dt * (agility * 0.22 + 0.3);
+  const turn = dt * turnRate(u.kind);
   u.heading = diff(u.heading + clamp(delta, -turn, turn));
   const speed =
-    (agility * 9 + (u.kind === "frigate" ? 0 : 8)) *
-    (loaded ? 1 : 0.6) *
-    (u.boost > 11 ? 1.75 : 1);
+    sailingSpeed(u.kind) * (loaded ? 1 : 0.6) * (u.boost > 11 ? 1.75 : 1);
   const wanted = destination
     ? Math.min(speed, distance(u, destination) * 2.7) *
       Math.max(0, Math.cos(delta))
@@ -187,11 +187,11 @@ function broadside(b: Arena, n: number, target: Fighter) {
     start: { x: u.x, y: u.y },
     x: target.x + target.vx * duration * 0.88,
     y: target.y + target.vy * duration * 0.88,
-    damage: Math.round(power(u) * 0.61 * bonus),
+    damage: volley(u, bonus),
     time: duration,
     duration,
   });
-  u.reload = u.kind === "scout" ? 3.4 : u.kind === "frigate" ? 5.6 : 4.6;
+  u.reload = reloadTime(u.kind);
   return true;
 }
 export function simulate(

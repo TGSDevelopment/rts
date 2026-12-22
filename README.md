@@ -53,14 +53,14 @@ The ledger shows movement, hull condition, remaining stores, endurance in hexes,
 
 ### Fog of war
 
-- Scouts see five hexes, naval bases four, all other fleets and outposts three. Your fleets and ports share sight. Move in short legs to scout beyond the visible area without ending the turn.
+- Scouts see five hexes, naval bases four, all other fleets and outposts three. Lighthouses add one hex per improvement level. Your fleets and ports share sight. Move in short legs to scout beyond the visible area without ending the turn.
 - Hatched parchment or dark water indicates unexplored territory. Visited islands remain on your chart. Faded marks show the last known owner and turn, with no live updates until you return. Enemy fleets disappear immediately outside sight.
 - Each seat receives a filtered world, private journal and battle reports. Total port counts remain public for the victory race. The host still has the full simulation and saves, so use a trusted host. Older saves begin with the current sight of their fleets and ports.
 
 ## First voyage
 
 - The starting fleet is selected. Click a dotted hex to sail. Drag to pan, scroll to zoom and click the compass map to jump. The toolbar opens fleets, ports, routes and the log. **F** opens the fleet.
-- For Blackwake, select **Windrunner** below the flagship, move to the water just left of **Palm Key**, then click the island. An outpost requires one movement point, 120 gold, 35 timber and 10 crew. Click a friendly port to recruit, build ships or upgrade. To capture an enemy port, clear its adjacent defenders and bring 15 crew.
+- For Blackwake, select **Windrunner** below the flagship, move to the water just left of **Palm Key**, then click the island. An outpost requires one movement point, 120 gold, 35 timber and 10 crew. Click a friendly port to recruit, build ships or upgrade. To capture an enemy port, clear its adjacent defenders and bring 15 crew plus 10 for each fort level.
 - **Golden Gull** begins next to your cove. Select it, choose **Set trade route**, then pick your new port. Ships shuttle supplies between friendly ports up to 32 hexes apart. Deliveries earn gold. The dashed line shows the planned lane. Ships detour around traffic. Select a neighboring scout, brig or frigate to escort an active merchant. The escort takes incoming attacks first.
 - **Providence** is a supply fleet. Bring it alongside a low ship and select **Supply**. The supplier keeps 10 units in reserve. Adjacent friendly ports replenish ships between turns from local stocks. The supply counter in the header totals the stocks of all your ports.
 
@@ -68,8 +68,8 @@ The ledger shows movement, hull condition, remaining stores, endurance in hexes,
 
 Each token represents one to five ships. Starting flagships and raiding squadrons have two brigantines and a scout. Open **Fleet details** to inspect individual hulls. To try the editor immediately, select Golden Gull at the cove or sail The Black Viper two spaces west. Select **Edit fleet**. You can also open the port and choose any docked fleet.
 
-- Commission ships directly into your fleet, combine two fleets docked at the same port or detach one hull into a free berth. Cancel merchant and escort orders before reorganizing. Bases can build every ship class. Outposts can build scouts, supply ships and merchants.
-- A fleet takes its slowest ship's movement and loses one hex per additional ship. For example, a brigantine moves five hexes, two brigs move four and a five-ship battle fleet moves one. Reorganizing cannot restore spent movement. Fleet power is the sum of individual gun ratings and experience bonuses.
+- Commission ships directly into your fleet, combine two fleets docked at the same port or detach one hull into a free berth. Cancel merchant and escort orders before reorganizing. The same port level requirements apply to individual commissions and full fleet launches.
+- A fleet takes its slowest ship's movement and loses one hex per additional ship, down to one move per turn. For example, a brigantine moves five hexes, two brigs move four and a five-ship battle fleet moves one. Reorganizing cannot restore spent movement. Fleet power is the sum of individual gun ratings and experience bonuses.
 - Stores are pooled. Consumption per hex is the sum across all vessels. Detached ships take a share proportional to hold capacity and retain damage and XP. Any fleet with a supply ship can replenish others. Any fleet with a merchant can run a route.
 - Ships sail along the server's recorded path. The animation shows travel over each hex. The campaign server commits the destination and costs when it accepts the order.
 - Older saves load as one-ship fleets. An old in-progress duel returns to the choice of battle mode. Start a new campaign for the three-ship starting squadrons.
@@ -79,19 +79,35 @@ Each token represents one to five ships. Starting flagships and raiding squadron
 | Scout sloop | 7 | 1 | 60 | 12 | 15 |
 | Brigantine | 5 | 3 | 20 | 30 | 26 |
 | Frigate | 5 | 5 | 13 | 55 | 36 |
+| Ship of the line | 4 | 8 | 10 | 85 | 52 |
 | Supply ship | 6 | 2 | 85 | 18 | 10 |
 | Merchant | 6 | 2 | 40 | 16 | 12 |
 
+## Harbor and port levels
+
+The number on each port shows its development level. Each improvement level counts once, including upgrades already present in a saved game. Upgrading to a base keeps your improvements and grants at least level 3.
+
+| Level | Requirement | Additional designs |
+| --- | --- | --- |
+| 1 | Establish an outpost | Scout sloop, merchant, supply ship |
+| 2 | Build two outpost improvements | Brigantine |
+| 3 | Build a naval base | Frigate |
+| 4 | Reach four total improvement levels at a base | Ship of the line |
+
+Select **Harbor** to inspect each design’s profile, upper deck and starting stats. The illustrations show the layout schematically. The ship fires a single broadside per reload, with damage based on its power and angle of attack. Deck gun symbols show positions and do not fire separately.
+
+Use **Launch ship** to build the selected hull immediately. To build a mixed fleet, choose **Stage ship** for each hull. Select a filled slot to remove it. The launch strip shows the combined cost, hull, power, speed and full range. **Launch fleet** spends the resources once and deploys the staged ships together in one free berth. Switching port tabs keeps the draft. Closing the port discards it without spending anything.
+
 ## Island economy
 
-Click one of your ports to open its port screen. The header shows population against housing, happiness, morale, efficiency and stores. Each figure is flagged when it needs attention.
+Click one of your ports to open its port screen. Overview and Analytics show population against housing, happiness, morale, efficiency and stores. Each figure is flagged when it needs attention.
 
 - **Overview** lists the port's output per turn, current problems, docked fleets, dockside repairs, recruiting and the base upgrade.
-- **Improvements** builds markets (gold and happiness), plantations (stores), sawmills (timber), drydocks (faster, cheaper repairs), taverns (happiness and cheaper recruits), forts (morale and capture resistance) and cottages (housing). Outposts reach level 1 and bases level 3. Each level costs more than the last.
-- **Shipyard** commissions new ships.
+- **Improvements** builds markets (gold and happiness), plantations (stores), sawmills (timber), drydocks (faster, cheaper repairs), taverns (happiness and cheaper recruits), forts (morale and capture resistance), cottages (housing) and lighthouses (sight). Each building can reach improvement level 1 at an outpost or 3 at a base. Each level costs more than the last.
+- **Harbor** lets you inspect designs, stage ships, launch fleets and edit docked fleets.
 - **Analytics** charts population, mood, production and stores turn by turn, with a data table. It also breaks down what raises or lowers happiness and morale, and how efficiency is calculated.
 
-Settlers work the port and eat one store per 20 people. They also supply crew, so recruiting shrinks the population and briefly lowers happiness. Efficiency is workforce × mood × garrison. A port short of hands, an unhappy population or a garrison below 30 morale produces less. Overcrowding, empty storehouses, recent conquest and enemy sails nearby lower the mood. Docked ships regain 4 hull per turn, plus 8 for each drydock level. Each fort level adds 10 crew to the cost of capturing the port. Rivals see your fort level but never your population, mood or history.
+Settlers work the port and eat one store per 20 people. They also supply crew, so recruiting shrinks the population and briefly lowers happiness. Efficiency is workforce × mood × garrison. A port short of hands, an unhappy population or a garrison below 30 morale produces less. Overcrowding, empty storehouses, recent conquest and enemy sails nearby lower the mood. Docked ships regain 4 hull per turn, plus 8 for each drydock level. Each fort level adds 10 crew to the cost of capturing the port. Rivals see the port and fort levels but never your population, mood or history.
 
 ## Battles
 
@@ -124,6 +140,7 @@ TypeScript shares the ship data, coordinates, movement rules and combat types ac
 
 - `src/world.ts` contains factions, fleet data, map generation and hex navigation.
 - `src/engine.ts` implements campaign orders, trading, AI and battle outcomes.
+- `src/harbor.ts` renders the catalog, ship plans and staging controls. `src/resources.ts` supplies the inventory icons.
 - `src/colony.ts` simulates island population, mood, production, improvements and dockside repair. The server and browser share it, so the port screen always matches the turn result. `src/charts.ts` draws the port analytics.
 - `src/tactics.ts` simulates individual ships, turning, formations and gunnery. `src/helm.ts` manages selection and the tactical camera.
 - `src/server.ts` hosts rooms, static assets and saves. `src/sight.ts` maintains exploration and filters updates. `src/table.ts` renders the chart symbols and ledger.

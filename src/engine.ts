@@ -34,6 +34,9 @@ import {
 import { deploy, command, simulate } from "./tactics.js";
 import {
   captureCrew,
+  canBuild,
+  berth,
+  buildCost,
   facade,
   level,
   maxLevel,
@@ -108,12 +111,7 @@ function organize(g: Game, s: Fleet, a: Order) {
   }
   const k = a.kind!;
   requireRule(s.members.length < LIMIT, "Five ships per fleet.");
-  requireRule(
-    typeof k === "string" &&
-      Object.hasOwn(specs, k) &&
-      (port.level === 2 || ["trade", "scout", "supply"].includes(k)),
-    "Requires a base.",
-  );
+  requireRule(canBuild(port, k), "This port cannot build that design yet.");
   spend(g, s.owner, price(s.owner, k), specs[k].wood, specs[k].crew);
   s.members.push(hull(k));
   s.food += specs[k].cap;
@@ -202,18 +200,31 @@ function claim(g: Game, s: Fleet, o: Port) {
   log(g, factions[s.owner].name + " took " + o.name + ".", s.owner, prior);
   checkWin(g);
 }
-function build(g: Game, i: number, o: Port, k: Kind) {
+function build(g: Game, i: number, o: Port, k: Kind, escorts: Kind[] = []) {
   requireRule(
-    typeof k === "string" &&
-      Object.hasOwn(specs, k) &&
-      (o.level === 2 || ["scout", "supply", "trade"].includes(k)),
-    "Upgrade to a base to build warships.",
+    Array.isArray(escorts) && escorts.length < LIMIT,
+    "Five ships per fleet.",
   );
-  const p = near(o.p).find((p) => !land(g, p) && !at(g, p));
+  const kinds = [k, ...escorts];
+  requireRule(
+    kinds.every((v) => canBuild(o, v)),
+    "This port cannot build that design yet.",
+  );
+  const p = berth(g, o);
   requireRule(p !== undefined, "Clear a berth first.");
-  const t = specs[k];
-  spend(g, i, price(i, k), t.wood, t.crew);
-  launch(g, i, p, k);
+  const cost = buildCost(i, kinds);
+  spend(g, i, cost.gold, cost.wood, cost.crew);
+  const ship = launch(g, i, p, k, undefined, escorts);
+  log(
+    g,
+    ship.name +
+      " launched at " +
+      o.name +
+      " · " +
+      kinds.map((k) => specs[k].name).join(", ") +
+      ".",
+    i,
+  );
 }
 function refuel(s: Fleet, source: Port | Fleet) {
   const stock =
@@ -283,7 +294,7 @@ export function order(g: Game, i: number, a: Order) {
       spend(g, i, 200, 65);
       o.level = 2;
     }
-    if (a.type === "build") build(g, i, o, a.kind!);
+    if (a.type === "build") build(g, i, o, a.kind!, a.escorts);
     return;
   }
   requireRule(s && s.owner === i, "Select your ship.");

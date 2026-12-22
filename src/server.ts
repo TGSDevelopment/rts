@@ -32,6 +32,8 @@ const files: Record<string, string> = {
       "world.js",
       "map.js",
       "ui.js",
+      "harbor.js",
+      "resources.js",
       "helm.js",
       "table.js",
       "colony.js",
@@ -40,14 +42,20 @@ const files: Record<string, string> = {
       "engine.js",
       "sight.js",
       "tactics.js",
-    ].map(
-      (f) => ["/" + f, "dist/src/" + f],
-    ),
+    ].map((f) => ["/" + f, "dist/src/" + f]),
   ),
   ...Object.fromEntries(
-    ["coasts", "overhead", "ocean", "ships", "captain", "desk", "etchings"].map(
-      (f) => ["/" + f + ".png", "public/" + f + ".png"],
-    ),
+    [
+      "coasts",
+      "overhead",
+      "ocean",
+      "ships",
+      "captain",
+      "desk",
+      "etchings",
+      "plates",
+      "buildings",
+    ].map((f) => ["/" + f + ".png", "public/" + f + ".png"]),
   ),
   "/title.woff2":
     "node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2",

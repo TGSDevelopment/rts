@@ -1,3 +1,4 @@
+import { rank } from "./colony.js";
 import {
   table,
   paper,
@@ -338,7 +339,13 @@ function boat(
   color: string,
 ) {
   const k =
-    kind === "scout" ? 2 : kind === "brig" ? 0 : kind === "frigate" ? 1 : 3;
+    kind === "scout"
+      ? 2
+      : kind === "brig"
+        ? 0
+        : kind === "frigate" || kind === "line"
+          ? 1
+          : 3;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle + Math.PI / 2);
@@ -483,7 +490,13 @@ function island(o: Port, t: number) {
   if (o.level) {
     const color = factions[o.owner].color;
     text(o.name, x, labelY, Math.max(14, 18 * z), "#f7ead1", "Georgia");
-    text(base ? "NAVAL BASE" : "OUTPOST", x, labelY - 19, 10, color);
+    text(
+      (base ? "NAVAL BASE" : "OUTPOST") + "   ◆  LV " + rank(o),
+      x,
+      labelY - 19,
+      11,
+      color,
+    );
   } else
     text(
       o.name,
@@ -532,8 +545,13 @@ function squadron(g: Game, v: Fleet, i: number, active: boolean, t: number) {
     const f = n === 1 ? 0 : 14 - depth * 22;
     const across = flank * depth * (n > 3 ? 19 : 28);
     const length =
-      (h.kind === "frigate" ? 74 : h.kind === "scout" ? 55 : 67) *
-      (n > 3 ? 0.67 : n > 1 ? 0.86 : 1);
+      (h.kind === "line"
+        ? 87
+        : h.kind === "frigate"
+          ? 74
+          : h.kind === "scout"
+            ? 55
+            : 67) * (n > 3 ? 0.67 : n > 1 ? 0.86 : 1);
     boat(
       h.kind,
       Math.cos(angle) * f - Math.sin(angle) * across,
@@ -978,7 +996,13 @@ function battle(b: Arena, t: number) {
       u.kind,
       p.x,
       p.y,
-      u.kind === "frigate" ? 94 : u.kind === "scout" ? 68 : 83,
+      u.kind === "line"
+        ? 112
+        : u.kind === "frigate"
+          ? 94
+          : u.kind === "scout"
+            ? 68
+            : 83,
       p.heading,
       t,
       u.speed > 6 ? 1 : 0,

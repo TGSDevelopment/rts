@@ -60,6 +60,17 @@ export const specs = {
     gold: 260,
     wood: 65,
   },
+  line: {
+    name: "Ship of the line",
+    speed: 4,
+    burn: 8,
+    hp: 205,
+    power: 52,
+    cap: 80,
+    crew: 85,
+    gold: 430,
+    wood: 110,
+  },
   supply: {
     name: "Supply ship",
     speed: 6,
@@ -108,7 +119,8 @@ export type Work =
   | "drydock"
   | "tavern"
   | "fort"
-  | "cottages";
+  | "cottages"
+  | "lighthouse";
 // One row of a port's turn-by-turn ledger, recorded as each turn resolves.
 export type Census = {
   turn: number;
@@ -125,6 +137,8 @@ export type Census = {
 };
 export type Port = {
   seen?: number;
+  // Only the public rank is shared with other captains.
+  reportedRank?: number;
   p: number;
   name: string;
   owner: number;
@@ -211,6 +225,7 @@ export type Order = {
   id?: number;
   target?: number;
   kind?: Kind;
+  escorts?: Kind[];
   work?: Work;
   heading?: number;
   units?: number[];
@@ -251,7 +266,7 @@ export const ports = (g: Game, i: number) =>
   g.ports.filter((o) => o.owner === i);
 export const fleet = (g: Game, i: number) =>
   g.ships.filter((s) => s.owner === i);
-export function stats(s: Fleet) {
+export function stats(s: Pick<Fleet, "members">) {
   const t = {
     hp: 0,
     max: 0,
@@ -271,11 +286,24 @@ export function stats(s: Fleet) {
     t.cap += k.cap;
     t.speed = Math.min(t.speed, k.speed);
   }
-  t.speed -= s.members.length - 1;
+  t.speed = Math.max(1, t.speed - s.members.length + 1);
   return t;
 }
 export const reach = (h: Hull) =>
-  h.kind === "frigate" ? 340 : h.kind === "brig" ? 305 : 260;
+  h.kind === "line"
+    ? 375
+    : h.kind === "frigate"
+      ? 340
+      : h.kind === "brig"
+        ? 305
+        : 260;
+export const reloadTime = (k: Kind) =>
+  k === "scout" ? 3.4 : k === "frigate" ? 5.6 : k === "line" ? 6.8 : 4.6;
+export const sailingSpeed = (k: Kind) =>
+  specs[k].speed * 9 + (k === "frigate" || k === "line" ? 0 : 8);
+export const turnRate = (k: Kind) => specs[k].speed * 0.22 + 0.3;
+export const volley = (h: Hull, bonus = 1) =>
+  Math.round(power(h) * 0.61 * bonus);
 export const power = (h: Hull) =>
   specs[h.kind].power + Math.min(12, Math.floor(h.xp / 20));
 export const has = (s: Fleet, k: Kind) => s.members.some((h) => h.kind === k);
@@ -283,7 +311,7 @@ export const warship = (s: Fleet) =>
   s.members.some((h) => h.kind !== "supply" && h.kind !== "trade");
 export const rating = (s: Fleet) => stats(s).power;
 export const price = (i: number, k: Kind) =>
-  specs[k].gold - (i === 1 && ["brig", "frigate"].includes(k) ? 30 : 0);
+  specs[k].gold - (i === 1 && ["brig", "frigate", "line"].includes(k) ? 30 : 0);
 export const canMove = (s: Fleet) =>
   s.route || s.escort ? 0 : Math.min(s.mp, Math.floor(s.food / stats(s).burn));
 const sightCache = new WeakMap<Game, Set<number>>();

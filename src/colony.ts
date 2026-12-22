@@ -2,6 +2,11 @@ import {
   type Game,
   type Port,
   type Work,
+  type Kind,
+  price,
+  near,
+  land,
+  at,
   type Census,
   dist,
   ports,
@@ -15,32 +20,157 @@ export const works: Record<
   Work,
   { name: string; gold: number; wood: number; about: string }
 > = {
-  market: { name: "Market", gold: 90, wood: 25, about: "Taxes trade and lifts spirits" },
-  plantation: { name: "Plantation", gold: 70, wood: 30, about: "Grows stores for ships and settlers" },
-  sawmill: { name: "Sawmill", gold: 80, wood: 15, about: "Cuts timber for the shipyard" },
-  drydock: { name: "Drydock", gold: 110, wood: 45, about: "Patches docked hulls every turn" },
-  tavern: { name: "Tavern", gold: 60, wood: 25, about: "Keeps settlers content and draws recruits" },
-  fort: { name: "Fort", gold: 120, wood: 55, about: "Steadies the garrison and resists capture" },
-  cottages: { name: "Cottages", gold: 50, wood: 35, about: "Houses a larger population" },
+  market: {
+    name: "Market",
+    gold: 90,
+    wood: 25,
+    about: "Taxes trade and lifts spirits",
+  },
+  plantation: {
+    name: "Plantation",
+    gold: 70,
+    wood: 30,
+    about: "Grows stores for ships and settlers",
+  },
+  sawmill: {
+    name: "Sawmill",
+    gold: 80,
+    wood: 15,
+    about: "Cuts timber for the shipyard",
+  },
+  drydock: {
+    name: "Drydock",
+    gold: 110,
+    wood: 45,
+    about: "Patches docked hulls every turn",
+  },
+  tavern: {
+    name: "Tavern",
+    gold: 60,
+    wood: 25,
+    about: "Keeps settlers content and draws recruits",
+  },
+  fort: {
+    name: "Fort",
+    gold: 120,
+    wood: 55,
+    about: "Steadies the garrison and resists capture",
+  },
+  lighthouse: {
+    name: "Lighthouse",
+    gold: 95,
+    wood: 35,
+    about: "Spots distant sails in the fog",
+  },
+  cottages: {
+    name: "Cottages",
+    gold: 50,
+    wood: 35,
+    about: "Houses a larger population",
+  },
 };
-export const workOrder = Object.keys(works) as Work[];
+// In the same order as buildings.png
+export const workOrder: Work[] = [
+  "market",
+  "plantation",
+  "sawmill",
+  "drydock",
+  "tavern",
+  "fort",
+  "cottages",
+  "lighthouse",
+];
 export const level = (o: Port, k: Work) => o.works?.[k] ?? 0;
-// Outposts can build one level of each improvement; bases can reach three.
+// Port rank is derived from existing improvements, including old saves.
+// The economic level stays 1 or 2 so promotion does not multiply income.
+export const designs: Kind[] = [
+  "scout",
+  "trade",
+  "supply",
+  "brig",
+  "frigate",
+  "line",
+];
+export const requiredRank: Record<Kind, number> = {
+  scout: 1,
+  trade: 1,
+  supply: 1,
+  brig: 2,
+  frigate: 3,
+  line: 4,
+};
+export const rankNames = [
+  "Unclaimed",
+  "Outpost",
+  "Developed outpost",
+  "Naval base",
+  "Grand naval base",
+];
+export const outpostGoal = 2,
+  baseGoal = 4;
+export const investment = (o: Port) =>
+  workOrder.reduce((n, k) => n + level(o, k), 0);
+export function rank(o: Port) {
+  if (o.reportedRank !== undefined) return o.reportedRank;
+  if (o.level === 2) return investment(o) >= baseGoal ? 4 : 3;
+  return o.level ? (investment(o) >= outpostGoal ? 2 : 1) : 0;
+}
+export const canBuild = (o: Port, k: Kind) =>
+  typeof k === "string" &&
+  Object.hasOwn(specs, k) &&
+  rank(o) >= requiredRank[k];
+export const berth = (g: Game, o: Port) =>
+  near(o.p).find((p) => !land(g, p) && !at(g, p));
+export function buildCost(i: number, kinds: Kind[]) {
+  return kinds.reduce(
+    (c, k) => ({
+      gold: c.gold + price(i, k),
+      wood: c.wood + specs[k].wood,
+      crew: c.crew + specs[k].crew,
+    }),
+    { gold: 0, wood: 0, crew: 0 },
+  );
+}
+export const portSight = (o: Port) =>
+  (o.level === 2 ? 4 : 3) + level(o, "lighthouse");
+// Outposts can build one level of each improvement. Bases can reach three.
 export const maxLevel = (o: Port) => (o.level === 2 ? 3 : 1);
 export const workCost = (o: Port, k: Work) => {
   const n = level(o, k) + 1;
   return { gold: works[k].gold * n, wood: works[k].wood * n };
 };
 // What each improvement does at a given level, for the improvement cards.
-export function effect(k: Work, n: number) {
+export function effect(
+  k: Work,
+  n: number,
+  mark: (key: "gold" | "food" | "wood" | "crew", v: number) => string = (
+    key,
+    v,
+  ) =>
+    v +
+    " " +
+    { gold: "gold", food: "stores", wood: "timber", crew: "crew" }[key],
+) {
   if (!n) return "No effect yet";
   return {
-    market: "+" + 6 * n + " gold, +" + 3 * n + " happiness",
-    plantation: "+" + 5 * n + " stores",
-    sawmill: "+" + 3 * n + " timber",
-    drydock: repairRate(n) + " hull per ship each turn, repairs " + 20 * n + "% cheaper",
-    tavern: "+" + 8 * n + " happiness, recruit " + (20 + 5 * n) + " crew for " + (45 - 5 * n) + " gold",
-    fort: "+" + 12 * n + " morale, captors need " + 10 * n + " extra crew",
+    market: "+" + mark("gold", 6 * n) + ", +" + 3 * n + " happiness",
+    plantation: "+" + mark("food", 5 * n),
+    sawmill: "+" + mark("wood", 3 * n),
+    drydock:
+      repairRate(n) +
+      " hull per ship each turn, repairs " +
+      20 * n +
+      "% cheaper",
+    tavern:
+      "+" +
+      8 * n +
+      " happiness, recruit " +
+      mark("crew", 20 + 5 * n) +
+      " for " +
+      mark("gold", 45 - 5 * n),
+    fort:
+      "+" + 12 * n + " morale, captors need " + mark("crew", 10 * n) + " extra",
+    lighthouse: "+" + n + " hex" + (n === 1 ? "" : "es") + " of coastal sight",
     cottages: "+" + 30 * n + " housing",
   }[k];
 }
@@ -54,7 +184,8 @@ export function settle(o: Port, turn: number) {
   if (!o.history.length) o.history.push(census(o, turn, undefined, 0));
 }
 
-export const housing = (o: Port) => 30 + 40 * o.level + 30 * level(o, "cottages");
+export const housing = (o: Port) =>
+  30 + 40 * o.level + 30 * level(o, "cottages");
 // Hands needed to work the port at full capacity.
 export const labor = (o: Port) => 15 + 20 * o.level;
 export const repairRate = (drydock: number) => 4 + 8 * drydock;
@@ -83,7 +214,10 @@ export function happiness(g: Game, o: Port) {
   if (level(o, "tavern")) f.push(["Tavern", 8 * level(o, "tavern")]);
   if (level(o, "market")) f.push(["Market goods", 3 * level(o, "market")]);
   if (crowd > 0.85)
-    f.push(["Overcrowding", -Math.min(25, Math.round(((crowd - 0.85) / 0.15) * 25))]);
+    f.push([
+      "Overcrowding",
+      -Math.min(25, Math.round(((crowd - 0.85) / 0.15) * 25)),
+    ]);
   if (o.stock === 0) f.push(["Empty storehouses", -25]);
   else if (o.stock < upkeep * 3) f.push(["Short rations", -15]);
   if (recent(o.taken, g.turn, 8))
@@ -120,9 +254,18 @@ export function efficiency(o: Port) {
 export function yields(o: Port) {
   const eff = efficiency(o).total;
   const parts: Record<"gold" | "wood" | "food", Factor[]> = {
-    gold: [["Port dues", 12 * o.level], ["Market", 6 * level(o, "market")]],
-    wood: [["Timber camps", 4 * o.level], ["Sawmill", 3 * level(o, "sawmill")]],
-    food: [["Fishing & farms", 10 * o.level], ["Plantation", 5 * level(o, "plantation")]],
+    gold: [
+      ["Port dues", 12 * o.level],
+      ["Market", 6 * level(o, "market")],
+    ],
+    wood: [
+      ["Timber camps", 4 * o.level],
+      ["Sawmill", 3 * level(o, "sawmill")],
+    ],
+    food: [
+      ["Fishing & farms", 10 * o.level],
+      ["Plantation", 5 * level(o, "plantation")],
+    ],
   };
   if (o.owner === 2 && o.level === 2) parts.wood.push(["Faction bonus", 2]);
   return {
@@ -139,13 +282,22 @@ export function income(g: Game, i: number) {
   return ports(g, i).reduce(
     (n, o) => {
       const y = yields(o);
-      return { gold: n.gold + y.gold, wood: n.wood + y.wood, food: n.food + y.food - y.upkeep };
+      return {
+        gold: n.gold + y.gold,
+        wood: n.wood + y.wood,
+        food: n.food + y.food - y.upkeep,
+      };
     },
     { gold: 0, wood: 0, food: 0 },
   );
 }
 
-function census(o: Port, turn: number, y: ReturnType<typeof yields> | undefined, repaired: number): Census {
+function census(
+  o: Port,
+  turn: number,
+  y: ReturnType<typeof yields> | undefined,
+  repaired: number,
+): Census {
   y ??= yields(o);
   return {
     turn,
@@ -164,7 +316,12 @@ function census(o: Port, turn: number, y: ReturnType<typeof yields> | undefined,
 
 const approach = (now: number, target: number, rate: number) => {
   const step = (target - now) * rate;
-  return clamp(now + (Math.abs(step) < 1 ? Math.sign(target - now) * Math.min(1, Math.abs(target - now)) : step));
+  return clamp(
+    now +
+      (Math.abs(step) < 1
+        ? Math.sign(target - now) * Math.min(1, Math.abs(target - now))
+        : step),
+  );
 };
 
 // Resolve one turn of island life: pay out production, feed settlers,
@@ -174,7 +331,9 @@ export function season(g: Game) {
   for (const s of g.ships) {
     const docks = ports(g, s.owner).filter((o) => dist(s.p, o.p) === 1);
     if (!docks.length) continue;
-    const dock = docks.reduce((a, b) => (level(b, "drydock") > level(a, "drydock") ? b : a));
+    const dock = docks.reduce((a, b) =>
+      level(b, "drydock") > level(a, "drydock") ? b : a,
+    );
     const rate = repairRate(level(dock, "drydock"));
     let mended = 0;
     for (const h of s.members) {
@@ -198,8 +357,12 @@ export function season(g: Game) {
     const room = housing(o);
     if (!fed) o.pop = Math.max(5, o.pop! - Math.ceil(o.pop! * 0.06));
     else {
-      const growth = (o.pop! * 0.06 * (o.happy - 45)) / 55 + (o.happy >= 55 ? 1 : 0);
-      o.pop = Math.max(5, Math.min(Math.max(room, o.pop!), Math.round(o.pop! + growth)));
+      const growth =
+        (o.pop! * 0.06 * (o.happy - 45)) / 55 + (o.happy >= 55 ? 1 : 0);
+      o.pop = Math.max(
+        5,
+        Math.min(Math.max(room, o.pop!), Math.round(o.pop! + growth)),
+      );
     }
     o.history!.push(census(o, g.turn, y, repaired.get(o) ?? 0));
     if (o.history!.length > 30) o.history!.shift();
@@ -215,6 +378,7 @@ export function facade(o: Port, seen?: number): Port {
     owner: o.owner,
     level: o.level,
     stock: 0,
+    reportedRank: rank(o),
     art: o.art,
     ...(fort ? { works: { fort } } : {}),
     ...(seen !== undefined ? { seen } : {}),

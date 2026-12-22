@@ -12,7 +12,7 @@ import {
   ports,
   vessel,
 } from "./world.js";
-import { facade } from "./colony.js";
+import { facade, portSight } from "./colony.js";
 
 export const radius = (s: Fleet) => (has(s, "scout") ? 5 : 3);
 function scan(tiles: Set<number>, p: number, r: number) {
@@ -29,7 +29,7 @@ function scan(tiles: Set<number>, p: number, r: number) {
 export function visible(g: Game, i: number) {
   const tiles = new Set<number>();
   for (const o of g.ports)
-    if (o.owner === i) scan(tiles, o.p, o.level === 2 ? 4 : 3);
+    if (o.owner === i) scan(tiles, o.p, portSight(o));
   for (const v of g.ships) if (v.owner === i) scan(tiles, v.p, radius(v));
   return tiles;
 }

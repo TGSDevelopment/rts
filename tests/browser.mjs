@@ -70,8 +70,28 @@ try {
   await click(a, "tab-improve");
   await click(a, "improve-1298-cottages");
   await a.locator(".work .pips b.on").first().waitFor();
-  await click(a, "tab-shipyard");
+  await a.locator('[data-act="tab-improve"]').press("ArrowRight");
+  await a.locator('[data-act="tab-shipyard"][aria-selected="true"]').waitFor();
+  await click(a, "design-line");
+  assert.equal(await a.isDisabled('[data-act="stage"]'), true);
+  await click(a, "design-frigate");
+  await click(a, "plan-deck");
+  await a.locator(".diagram").getByText("Cannons").waitFor();
+  await click(a, "plan-side");
+  await a.locator(".diagram").getByText("Sails").waitFor();
+  await click(a, "stage");
+  await click(a, "design-scout");
+  await click(a, "stage");
+  await click(a, "unstage-1");
+  await click(a, "stage");
+  assert.equal(await a.locator(".slots button").count(), 2);
+  assert.match(await a.locator(".projected").innerText(), /51 power/);
+  assert.equal(await a.locator('.launch [aria-label="Gold"]').count(), 1);
   await click(a, "build-1298-frigate");
+  await a.locator(".slots button").first().waitFor({ state: "hidden" });
+  assert.deepEqual(commands.filter((c) => c.type === "build").at(-1).escorts, [
+    "scout",
+  ]);
   await click(a, "tab-ledger");
   await a.locator(".chart").first().waitFor();
   await click(a, "close");
@@ -135,6 +155,17 @@ try {
   await c.waitForSelector('[data-act="seat-2"]');
   await click(b, "start");
   await c.waitForSelector(".ship");
+  await click(c, "ports");
+  await c.locator('[data-act^="port-"]').first().click();
+  await click(c, "tab-shipyard");
+  await c.locator(".diagram").waitFor();
+  assert.equal(
+    await c
+      .locator("article")
+      .evaluate((node) => node.scrollWidth <= node.clientWidth),
+    true,
+  );
+  await click(c, "close");
   await click(b, "end");
   await click(c, "end");
   for (let j = 0; j < 40; j++) {

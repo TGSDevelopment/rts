@@ -18,7 +18,8 @@ import {
   H,
 } from "./world.js";
 import { button, icon } from "./ui.js";
-import { yields } from "./colony.js";
+import { amount } from "./resources.js";
+import { rank, yields } from "./colony.js";
 
 export const table = {
   active: localStorage.getItem("blackwake-map") !== "sea",
@@ -183,6 +184,29 @@ export function portMark(
     } else vignette(c, k, x, y, 16);
   } else {
     vignette(c, k, x, y - 8 * z, size);
+    if (o.level) {
+      // A pennant above the island stays clear of adjacent fleet labels.
+      c.save();
+      c.translate(x + size * 0.21, y - size * 0.23);
+      c.fillStyle = color;
+      c.strokeStyle = "#f6db98";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(-11, -12);
+      c.lineTo(11, -12);
+      c.lineTo(11, 7);
+      c.lineTo(0, 14);
+      c.lineTo(-11, 7);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.font = "bold 16px Georgia";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = "#fff5d7";
+      c.fillText(String(rank(o)), 0, -1);
+      c.restore();
+    }
     if (
       (z > 0.62 || o.level) &&
       x > deskBounds().left + 40 &&
@@ -192,7 +216,7 @@ export function portMark(
         c,
         o.name,
         x,
-        y + size * 0.3 + (k === 1 ? 0 : 4),
+        y + size * 0.3 + (o.level ? 13 : k === 1 ? 0 : 4),
         o.level
           ? "bold " + Math.min(21, Math.max(13, 18 * z)) + "px Georgia"
           : "italic " + Math.min(18, Math.max(12, 15 * z)) + "px Georgia",
@@ -209,7 +233,7 @@ export function portMark(
                 ? "Enemy base"
                 : "Enemy outpost",
           x,
-          y + size * 0.3 + 21,
+          y + size * 0.3 + (o.level ? 30 : 21),
           "500 11px Inter",
           color,
         );
@@ -302,7 +326,7 @@ export function overviewLabels(
     const id =
       "members" in v
         ? v.members.length + " · " + v.name
-        : v.name + (ours ? " · " + v.stock : "");
+        : "Lv " + rank(v) + " · " + v.name + (ours ? " · " + v.stock : "");
     c.font = "bold 12px Georgia";
     const w = c.measureText(id).width + 12,
       h = 20;
@@ -410,8 +434,8 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
       land(g, r.from)!.name + " → " + land(g, r.to)!.name,
       r.cargo +
         " cargo · " +
-        (50 + dist(r.from, r.to) * 5 + (v.owner === 3 ? 25 : 0)) +
-        " gold · " +
+        amount("gold", 50 + dist(r.from, r.to) * 5 + (v.owner === 3 ? 25 : 0)) +
+        " · " +
         note,
       risk || escort === v,
     );
@@ -462,18 +486,24 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
         entry(
           "port-" + o.p,
           o.name,
-          (o.level === 1 ? "Outpost" : "Base") + " · " + o.stock + " stores",
+          (o.level === 1 ? "Outpost" : "Base") +
+            " · Lv " +
+            rank(o) +
+            " · " +
+            amount("food", o.stock),
           (() => {
             const y = yields(o);
             return (
-              "Per turn · +" +
-              y.gold +
-              " gold · +" +
-              y.wood +
-              " timber · " +
-              (y.food - y.upkeep < 0 ? "" : "+") +
-              (y.food - y.upkeep) +
-              " stores · " +
+              "Per turn · " +
+              amount("gold", "+" + y.gold) +
+              " " +
+              amount("wood", "+" + y.wood) +
+              " " +
+              amount(
+                "food",
+                (y.food - y.upkeep < 0 ? "" : "+") + (y.food - y.upkeep),
+              ) +
+              " · " +
               (o.pop ?? 0) +
               " settlers"
             );
