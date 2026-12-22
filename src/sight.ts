@@ -78,6 +78,7 @@ export function perspective(g: Game, i: number): Game {
   return {
     seed: 0,
     rules:g.rules,
+    practice:g.practice,
     standings:standings(g),
     storms: g.storms,
     turn: g.turn,

@@ -1,3 +1,4 @@
+import {exercise} from "./exercise.js";
 import {chooseSeed} from "./campaign.js";
 import { create, order, tick, upgradeSave } from "./engine.js";
 import { perspective } from "./sight.js";
@@ -47,6 +48,11 @@ export class LocalSocket {
     setTimeout(() => this.readyState === 1 && this.onmessage?.({ data }));
   }
   private handle(a: Record<string, unknown>) {
+    if(a.type==="exercise"){
+      this.room={code:"Practice"+hex(3),key:"",seat:0,name:"Captain",game:exercise(a)};
+      this.broadcast();
+      return;
+    }
     if (a.type === "solo") {
       const seat = Number.isInteger(a.seat) && (a.seat as number) >= 0 && (a.seat as number) < 4 ? (a.seat as number) : 0;
       const name =
@@ -106,7 +112,7 @@ export class LocalSocket {
   }
   private persist() {
     const r = this.room;
-    if (!r) return;
+    if (!r||r.game.practice) return;
     try {
       const index: string[] = JSON.parse(localStorage.getItem(INDEX) || "[]");
       const next = [r.code, ...index.filter((c) => c !== r.code)];

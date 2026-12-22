@@ -103,7 +103,7 @@ export const plot = { slot: 0, vertical: false, flare: false, home: false };
 export function resetPlot() {
   Object.assign(plot, { slot: 0, vertical: false, flare: false, home: false });
 }
-export function fogSalvo(b: Salvo, side: number, enemy: Fleet) {
+export function fogSalvo(b: Salvo, side: number, enemy: Fleet,practice=false) {
   const me = b.boards[side],
     other = b.boards[1 - side];
   const setup = b.turn === -1,
@@ -236,7 +236,7 @@ export function fogSalvo(b: Salvo, side: number, enemy: Fleet) {
         : "✹ Hit &nbsp; • Miss &nbsp; ✕ Sunk &nbsp; ▲ Reef &nbsp; · &nbsp; A flare costs one shot.") +
       "</p>";
   return `<div class="veil"><article role="dialog" aria-label="Fog Salvo" class="salvo ${setup ? "setup" : plot.home ? "showHome" : "showTarget"}">
-  <div class="salvoTop"><div><small>Fog Salvo · ${setup ? "Deployment" : "Round " + b.round}</small><h2>${status}</h2></div><div id="deadline"></div></div>
+  <div class="salvoTop"><div><small>Fog Salvo · ${setup ? "Deployment" : "Round " + b.round}</small><h2>${status}</h2></div><div id="deadline"></div>${practice?button("mainMenu","Exit practice"):""}</div>
   <div class="charts">${grid(true)}${setup ? "" : grid(false)}</div>
   <div class="salvoTools">${controls}</div>
   <small>${b.first === side ? "You fire" : "They fire"} first · ${me.ships.filter((h) => h.end).length} vs ${enemy.members.length - me.shots.filter((s) => s.sunk).length} afloat · 3+ ships get a third shot</small>

@@ -29,6 +29,24 @@ function click(page, act) {
   return page.click('[data-act="' + act + '"]');
 }
 try {
+  const drill=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  drill.setDefaultTimeout(7000);
+  drill.on("pageerror",e=>errors.push(e));
+  await drill.goto(url);
+  await drill.tap('[data-menu="simulator"]');
+  await drill.selectOption('[name="hull00"]',"line");
+  await drill.selectOption('[name="officer0"]',"nelson");
+  await drill.tap('form[data-submit="exercise"] button');
+  await click(drill,"fast");
+  await drill.locator(".debrief").waitFor();
+  await click(drill,"dismissReport");
+  await click(drill,"repeatDrill");
+  await click(drill,"manual");
+  await drill.locator(".battleBar").waitFor();
+  await click(drill,"mainMenu");
+  await drill.locator('[data-menu="simulator"]').waitFor();
+  assert.deepEqual(await drill.evaluate(()=>[localStorage.getItem("blackwake-saves"),localStorage.getItem("blackwake-local-index"),sessionStorage.getItem("seat")]),[null,null,null]);
+  await drill.close();
   const gallery = await browser.newPage({
     viewport: { width: 390, height: 844 },
     isMobile: true,

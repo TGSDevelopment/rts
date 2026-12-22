@@ -1,5 +1,6 @@
 // Title screen shown on a tab's first load and from the in-game menu.
 // It never talks to the server itself: every choice ends in launch(message, host).
+import {exerciseMenu} from "./exerciseMenu.js";
 import {soundSettings} from "./audio.js";
 import {options as settingsList,settings} from "./campaign.js";
 import { factions } from "./world.js";
@@ -33,6 +34,7 @@ type View =
   | "join"
   | "settings"
   | "help"
+  | "simulator"
   | "roadmap";
 
 const scenes = [
@@ -195,6 +197,11 @@ function choose(act: string) {
     case "scene":
       show(n, true);
       return;
+    case "exercise":{
+      const setup=root().querySelector<HTMLFormElement>('form[data-submit="exercise"]')!;
+      options.launch({type:"exercise",...Object.fromEntries(new FormData(setup))},here);
+      return;
+    }
     case "solo":
       if(form.seed && (!/^\d{1,10}$/.test(form.seed)||Number(form.seed)>4294967295)){
         notice="Enter a map seed between 0 and 4294967295 or leave it blank.";
@@ -319,6 +326,7 @@ function draw() {
           : "") +
         item("new", "New campaign") +
         item("load", "Load campaign") +
+        item("simulator","Battle simulator")+
         '</div><div class="list">' +
         item("host", "Host a match") +
         item("join", "Join a match") +
@@ -328,6 +336,9 @@ function draw() {
         item("help", "How to play") +
         item("signin", "Sign in", "Captain accounts arrive in a later update", true) +
         "</div>";
+      break;
+    case "simulator":
+      body=exerciseMenu(form);
       break;
     case "new":
       body =

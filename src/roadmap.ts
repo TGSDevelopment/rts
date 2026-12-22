@@ -321,6 +321,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "battle-simulator",
+    title: "Battle simulator",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Practice against a custom enemy without risking a campaign fleet.",
+    notes: [
+      "Choose ships, captains and crew experience for both sides. Try wind from different directions or reduced range in fog.",
+      "Practice supports all three resolution modes. Rematches keep your setup and never write a campaign save.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

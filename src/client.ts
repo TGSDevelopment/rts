@@ -225,6 +225,7 @@ function choose(s?: Fleet, center = false) {
   hover = -1;
   render();
 }
+let drill:Record<string,unknown>|undefined;
 function connect(first?: object) {
   if (socket) {
     socket.onclose = null;
@@ -234,7 +235,7 @@ function connect(first?: object) {
   const u = new URL(
     (location.protocol === "https:" ? "wss://" : "ws://") + host,
   );
-  socket = offline
+  socket = offline||drill
     ? (new LocalSocket() as unknown as WebSocket)
     : new WebSocket(u);
   socket.onopen = () => {
@@ -363,12 +364,12 @@ function connect(first?: object) {
         g.duel.ids.findIndex((id) => vessel(g, id)?.owner === i),
       );
     }
-    sessionStorage.setItem(
+    if(!g?.practice){sessionStorage.setItem(
       "seat",
       JSON.stringify({ code: state.code, key: state.key }),
     );
     sessionStorage.setItem("host", host);
-    remember();
+    remember();}
     pending = false;
     el("loading").style.display = "none";
     if (fresh) {
@@ -444,7 +445,7 @@ function render() {
   if (!state) return;
   let html = "";
   if (g?.duel?.live) {
-    html = battleHud(g, g.duel.live, helm.side);
+    html = battleHud(g, g.duel.live, helm.side)+(g.practice?button("mainMenu","Exit practice","leaveExercise"):"");
   } else if (g) {
     html =
       header(g, i, state.seats[i]!.name, state.private ? state.code : "") +
@@ -547,10 +548,10 @@ function panel() {
       me = ships.find((v) => v.owner === i),
       enemy = ships.find((v) => v !== me)!;
     if (d.salvo && me) {
-      el("overlay").innerHTML = fogSalvo(d.salvo, ships.indexOf(me), enemy);
+      el("overlay").innerHTML = fogSalvo(d.salvo, ships.indexOf(me), enemy,!!g.practice);
       return;
     }
-    title = "Battle stations";
+    title = g.practice?"Practice · Battle stations":"Battle stations";
     locked = true;
     body =
       "<center>" +
@@ -559,9 +560,9 @@ function panel() {
     if (me)
       body +=
         hint("Fast victory chance · " + odds(me, enemy) + "%") +
-        hint(
+        (g.practice?hint("Practice only. Wind and visibility apply to manual battles."):hint(
           "Command in real time or fight on a hidden grid for 150 gold, 35 supplies and 40 XP before bonuses. Either captain can choose.",
-        ) +
+        )) +
         button("manual", "Command in real time", "gold wide") +
         hint(
           "Use wind and broadsides. Highest share of starting hull wins at time.",
@@ -578,6 +579,7 @@ function panel() {
           d.fast.includes(i),
         );
     else body += hint("Waiting for the captains to decide.");
+    if(g.practice)body+=button("mainMenu","Exit practice","wide");
     body += '<center id="deadline"></center>';
   } else
     switch (modal) {
@@ -778,6 +780,12 @@ function panel() {
           .join("");
         break;
       case "win":
+        if(g.practice){
+          title=g.winner===i?"Exercise won":"Exercise lost";
+          locked=true;
+          body=hint("Practice complete. Campaign saves are unchanged.")+button("repeatDrill","Rematch","gold wide")+button("mainMenu","Main menu","wide");
+          break;
+        }
         title = g.winner === i ? "Victory!" : "Campaign over";
         body =
           hint(factions[g.winner!].name + " rule the archipelago.") +
@@ -1320,6 +1328,9 @@ document.addEventListener("click", (e) => {
       show("");
       break;
     }
+    case "repeatDrill":
+      if(drill)launch(drill,location.host);
+      break;
     case "mainMenu":
       toMainMenu();
       break;
@@ -1691,6 +1702,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (!g) return;
+  if(g.practice&&e.key==="Escape"){toMainMenu();return;}
   if (g.duel?.live) {
     const key = e.key.toLowerCase();
     if (key === "a") selectAll(g.duel.live);
@@ -1820,6 +1832,7 @@ function frame(time: number) {
   requestAnimationFrame(frame);
 }
 function launch(msg: Record<string, unknown>, address: string) {
+  drill=msg.type==="exercise"?msg:undefined;
   closeMenu();
   const loading = el("loading");
   loading.textContent = "Charting waters…";
@@ -1830,6 +1843,7 @@ function launch(msg: Record<string, unknown>, address: string) {
   assets.then(() => connect(msg));
 }
 function toMainMenu() {
+  drill=undefined;
   battleMusic(false);
   if (socket) {
     socket.onclose = null;

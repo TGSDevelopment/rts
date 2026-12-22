@@ -1140,6 +1140,7 @@ function duelOrder(g: Game, i: number, a: Order) {
     }
     requireRule(a.type === "manual");
     d.live = deploy(d.ids.map((id) => vessel(g, id)!));
+    if(g.practice){d.live.wind=g.practice.wind??d.live.wind;d.live.fog=g.practice.fog;}
     return;
   }
   command(d.live, side, a);
@@ -1170,7 +1171,7 @@ export function tick(g: Game, dt: number) {
   const ships = d.ids.map((id) => vessel(g, id)!);
   if (!d.live) {
     if (
-      Date.now() >= d.deadline ||
+      (d.deadline>0 && Date.now() >= d.deadline) ||
       ships.every((s) => !g.players[s.owner].human || d.fast.includes(s.owner))
     ) {
       quick(g, ships[0], ships[1]);

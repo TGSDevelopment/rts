@@ -14,6 +14,7 @@ import {
   overviewHit,
   overviewLabels,
 } from "./table.js";
+import {firingRange} from "./tactics.js";
 import {supplyColor} from "./resources.js";
 import {network} from "./production.js";
 import {
@@ -30,7 +31,7 @@ import {
   land,
   factions,
   maxHull,
-  reach,
+
   reloadTime,
   type Game,
   type Arena,
@@ -1128,7 +1129,7 @@ export function battle(b: Arena, t: number) {
         const center = p.heading + (side * Math.PI) / 2;
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
-        ctx.arc(p.x, p.y, reach(u), center - 0.655, center + 0.655);
+        ctx.arc(p.x, p.y, firingRange(b,u), center - 0.655, center + 0.655);
         ctx.closePath();
         const loading = side < 0 ? u.portReload : u.reload;
         ctx.fillStyle = u.hold

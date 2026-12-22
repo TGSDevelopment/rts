@@ -295,6 +295,7 @@ export type Shot = Pos & {
   damage: number;
 };
 export type Arena = {
+  fog?:boolean;
   wind?: number;
   units: Fighter[];
   shots: Shot[];
@@ -308,6 +309,7 @@ type Survey = {
 };
 export type Storm = { p: number; radius: number; starts: number; ends: number };
 export type Game = {
+  practice?:{wind?:number;fog:boolean};
   rules?:import("./campaign.js").Rules;
   standings?:number[];
   storms?: Storm[];
