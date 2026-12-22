@@ -1,5 +1,5 @@
-import {phase,warning} from "./weather.js";
-import {col,row} from "./world.js";
+import { phase, warning } from "./weather.js";
+
 import { site, tradeGold, charters } from "./strategy.js";
 import { rankSuffix } from "./refit.js";
 import {
@@ -20,6 +20,8 @@ import {
   tradeLane,
   dist,
   W,
+  col,
+  row,
   H,
 } from "./world.js";
 import { button, icon } from "./ui.js";
@@ -452,14 +454,35 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
   return (
     '<section id="ledger">' +
     button("ledger", icon("close"), "dismiss", "Close ledger") +
-    "<h2>Quartermaster</h2>"+
-    ((g.storms?.length??0)?"<h3>Weather · select to locate</h3>"+g.storms!.map(b=>{
-      const exposed=ships.filter(s=>dist(s.p,b.p)<=b.radius);
-      const routesAtRisk=routes.filter(s=>lane(g,s).some(p=>dist(p,b.p)<=b.radius)).length;
-      return entry("weather-"+b.p,phase(g,b)+" · "+(col(b.p)+1)+", "+(row(b.p)+1),
-        "Turns "+b.starts+"–"+b.ends+" · Radius "+b.radius+" · "+exposed.length+" fleets · "+routesAtRisk+" routes",
-        "2 moves per hex · 40% risk · 10% in shelter",exposed.length>0 || routesAtRisk>0);
-    }).join(""):"")+
+    "<h2>Quartermaster</h2>" +
+    ((g.storms?.length ?? 0)
+      ? "<h3>Weather · select to locate</h3>" +
+        g
+          .storms!.map((b) => {
+            const exposed = ships.filter((s) => dist(s.p, b.p) <= b.radius);
+            const routesAtRisk = routes.filter((s) =>
+              lane(g, s).some((p) => dist(p, b.p) <= b.radius),
+            ).length;
+            return entry(
+              "weather-" + b.p,
+              phase(g, b) + " · " + (col(b.p) + 1) + ", " + (row(b.p) + 1),
+              "Turns " +
+                b.starts +
+                "–" +
+                b.ends +
+                " · Radius " +
+                b.radius +
+                " · " +
+                exposed.length +
+                " fleets · " +
+                routesAtRisk +
+                " routes",
+              "2 moves per hex · 40% risk · 10% in shelter",
+              exposed.length > 0 || routesAtRisk > 0,
+            );
+          })
+          .join("")
+      : "") +
     "<h3>Fleets &nbsp; " +
     ships.length +
     "</h3>" +
@@ -494,7 +517,8 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
             k.max +
             " hull · " +
             canMove(v) +
-            " moves"+(warning(g,v)?" · "+warning(g,v):""),
+            " moves" +
+            (warning(g, v) ? " · " + warning(g, v) : ""),
           (v.autoNote ||
             (v.explore
               ? "Exploring"
@@ -506,7 +530,7 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
             " stores · " +
             range +
             " hex range",
-          range <= k.speed || !!warning(g,v),
+          range <= k.speed || !!warning(g, v),
           selected === v,
         );
       })

@@ -5,9 +5,9 @@ import {
   detached,
   reconcile,
 } from "./automation.js";
-import {forecast,weatherDamage} from "./weather.js";
-import {commandRegistry} from "./captains.js";
-import {sailingLeg,sailingCost} from "./world.js";
+import { forecast, weatherDamage } from "./weather.js";
+import { commandRegistry } from "./captains.js";
+
 import { startSalvo, playSalvo } from "./salvo.js";
 import { recordBattle, rewards, sampleOdds } from "./reports.js";
 import {
@@ -36,6 +36,8 @@ import { journal, visible, passage } from "./sight.js";
 import {
   type Game,
   cell,
+  sailingLeg,
+  sailingCost,
   W,
   H,
   canMove,
@@ -101,8 +103,8 @@ import {
 } from "./colony.js";
 export function create(seed: number, humans: number[]) {
   const g = make(seed, humans);
-  forecast(g);
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
+  forecast(g);
   return g;
 }
 export function upgradeSave(g: Game) {
@@ -151,7 +153,7 @@ function organize(g: Game, s: Fleet, a: Order) {
       g,
       s.name +
         " · " +
-        specs[h.kind].name +
+        (h.name ?? specs[h.kind].name) +
         " #" +
         h.serial +
         " fitted " +
@@ -249,8 +251,8 @@ function spend(g: Game, i: number, gold: number, wood = 0, crew = 0) {
   p.crew -= crew;
 }
 function move(g: Game, s: Fleet, path: number[]) {
-  path=sailingLeg(g,s,path);
-  const cost=sailingCost(g,s.p,path);
+  path = sailingLeg(g, s, path);
+  const cost = sailingCost(g, s.p, path);
   passage(g, s, path);
   if (path.length) {
     s.trail = [...s.trail, ...path].slice(-12);
@@ -264,7 +266,7 @@ function move(g: Game, s: Fleet, path: number[]) {
     }
     s.p = path.at(-1)!;
   }
-  s.mp = Math.max(0,s.mp-cost);
+  s.mp = Math.max(0, s.mp - cost);
   s.food -= path.length * stats(s).burn;
 }
 function cancel(g: Game, s: Fleet) {
@@ -616,9 +618,9 @@ export function order(g: Game, i: number, a: Order) {
     return;
   }
   requireRule(s && s.owner === i, "Select your ship.");
-  if(["renameFleet","renameShip","captain"].includes(a.type)){
-    commandRegistry(g,s,a);
-    s.mp=Math.min(s.mp,stats(s).speed);
+  if (["renameFleet", "renameShip", "captain"].includes(a.type)) {
+    commandRegistry(g, s, a);
+    s.mp = Math.min(s.mp, stats(s).speed);
     return;
   }
   if (a.type === "restock" || a.type === "explore")
@@ -758,7 +760,7 @@ export function order(g: Game, i: number, a: Order) {
       );
       const path = approach(g, s, t.p, clear);
       requireRule(
-        path && sailingCost(g,s.p,path) < s.mp,
+        path && sailingCost(g, s.p, path) < s.mp,
         "Keep one movement point to attack.",
       );
       move(g, s, path);

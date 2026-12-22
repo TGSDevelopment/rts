@@ -76,7 +76,7 @@ export function perspective(g: Game, i: number): Game {
   // captains' supply lines must never cross the wire.
   return {
     seed: 0,
-    storms:g.storms,
+    storms: g.storms,
     turn: g.turn,
     next: 0,
     resolving: false,
@@ -97,8 +97,9 @@ export function perspective(g: Game, i: number): Game {
           id: v.id,
           owner: v.owner,
           name: v.name,
-          members: v.members.map(({ kind, hp, xp, tech,name,captain }) => ({
-            name,captain,
+          members: v.members.map(({ kind, hp, xp, tech, name, captain }) => ({
+            name,
+            captain,
             kind,
             hp,
             xp,

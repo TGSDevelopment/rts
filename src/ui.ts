@@ -1,5 +1,5 @@
-import {warning} from "./weather.js";
-import {officers} from "./captains.js";
+import { warning } from "./weather.js";
+import { officers } from "./captains.js";
 import { fortifications, scene } from "./admiralty.js";
 import { charters, battery, site, progress as objective } from "./strategy.js";
 import {
@@ -249,7 +249,8 @@ export function shipCard(g: Game, i: number, s: Fleet) {
     camp = own && besieging(g, s),
     dock = openPorts(g, i).find((o) => dist(o.p, s.p) === 1);
   const actions: string[] = [];
-  if(own&&warning(g,s))actions.push(button("ledger",warning(g,s),"stormAlert"));
+  if (own && warning(g, s))
+    actions.push(button("ledger", warning(g, s), "stormAlert"));
   if (own && s.voyage)
     actions.push(
       button(
@@ -350,7 +351,13 @@ export function shipCard(g: Game, i: number, s: Fleet) {
           "member-" + j,
           portrait(h.kind),
           "member",
-          hullName(h) + (h.captain?" · "+officers[h.captain].name:"")+ " · Rank " + shipRank(h) + " · " + h.hp + " HP",
+          hullName(h) +
+            (h.captain ? " · " + officers[h.captain].name : "") +
+            " · Rank " +
+            shipRank(h) +
+            " · " +
+            h.hp +
+            " HP",
         ),
       )
       .join("") +
@@ -480,7 +487,7 @@ export function battleHud(g: Game, b: Arena, side: number) {
           '">' +
           portrait(u.kind) +
           "<span>" +
-          (u.name??specs[u.kind].name) +
+          (u.name ?? specs[u.kind].name) +
           " · R" +
           shipRank(u) +
           "<small></small><i></i></span></button>"

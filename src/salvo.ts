@@ -116,7 +116,8 @@ export function startSalvo(ships: Fleet[], human: boolean[]): Salvo {
       flares: size[i] < size[1] ? 3 : 2,
       ships: s.members.map((h) => ({
         kind: h.kind,
-          name:h.name,captain:h.captain,
+        name: h.name,
+        captain: h.captain,
         serial: h.serial,
         start: h.hp,
         end: h.hp,

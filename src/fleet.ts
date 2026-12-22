@@ -1,12 +1,13 @@
-import {officers,posting,roster} from "./captains.js";
-import {stormRisk} from "./weather.js";
-import {consumption} from "./world.js";
+import { officers, posting, roster } from "./captains.js";
+import { stormRisk } from "./weather.js";
+
 import { radius } from "./sight.js";
 import { campaigns } from "./admiralty.js";
 import {
   type Game,
   type Fleet,
   type Hull,
+  consumption,
   specs,
   sample,
   stats,
@@ -44,7 +45,7 @@ import { cost, amount } from "./resources.js";
 
 const pages = {
   overview: "Overview",
-  command:"Captains",
+  command: "Captains",
   tech: "Tech tree",
   analytics: "Analytics",
   organize: "Organize",
@@ -70,7 +71,7 @@ export function badge(rank: number, group = false) {
 export const fleetBadge = (s: Fleet) =>
   badge(fleetRank(s), s.members.length > 1);
 export const hullName = (h: Hull) =>
-  (h.name??specs[h.kind].name) + (h.serial ? " №" + h.serial : "");
+  (h.name ?? specs[h.kind].name) + (h.serial ? " №" + h.serial : "");
 
 const stat = (name: string, value: string | number) =>
   `<div><small>${name}</small><strong>${value}</strong></div>`;
@@ -79,29 +80,44 @@ const equipment = (t: Tech) => {
   return `<i class="gear" style="background-position:${(branch * 100) / 3}% ${row * 25}%" aria-hidden="true"></i>`;
 };
 function manifest(s: Fleet, slot: number) {
-  return `<div class="manifest"><h3>Ship register</h3>${s.members.map((h, j) => `<button data-act="member-${j}" aria-pressed="${j === slot}">${miniature(h.kind)}<span>${hullName(h)}${h.captain?`<small>${officers[h.captain].name}</small>`:""}${badge(shipRank(h))}${meter((100 * h.hp) / maxHull(h), h.hp / maxHull(h) < 0.35 ? "#eb9566" : "#84c4ab")}</span></button>`).join("")}</div>`;
+  return `<div class="manifest"><h3>Ship register</h3>${s.members.map((h, j) => `<button data-act="member-${j}" aria-pressed="${j === slot}">${miniature(h.kind)}<span>${hullName(h)}${h.captain ? `<small>${officers[h.captain].name}</small>` : ""}${badge(shipRank(h))}${meter((100 * h.hp) / maxHull(h), h.hp / maxHull(h) < 0.35 ? "#eb9566" : "#84c4ab")}</span></button>`).join("")}</div>`;
 }
 
-function registry(g:Game,s:Fleet,h:Hull){
-  const disabled=g.paused||g.players[s.owner].done?" disabled":"";
-  const field=(id:string,label:string,value:string,placeholder:string)=>
+function registry(g: Game, s: Fleet, h: Hull) {
+  const disabled = g.paused || g.players[s.owner].done ? " disabled" : "";
+  const field = (
+    id: string,
+    label: string,
+    value: string,
+    placeholder: string,
+  ) =>
     `<div><label for="${id}">${label}</label><div><input id="${id}" value="${value}" maxlength="30" placeholder="${placeholder}" autocomplete="off"${disabled}><button data-act="${id}"${disabled}>Rename</button></div></div>`;
-  return `<div class="registry">
-    ${field("renameFleet","Fleet name",s.name,"Fleet name")}
-    ${field("renameShip",specs[h.kind].name+" №"+h.serial,h.name??"",specs[h.kind].name)}
+  return `<div class="registry" data-ship="${s.id}-${h.serial}">
+    ${field("renameFleet", "Fleet name", s.name, "Fleet name")}
+    ${field("renameShip", specs[h.kind].name + " №" + h.serial, h.name ?? "", specs[h.kind].name)}
     </div>
-    <div class="commission"><h3>Royal Navy · ${roster.filter(id=>!posting(g,s.owner,id)).length} available</h3><span>Storm risk here · ${stormRisk(g,s.p,h)}% per active turn</span></div>
-    <div class="officers">${roster.map(id=>{
-      const captain=officers[id],post=posting(g,s.owner,id),assigned=post?.h===h;
-      const action=assigned?"Relieve":post?"Posted":h.captain?"Replace":"Assign";
-      return `<section class="${assigned?"posted":""}">
+    <div class="commission"><h3>Royal Navy · ${roster.filter((id) => !posting(g, s.owner, id)).length} available</h3><span>Storm risk here · ${stormRisk(g, s.p, h)}% per active turn</span></div>
+    <div class="officers">${roster
+      .map((id) => {
+        const captain = officers[id],
+          post = posting(g, s.owner, id),
+          assigned = post?.h === h;
+        const action = assigned
+          ? "Relieve"
+          : post
+            ? "Posted"
+            : h.captain
+              ? "Replace"
+              : "Assign";
+        return `<section class="${assigned ? "posted" : ""}">
         <div><div><small>${captain.specialty}</small><strong>${captain.name}</strong></div>
-        <button data-act="captain-${assigned?"none":id}"${disabled || (post&&!assigned?" disabled":"")}>${action}</button></div>
+        <button data-act="captain-${assigned ? "none" : id}"${disabled || (post && !assigned ? " disabled" : "")}>${action}</button></div>
         <b>${captain.effect}</b>
         <p>${captain.note}</p>
-        ${post?`<small>${assigned?"In command":post.s.name+" · "+hullName(post.h)}</small>`:""}
+        ${post ? `<small>${assigned ? "In command" : post.s.name + " · " + hullName(post.h)}</small>` : ""}
       </section>`;
-    }).join("")}</div>
+      })
+      .join("")}</div>
     <p class="hint">Each captain commands one ship in your navy. Relieve an officer before transferring them. Speed changes apply in full next turn. Bonuses are game rules inspired by historical service.</p>`;
 }
 function overview(h: Hull, s: Fleet, d: Inspector, own: boolean) {
@@ -139,7 +155,7 @@ function overview(h: Hull, s: Fleet, d: Inspector, own: boolean) {
     .join("");
   return `<div class="vesselView"><div class="drawing">${plate(h.kind, d.deck)}
  <div class="shipRole">${designInfo.use}</div>
- <div class="commandLink">${h.captain?officers[h.captain].name+" · "+officers[h.captain].effect:"Unassigned command"}${own?'<button data-act="page-command">Names &amp; captains →</button>':""}</div>
+ <div class="commandLink">${h.captain ? officers[h.captain].name + " · " + officers[h.captain].effect : "Unassigned command"}${own ? '<button data-act="page-command">Names &amp; captains →</button>' : ""}</div>
  <div class="outfit"><h3>Installed upgrades</h3>${installed || "Standard fittings"}${own ? '<button data-act="page-tech">View tech tree →</button>' : ""}</div></div>
  <div class="specs">${rows.map(([label, value], j) => (j === 0 ? "<h3>Ship particulars</h3>" : j === 6 ? "<h3>Weaponry & handling</h3>" : "") + `<div>${label}<b>${value}</b></div>`).join("")}</div></div>
  <div class="fleetFoot">${stat("Fleet speed", k.speed + " hex / turn")}${stat("Fleet hull", k.hp + " / " + k.max)}${stat("Stores per hex", k.burn)}${stat("Full range", Math.floor(k.cap / k.burn) + " hex")}${stat("Fleet sight", radius(s) + " hex")}</div>`;
@@ -235,7 +251,8 @@ function tree(g: Game, i: number, s: Fleet, h: Hull, t: Tech) {
  <button class="gold" data-act="refit-${t}" ${reason ? "disabled" : ""}>${reason || "Install · Rank " + (shipRank(h) + 1)}</button></div></div></div>`;
 }
 
-function analytics(s: Fleet, h: Hull, turn: number) {
+function analytics(s: Fleet, h: Hull, g: Game) {
+  const turn = g.turn;
   const service = h.service ?? emptyService(),
     k = stats(s),
     history = [...(s.history ?? []), sample(s, turn)],
@@ -254,7 +271,7 @@ function analytics(s: Fleet, h: Hull, turn: number) {
         `<button data-act="member-${j}" aria-pressed="${m === h}"><span>${hullName(m)}</span>${meter((100 * damageRate(m)) / peak, m === h ? "#e1c680" : "#71bca8")}<b>${damageRate(m).toFixed(1)}</b></button>`,
     )
     .join("");
-  return `<div class="service">${stat("Hexes sailed", service.sailed)}${stat("Victories", service.wins)}${stat("Manual damage", service.damage)}${stat("Volleys hit", service.hits + " / " + service.shots)}${stat("Accuracy", service.shots ? percent(service.hits, service.shots) + "%" : "—")}${stat("XP", h.xp)}</div>
+  return `<div class="service">${stat("Hexes sailed", service.sailed)}${stat("Victories", service.wins)}${stat("Combat damage", service.damage)}${stat("Volleys hit", service.hits + " / " + service.shots)}${stat("Accuracy", service.shots ? percent(service.hits, service.shots) + "%" : "—")}${stat("XP", h.xp)}</div>
  <div class="analyticsBody"><div><h3>Broadside damage per second</h3>${bars}<p>Maximum sustained damage against a target in the firing arc, before raking bonuses.</p></div>
  <div><h3>Fleet endurance</h3>${meter(percent(s.food, k.cap), hue.food)}<p>${amount("food", s.food + " / " + k.cap)} · ${k.burn} stores per hex</p>
  <h2>${Math.floor(s.food / k.burn)} hexes remaining</h2><p>${Math.floor(s.food / k.burn / k.speed)} full turns at ${k.speed} moves per turn. ${s.members.length > 1 ? "Formation costs " + (Math.min(...s.members.map(campaignSpeed)) - k.speed) + " moves per turn." : ""}</p></div></div>
@@ -265,7 +282,10 @@ function analytics(s: Fleet, h: Hull, turn: number) {
      : `<div class="charts">${lineChart("Fleet readiness · %", turns, [series("Hull", "#72c9b5", (v) => percent(v.hp, v.max)), series("Stores", "#ecbe6b", (v) => percent(v.food, v.cap))], 100)}
  ${lineChart("Fleet power", turns, [series("Power", "#ecbe6b", (v) => v.power)])}</div>`
  }
- <p class="hint">Service totals follow each ship. ${history.length === 1 ? "End the turn to start tracking fleet readiness and power." : "Charts show up to 29 turn endings and the current fleet, including changes to its roster."}</p>`;
+ <div class="weatherStats"><h3>Weather exposure · ${s.name}</h3>
+ <table class="data"><thead><tr><th>Ship</th><th>Captain</th><th>Storm risk</th><th>Turns in storms</th><th>HP lost</th></tr></thead>
+ <tbody>${s.members.map((m) => `<tr><th>${hullName(m)}</th><td>${m.captain ? officers[m.captain].name : "—"}</td><td>${stormRisk(g, s.p, m)}%</td><td>${m.service?.stormTurns ?? 0}</td><td>${m.service?.stormLoss ?? 0}</td></tr>`).join("")}</tbody></table></div>
+ <p class="hint">Risk applies only in an active storm at this location. Service totals follow each ship. ${history.length === 1 ? "End the turn to start tracking fleet readiness and power." : "Charts show up to 29 turn endings and the current fleet, including changes to its roster."}</p>`;
 }
 export function dossier(
   g: Game,
@@ -291,12 +311,13 @@ export function dossier(
   const info =
     tab === "organize"
       ? ""
-      : tab==="command"?registry(g,s,h)
-      : tab === "tech"
-        ? tree(g, i, s, h, d.tech)
-        : tab === "analytics"
-          ? analytics(s, h, g.turn)
-          : overview(h, s, d, own);
+      : tab === "command"
+        ? registry(g, s, h)
+        : tab === "tech"
+          ? tree(g, i, s, h, d.tech)
+          : tab === "analytics"
+            ? analytics(s, h, g)
+            : overview(h, s, d, own);
   return `<div class="fleetHead"><div><small>${own ? (dock ? dock.name : "At sea") : "Enemy fleet"} · ${s.members.length} / ${LIMIT} ships</small><h1>${s.name} ${fleetBadge(s)}</h1></div>
  <div class="fleetStats">${stat("Power", k.power)}${stat(
    "Broadside",

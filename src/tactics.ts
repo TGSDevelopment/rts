@@ -27,8 +27,8 @@ export function deploy(fleets: Fleet[]): Arena {
   const units = fleets.flatMap((s, side) =>
     s.members.map((h, slot) => ({
       kind: h.kind,
-      name:h.name,
-      captain:h.captain,
+      name: h.name,
+      captain: h.captain,
       hp: h.hp,
       xp: h.xp,
       tech: h.tech,

@@ -72,6 +72,38 @@ The ledger shows movement, hull condition, remaining stores, endurance in hexes,
 - Set **Auto resupply** between 10% and 90% of the recipient’s capacity. At or below the threshold, a mixed fleet sends one supply ship to the nearest reachable stocked friendly port. A lone supply ship can serve another fleet. The ship spends stores, can be intercepted and plots a fresh course to the recipient each turn. It rejoins its original fleet or transfers stores to the assigned fleet while keeping a return reserve. Leave enough supplies for the trip out. Recall a detached ship from Automation.
 - **Providence** is a supply fleet. Bring it alongside a low ship and select **Supply**. The supplier keeps 10 units in reserve. Adjacent friendly ports replenish ships between turns from local stocks. The supply counter in the header totals the stocks of all your ports.
 
+## Weather watch
+
+Check **Ledger → Weather** for storm locations, active turns, radius and the number of your fleets and trade routes in each area. Select a forecast to center the chart. A dashed boundary gives one turn of warning. The solid blue area is active for three turns. All captains receive the same forecasts, including across unexplored water.
+
+Sailing into, within or out of a storm costs two movement points per hex. A fleet with only one move left can still sail one hex. Automated orders and escorted trade follow the same rule. Food costs depend on distance sailed.
+
+Every ship ending a turn inside rolls separately for 6–14 hull damage. A ship cannot fall below 1 HP from weather alone. Shelter applies beside any established outpost or base, including an enemy port. Unclaimed islands give no protection.
+
+| Location | Risk per ship | With Edward Pellew |
+| --- | ---: | ---: |
+| Open water | 40% | 20% |
+| Adjacent to a port | 10% | 5% |
+
+**Overview → Analytics** tracks each ship’s turns in storms and hull damage before repairs. Damage reports go to the owner's log. Reloading preserves both the forecast and the rolls for that turn.
+
+## Ship register and captains
+
+In **Overview → Captains**, select a ship in the register. Use the two name fields to rename the fleet or the selected ship independently. Clear the ship name to restore its class label. The registry number, name, captain and service record stay with a ship when it detaches, joins a fleet or makes a supply run.
+
+Each faction has access to the same six Royal Navy officers. Each player can assign a given officer to one ship at a time. Relieve a captain to post them elsewhere. When a ship is lost, its slot in the roster reopens. Bonuses apply to the commanded ship. Campaign speed is still limited by the slowest ship in formation and extra movement becomes available next turn.
+
+The roster draws on different periods of Royal Navy service. The links below document the historical background at Royal Museums Greenwich. The bonuses are game design choices.
+
+| Officer | Service | Game bonuses |
+| --- | --- | --- |
+| Horatio Nelson | [Boarding actions at Cape St Vincent](https://www.rmg.co.uk/collections/objects/rmgc-object-147864) | +5 power and 0.4 s faster reload |
+| James Cook | [Survey voyages in Endeavour](https://www.rmg.co.uk/collections/research-guides/research-guide-n2-captain-james-cook) | +2 sight hexes and +20 gun range |
+| Edward Pellew | [Rescue at the wreck of Dutton](https://www.rmg.co.uk/collections/objects/rmgc-object-148386) | Half storm risk and +12 battle repair |
+| Thomas Cochrane | [Speedy and El Gamo](https://www.rmg.co.uk/collections/objects/rmgc-object-147935) | +1 campaign speed and +12°/s turn rate |
+| Cuthbert Collingwood | [The leeward column at Trafalgar](https://www.rmg.co.uk/collections/objects/rmgc-object-12040) | +30 gun range and 0.8 s faster reload |
+| William Bligh | [The voyage in Bounty’s launch](https://www.rmg.co.uk/collections/objects/rmgc-object-68956) | +1 sight hex and −1 store per hex, minimum 1 |
+
 ## Fleet command
 
 Each token represents one to five ships. Starting flagships and raiding squadrons have two brigantines and a scout. Open **Overview** to inspect individual hulls. To try the editor immediately, select Golden Gull at the cove or sail The Black Viper two spaces west. Select **Overview → Organize**. You can also open the port and choose any docked fleet.

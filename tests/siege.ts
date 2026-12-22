@@ -196,7 +196,7 @@ test("nearby AI warships sail to relieve a besieged harbor", () => {
   for (const i of [0, 2, 3]) order(g, i, { type: "end" });
   assert.equal(o.siege, undefined);
   assert.equal(o.owner, 1);
-  assert.ok(perspective(g, 0).log.some(line=>line.includes("Relief")));
+  assert.ok(perspective(g, 0).log.some((line) => line.includes("Relief")));
 });
 
 test("only participants see siege details, and sinking the supporting fleet immediately lifts the siege", () => {

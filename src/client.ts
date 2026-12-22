@@ -1,5 +1,4 @@
-import {weatherAt,sailingCost} from "./world.js";
-import {phase} from "./weather.js";
+import { phase } from "./weather.js";
 import { automation, fogSalvo, plot, resetPlot } from "./orders.js";
 import { debrief, reportLink } from "./admiralty.js";
 import type { BattleReport } from "./reports.js";
@@ -13,6 +12,8 @@ import { table, tools, logistics, status } from "./table.js";
 import {
   type Game,
   type Arena,
+  weatherAt,
+  sailingCost,
   type Kind,
   LIMIT,
   type Fleet,
@@ -903,7 +904,11 @@ function panel() {
         break;
       }
     }
-  // Server updates re-render the overlay; keep the reader's place.
+  // Keep unsent names and caret position when a multiplayer snapshot arrives.
+  const register = el("overlay").querySelector<HTMLElement>(".registry");
+  const fields = register?.querySelectorAll("input");
+  const editing = document.activeElement;
+  // Keep the reader's place when replacing a panel.
   const scroll = el("overlay").querySelector("article")?.scrollTop ?? 0;
   const rosterScroll =
     el("overlay").querySelector(".manifest")?.scrollLeft ?? 0;
@@ -938,6 +943,21 @@ function panel() {
     const details = el("overlay").querySelector("details");
     if (details && open) details.open = true;
     if (article) article.scrollTop = scroll;
+  }
+  if (
+    fields &&
+    register?.dataset.ship ===
+      el("overlay").querySelector<HTMLElement>(".registry")?.dataset.ship
+  ) {
+    for (const field of fields) {
+      const next = el(field.id) as HTMLInputElement;
+      if (next.defaultValue !== field.defaultValue || next.disabled) continue;
+      next.value = field.value;
+      if (field === editing) {
+        next.focus({ preventScroll: true });
+        next.setSelectionRange(field.selectionStart, field.selectionEnd);
+      }
+    }
   }
   const roster = el("overlay").querySelector(".manifest");
   if (roster && modal === "manage") {
@@ -1005,14 +1025,15 @@ function clickMap(p: number) {
     return;
   }
   if (v) {
-    const course=s && v.owner!==i && approach(g,s,p);
+    const course = s && v.owner !== i && approach(g, s, p);
     if (
       !g.paused &&
       v.owner !== i &&
       s &&
       !g.players[i].done &&
       canMove(s) &&
-      course && sailingCost(g,s.p,course)<s.mp
+      course &&
+      sailingCost(g, s.p, course) < s.mp
     ) {
       show("attack", v.id);
       return;
@@ -1137,17 +1158,18 @@ document.addEventListener("click", (e) => {
       show(act, num);
       break;
     case "weather":
-      table.ledger=false;
+      table.ledger = false;
       focus(num);
       render();
       break;
     case "renameFleet":
     case "renameShip":
-    case "captain":{
-      if(!s||s.owner!==i||modal!=="manage")break;
-      const serial=s.members[inspector.slot]?.serial;
-      if(act==="captain")send(act,{id:s.id,serial,captain:n==="none"?null:n});
-      else send(act,{id:s.id,serial,name:input(act).trim()});
+    case "captain": {
+      if (!s || s.owner !== i || modal !== "manage") break;
+      const serial = s.members[inspector.slot]?.serial;
+      if (act === "captain")
+        send(act, { id: s.id, serial, captain: n === "none" ? null : n });
+      else send(act, { id: s.id, serial, name: input(act).trim() });
       break;
     }
     case "manage":
@@ -1395,9 +1417,18 @@ function tooltip() {
       " · " +
       range.length * stats(s).burn +
       " supplies";
-  const weather=weatherAt(g,hover);
-  if(weather)label+=(label?" · ":"")+phase(g,weather)+" · turns "+weather.starts+"–"+weather.ends+
-    (range?.length&&s?" · "+Math.min(s.mp,sailingCost(g,s.p,range))+" moves":"");
+  const weather = weatherAt(g, hover);
+  if (weather)
+    label +=
+      (label ? " · " : "") +
+      phase(g, weather) +
+      " · turns " +
+      weather.starts +
+      "–" +
+      weather.ends +
+      (range?.length && s
+        ? " · " + Math.min(s.mp, sailingCost(g, s.p, range)) + " moves"
+        : "");
   if (!label && status(g, hover) < 2)
     label = status(g, hover) ? "Charted · Out of sight" : "Uncharted waters";
   if (!label) return;
@@ -1577,9 +1608,10 @@ canvas.onwheel = (e) => {
   if (!g?.duel) zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
 };
 window.onkeydown = (e) => {
-  if(e.target instanceof HTMLInputElement && e.target.closest(".registry")){
-    if(e.key==="Enter"&&!e.isComposing)e.target.nextElementSibling?.dispatchEvent(new MouseEvent("click",{bubbles:true}));
-    if(e.key==="Escape")e.target.blur();
+  if (e.target instanceof HTMLInputElement && e.target.closest(".registry")) {
+    if (e.key === "Enter" && !e.isComposing)
+      (e.target.nextElementSibling as HTMLButtonElement)?.click();
+    if (e.key === "Escape") e.target.blur();
     return;
   }
   if (isMenuOpen()) return;

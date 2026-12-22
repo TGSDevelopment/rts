@@ -9,8 +9,8 @@ import {
 export type OddsPoint = [seconds: number, chance: number];
 export type ShipOutcome = {
   kind: Kind;
-  name?:string;
-  captain?:import("./captains.js").Officer;
+  name?: string;
+  captain?: import("./captains.js").Officer;
   serial?: number;
   start: number;
   end: number;
@@ -77,7 +77,8 @@ export function recordBattle(
           const u = b?.units.find((v) => v.side === j && v.slot === slot);
           return {
             kind: h.kind,
-                name:h.name,captain:h.captain,
+            name: h.name,
+            captain: h.captain,
             serial: h.serial,
             start: h.hp,
             end: u?.hp ?? (j === winner ? quickHP![slot] : 0),

@@ -1,4 +1,4 @@
-import {officers} from "./captains.js";
+import { officers } from "./captains.js";
 import {
   type Game,
   type Port,
@@ -123,7 +123,7 @@ function oddsChart(r: BattleReport, side: number) {
              (h) =>
                "&lt;br&gt;" +
                (j === side ? "Your " : "Enemy ") +
-               (h.name??specs[h.kind].name) +
+               (h.name ?? specs[h.kind].name) +
                " sunk",
            )
            .join(""),
@@ -157,7 +157,7 @@ export function debrief(r: BattleReport, i: number) {
    "Hull left",
    ships.reduce((n, h) => n + h.end, 0),
  )}${r.manual || r.rounds ? metric("Hits / shots", hits + " / " + shots) + metric("Accuracy", percent(hits, shots)) : ""}</div>
- ${ships.map((h) => `<div class="returnShip">${miniature(h.kind)}<span>${h.name??specs[h.kind].name}${h.serial ? " #" + h.serial : ""}${h.captain?`<small>${officers[h.captain].name}</small>`:""}${r.manual || r.rounds ? `<small>${h.damage} damage dealt</small>` : ""}</span><span>${h.start} → ${h.end} HP<small>${h.end ? (victor ? "Survived" : "Lost at time limit") : h.lostAt === undefined ? "Lost" : "Sunk · " + h.lostAt.toFixed(1) + "s"}</small></span></div>`).join("")}
+ ${ships.map((h) => `<div class="returnShip">${miniature(h.kind)}<span>${h.name ?? specs[h.kind].name}${h.serial ? " #" + h.serial : ""}${h.captain ? `<small>${officers[h.captain].name}</small>` : ""}${r.manual || r.rounds ? `<small>${h.damage} damage dealt</small>` : ""}</span><span>${h.start} → ${h.end} HP<small>${h.end ? (victor ? "Survived" : "Lost at time limit") : h.lostAt === undefined ? "Lost" : "Sunk · " + h.lostAt.toFixed(1) + "s"}</small></span></div>`).join("")}
  </section>`;
    })
    .join("")}</div>

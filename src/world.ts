@@ -1,4 +1,4 @@
-import {bonus,type Officer} from "./captains.js";
+import { bonus, type Officer } from "./captains.js";
 import type { BattleReport, OddsPoint } from "./reports.js";
 import type { Coast, Site, Voyage, Charter } from "./strategy.js";
 import { type Tech, fitted } from "./refit.js";
@@ -101,8 +101,8 @@ export const specs = {
 export type Kind = keyof typeof specs;
 export type Pos = { x: number; y: number };
 export type Hull = {
-  name?:string;
-  captain?:Officer;
+  name?: string;
+  captain?: Officer;
   kind: Kind;
   hp: number;
   xp: number;
@@ -111,6 +111,8 @@ export type Hull = {
   service?: Service;
 };
 export type Service = {
+  stormTurns?: number;
+  stormLoss?: number;
   sailed: number;
   wins: number;
   shots: number;
@@ -279,9 +281,9 @@ type Survey = {
   islands: Record<number, Port>;
   journal: string[];
 };
-export type Storm={p:number;radius:number;starts:number;ends:number};
+export type Storm = { p: number; radius: number; starts: number; ends: number };
 export type Game = {
-  storms?:Storm[];
+  storms?: Storm[];
   reports?: BattleReport[];
   registry?: number;
   charts?: Record<number, Survey>;
@@ -301,8 +303,8 @@ export type Game = {
   result?: { title: string; detail: string; id: number; audience?: number[] };
 };
 export type Order = {
-  name?:string;
-  captain?:Officer|null;
+  name?: string;
+  captain?: Officer | null;
   type: string;
   enabled?: boolean;
   threshold?: number;
@@ -364,7 +366,8 @@ export const relief = (g: Game, o: Port) =>
   );
 export const fleet = (g: Game, i: number) =>
   g.ships.filter((s) => s.owner === i);
-export const consumption=(h:Hull)=>Math.max(1,specs[h.kind].burn-bonus(h).ration);
+export const consumption = (h: Hull) =>
+  Math.max(1, specs[h.kind].burn - bonus(h).ration);
 export function stats(s: Pick<Fleet, "members">) {
   const t = {
     hp: 0,
@@ -399,7 +402,7 @@ export const capacity = (h: Hull) =>
   (fitted(h, "nets") ? 35 : 0) +
   (fitted(h, "hold") ? 50 : 0);
 export const campaignSpeed = (h: Hull) =>
-  specs[h.kind].speed + Number(fitted(h, "topsails"))+bonus(h).speed;
+  specs[h.kind].speed + Number(fitted(h, "topsails")) + bonus(h).speed;
 export const reach = (h: Hull) =>
   (h.kind === "line"
     ? 375
@@ -407,7 +410,9 @@ export const reach = (h: Hull) =>
       ? 340
       : h.kind === "brig"
         ? 305
-        : 260) + (fitted(h, "optics") ? 45 : 0)+bonus(h).reach;
+        : 260) +
+  (fitted(h, "optics") ? 45 : 0) +
+  bonus(h).reach;
 export const reloadTime = (h: Hull) =>
   ((h.kind === "scout"
     ? 62
@@ -416,7 +421,8 @@ export const reloadTime = (h: Hull) =>
       : h.kind === "line"
         ? 118
         : 82) -
-    (fitted(h, "drill") ? 8 : 0)-10*bonus(h).reload) /
+    (fitted(h, "drill") ? 8 : 0) -
+    10 * bonus(h).reload) /
   10;
 export const sailingSpeed = (h: Hull) =>
   specs[h.kind].speed * 6 +
@@ -426,12 +432,16 @@ export const sailingSpeed = (h: Hull) =>
 export const turnRate = (h: Hull) =>
   specs[h.kind].speed * 0.13 +
   0.18 +
-  (((fitted(h, "wheel") ? 15 : 0) + (fitted(h, "rudder") ? 20 : 0)+bonus(h).turn) * Math.PI) /
+  (((fitted(h, "wheel") ? 15 : 0) +
+    (fitted(h, "rudder") ? 20 : 0) +
+    bonus(h).turn) *
+    Math.PI) /
     180;
 export const volley = (h: Hull, bonus = 1) =>
   Math.round(power(h) * 0.61 * bonus);
 export const power = (h: Hull) =>
-  specs[h.kind].power + bonus(h).power +
+  specs[h.kind].power +
+  bonus(h).power +
   (fitted(h, "carriages") ? 3 : 0) +
   (fitted(h, "shot") ? 5 : 0) +
   (fitted(h, "ordnance") ? 7 : 0) +
@@ -452,47 +462,68 @@ export function clearWater(g: Game) {
   if (!sightCache.has(g)) sightCache.set(g, new Set(g.sight.clear));
   return sightCache.get(g);
 }
-export function weatherAt(g:Game,p:number){
-  return g.storms?.find(storm=>storm.ends>=g.turn&&dist(p,storm.p)<=storm.radius);
+export function weatherAt(g: Game, p: number) {
+  return g.storms?.find(
+    (storm) => storm.ends >= g.turn && dist(p, storm.p) <= storm.radius,
+  );
 }
-export function rough(g:Game,p:number){
-  const storm=weatherAt(g,p);
-  return !!storm && storm.starts<=g.turn;
+export function rough(g: Game, p: number) {
+  const storm = weatherAt(g, p);
+  return !!storm && storm.starts <= g.turn;
 }
 // A last unpaired movement point can still buy a hex. Otherwise a one-move
 // formation could never reach shelter. Supplies still burn per hex sailed.
-export function sailingCost(g:Game,from:number,path:number[]){
-  let mp=0;
-  for(const q of path){
-    mp+=rough(g,from)||rough(g,q)?2:1;
-    from=q;
+const stepCost = (g: Game, p: number, q: number) =>
+  rough(g, p) || rough(g, q) ? 2 : 1;
+export function sailingCost(g: Game, from: number, path: number[]) {
+  if (!g.storms?.length) return path.length;
+  let mp = 0;
+  for (const q of path) {
+    mp += stepCost(g, from, q);
+    from = q;
   }
   return mp;
 }
-export function sailingLeg(g:Game,s:Fleet,path:number[]){
-  let mp=s.mp,from=s.p,n=0;
-  while(mp>0 && n<path.length){
-    const to=path[n++];
-    mp-=rough(g,from)||rough(g,to)?2:1;
-    from=to;
+export function sailingLeg(g: Game, s: Fleet, path: number[]) {
+  let mp = s.mp,
+    from = s.p,
+    n = 0;
+  while (mp > 0 && n < path.length) {
+    const to = path[n++];
+    mp -= stepCost(g, from, to);
+    from = to;
   }
-  return path.slice(0,n);
+  return path.slice(0, n);
 }
 export function paths(
   g: Game,
   s: Fleet,
   limit = canMove(s),
   clear = clearWater(g),
-  planning=false,
+  planning = false,
 ) {
   const blocked = new Set([...g.ports, ...g.ships].map((o) => o.p));
   const result = new Map<number, number[]>([[s.p, []]]);
+  const weather =
+    !planning &&
+    g.storms?.some(
+      (b) =>
+        b.starts <= g.turn &&
+        b.ends >= g.turn &&
+        dist(s.p, b.p) <= limit + b.radius,
+    );
   for (const [p, path] of result) {
-    if (path.length >= limit || (!planning && sailingCost(g,s.p,path)>=s.mp)) continue;
+    if (path.length >= limit || (weather && sailingCost(g, s.p, path) >= s.mp))
+      continue;
     for (const q of near(p))
-      if ((!clear || clear.has(q)) && !blocked.has(q)){
-        const prior=result.get(q);
-        if(!prior || (!planning && prior.length===path.length+1 && sailingCost(g,s.p,[...path,q])<sailingCost(g,s.p,prior)))
+      if ((!clear || clear.has(q)) && !blocked.has(q)) {
+        const prior = result.get(q);
+        if (
+          !prior ||
+          (weather &&
+            prior.length === path.length + 1 &&
+            sailingCost(g, s.p, [...path, q]) < sailingCost(g, s.p, prior))
+        )
           result.set(q, [...path, q]);
       }
   }
@@ -522,7 +553,11 @@ export function tradeLane(
 export function approach(g: Game, s: Fleet, p: number, clear = clearWater(g)) {
   let best: number[] | undefined;
   for (const [q, path] of paths(g, s, canMove(s), clear))
-    if (dist(q, p) === 1 && (!best || sailingCost(g,s.p,path)<sailingCost(g,s.p,best))) best = path;
+    if (
+      dist(q, p) === 1 &&
+      (!best || sailingCost(g, s.p, path) < sailingCost(g, s.p, best))
+    )
+      best = path;
   return best;
 }
 export function odds(a: Fleet, b: Fleet) {

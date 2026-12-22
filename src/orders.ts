@@ -144,7 +144,7 @@ export function fogSalvo(b: Salvo, side: number, enemy: Fleet) {
             : hit
               ? "miss"
               : ship >= 0
-                ? (me.ships[ship].name??specs[me.ships[ship].kind].name)
+                ? (me.ships[ship].name ?? specs[me.ships[ship].kind].name)
                 : "unsearched";
       const symbol = reef
         ? "▲"
@@ -204,7 +204,7 @@ export function fogSalvo(b: Salvo, side: number, enemy: Fleet) {
               j +
                 1 +
                 " · " +
-                (h.name??specs[h.kind].name) +
+                (h.name ?? specs[h.kind].name) +
                 " (" +
                 me.layout[j].length +
                 ")",

@@ -214,6 +214,42 @@ try {
   await refit.close();
 
   const admiral = await player(390, 844, { hasTouch: true, isMobile: true });
+  await click(admiral, "manage");
+  await click(admiral, "page-command");
+  await admiral.locator("#renameFleet").fill("The Western Squadron");
+  await click(admiral, "renameFleet");
+  await admiral
+    .locator(".fleetHead h1")
+    .filter({ hasText: "The Western Squadron" })
+    .waitFor();
+  await admiral.locator("#renameShip").fill("HMS Vanguard");
+  await admiral.locator("#renameShip").press("Enter");
+  await admiral
+    .locator(".shipTitle h2")
+    .filter({ hasText: "HMS Vanguard" })
+    .waitFor();
+  await click(admiral, "captain-nelson");
+  await admiral.locator(".officers .posted").waitFor();
+  assert.ok(
+    await admiral
+      .locator("article")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await admiral.reload();
+  await admiral
+    .locator(".ship h2")
+    .filter({ hasText: "The Western Squadron" })
+    .waitFor();
+  await click(admiral, "page-analytics");
+  await admiral
+    .locator(".weatherStats tr")
+    .filter({ hasText: "HMS Vanguard" })
+    .filter({ hasText: "Horatio Nelson" })
+    .waitFor();
+  await click(admiral, "close");
+  await click(admiral, "ledger");
+  await admiral.locator('#ledger [data-act^="weather-"]').first().tap();
+  await admiral.locator("#ledger").waitFor({ state: "hidden" });
   await click(admiral, "fleet");
   await click(admiral, "find-3");
   await click(admiral, "automation");

@@ -1,4 +1,3 @@
-import {weatherAt,dist as hexDistance} from "./world.js";
 import { rankSuffix } from "./refit.js";
 import { rank } from "./colony.js";
 import {
@@ -17,6 +16,8 @@ import {
 } from "./table.js";
 import {
   W,
+  weatherAt,
+  dist as hexDistance,
   H,
   cell,
   col,
@@ -26,7 +27,6 @@ import {
   at,
   land,
   factions,
-  has,
   maxHull,
   reach,
   reloadTime,
@@ -511,7 +511,7 @@ function island(o: Port, t: number) {
     );
   ctx.restore();
 }
-function squadron(g: Game, v: Fleet, i: number, active: boolean, t: number) {
+function squadron(g: Game, v: Fleet, active: boolean, t: number) {
   let { x, y, angle, moving } = position(v, t);
   const z = camera.zoom;
   const dock = g.ports.find(
@@ -567,14 +567,7 @@ function squadron(g: Game, v: Fleet, i: number, active: boolean, t: number) {
     );
   }
   if (z > 0.5 && !moving) {
-    const label =
-      (active || v.owner !== i || v.members.length > 1
-        ? v.name
-        : has(v, "supply")
-          ? "Supply"
-          : has(v, "trade")
-            ? "Merchant"
-            : v.name) + rankSuffix(v);
+    const label = v.name + rankSuffix(v);
     const y = -58,
       sz = 12 / Math.min(z, 1);
     ctx.font = "500 " + sz + "px Inter";
@@ -622,7 +615,12 @@ function background(g: Game, i: number, selection: number, t: number) {
     dim = new Path2D(),
     fog = new Path2D(),
     grid = new Path2D();
-  const weather=(g.storms??[]).map(b=>({b,area:new Path2D(),outline:new Path2D()}));
+  const weather = (g.storms ?? []).map((b) => ({
+    b,
+    area: new Path2D(),
+    outline: new Path2D(),
+    tiles: [] as number[],
+  }));
   const corners = [
     [0, -58],
     [60, -29],
@@ -654,20 +652,31 @@ function background(g: Game, i: number, selection: number, t: number) {
         visible = status(g, p);
       if (z > 0.28 && (visible || !chart)) tile(grid, a.x, a.y);
       if (visible < 2) tile(visible === 0 ? fog : dim, a.x, a.y);
-      const storm=weatherAt(g,p);
-      if(storm){
-        const layer=weather.find(v=>v.b===storm)!;
-        tile(layer.area,a.x,a.y);
-        if(hexDistance(p,storm.p)===storm.radius||!j||!k||j===H-1||k===W-1)
-          for(let edge=0;edge<6;edge++){
-            const [x,y]=corners[edge],[ex,ey]=corners[(edge+1)%6];
-            const next=near(p).find(q=>{
-              const at=screen(q);
-              return Math.abs(at.x-a.x-(x+ex)*z)<0.1&&Math.abs(at.y-a.y-(y+ey)*z)<0.1;
+      const storm = weatherAt(g, p);
+      if (storm) {
+        const layer = weather.find((v) => v.b === storm)!;
+        layer.tiles.push(p);
+        tile(layer.area, a.x, a.y);
+        if (
+          hexDistance(p, storm.p) === storm.radius ||
+          !j ||
+          !k ||
+          j === H - 1 ||
+          k === W - 1
+        )
+          for (let edge = 0; edge < 6; edge++) {
+            const [x, y] = corners[edge],
+              [ex, ey] = corners[(edge + 1) % 6];
+            const next = near(p).find((q) => {
+              const at = screen(q);
+              return (
+                Math.abs(at.x - a.x - (x + ex) * z) < 0.1 &&
+                Math.abs(at.y - a.y - (y + ey) * z) < 0.1
+              );
             });
-            if(next!==undefined && weatherAt(g,next)===storm)continue;
-            layer.outline.moveTo(a.x+x*z,a.y+y*z);
-            layer.outline.lineTo(a.x+ex*z,a.y+ey*z);
+            if (next !== undefined && weatherAt(g, next) === storm) continue;
+            layer.outline.moveTo(a.x + x * z, a.y + y * z);
+            layer.outline.lineTo(a.x + ex * z, a.y + ey * z);
           }
       }
     }
@@ -691,46 +700,81 @@ function background(g: Game, i: number, selection: number, t: number) {
   ctx.strokeStyle = chart ? "#623b202e" : "#bedfee2e";
   ctx.lineWidth = 0.8;
   ctx.stroke(grid);
-  for(const {b,area,outline} of weather){
-    const brewing=b.starts>g.turn,{x,y}=screen(b.p);
-    const ink=chart?(brewing?"#80511e":"#273b5d"):(brewing?"#edc485":"#a3c6ff");
+  for (const { b, area, outline, tiles } of weather) {
+    if (!tiles.length) continue;
+    const brewing = b.starts > g.turn;
+    // Anchor the stamp in nearby open water without covering ships or port labels.
+    const bounds = chart
+      ? deskBounds()
+      : { left: 0, right: w, upper: 117, lower: h };
+    const obstacles = [...g.ships, ...g.ports].map((v) => screen(v.p));
+    const anchor = tiles
+      .sort((a, c) => hexDistance(a, b.p) - hexDistance(c, b.p))
+      .find((p) => {
+        const { x, y } = screen(p);
+        return (
+          x > bounds.left + 60 &&
+          x < bounds.right - 60 &&
+          y > bounds.upper + 30 &&
+          y < bounds.lower - 55 &&
+          !obstacles.some(
+            (v) => Math.abs(v.x - x) < 88 && Math.abs(v.y - y) < 72,
+          )
+        );
+      });
+    const ink = chart
+      ? brewing
+        ? "#80511e"
+        : "#273b5d"
+      : brewing
+        ? "#edc485"
+        : "#a3c6ff";
     ctx.save();
-    if(chart)paperClip();
-    ctx.fillStyle=brewing?"#d1873626":"#283e7259";
+    if (chart) paperClip();
+    ctx.fillStyle = brewing ? "#d1873626" : "#283e7259";
     ctx.fill(area);
-    ctx.strokeStyle=ink;
-    ctx.lineWidth=brewing?1.5:2;
-    if(brewing)ctx.setLineDash([6,4]);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = brewing ? 1.5 : 2;
+    if (brewing) ctx.setLineDash([6, 4]);
     ctx.stroke(outline);
     ctx.setLineDash([]);
     ctx.save();
     ctx.clip(area);
-    ctx.globalAlpha=brewing?0.16:0.31;
-    ctx.lineWidth=1;
+    ctx.globalAlpha = brewing ? 0.16 : 0.31;
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    const step=brewing?27:16;
-    for(let j=0;j<h;j+=step)
-      for(let k=(j*7)%step;k<w+step;k+=step){
-        ctx.moveTo(k,j);
-        ctx.lineTo(k-4,j+7);
+    const step = brewing ? 27 : 16;
+    for (let j = 0; j < h; j += step)
+      for (let k = (j * 7) % step; k < w + step; k += step) {
+        ctx.moveTo(k, j);
+        ctx.lineTo(k - 4, j + 7);
       }
     ctx.stroke();
     ctx.restore();
-    // A spiral stamp stays legible on the overview and on the sea chart.
-    ctx.translate(x,y);
-    ctx.scale(Math.max(.38,Math.min(z,1)),Math.max(.38,Math.min(z,1)));
-    ctx.fillStyle=ink;
-    for(let n=0;n<3;n++){
+    const { x, y } = screen(anchor ?? b.p);
+    ctx.translate(x, y);
+    ctx.scale(Math.max(0.38, Math.min(z, 1)), Math.max(0.38, Math.min(z, 1)));
+    ctx.fillStyle = ink;
+    for (let n = 0; n < 3; n++) {
       ctx.beginPath();
-      ctx.moveTo(3,3);
-      ctx.bezierCurveTo(25,2,19,-23,-5,-27);
-      ctx.bezierCurveTo(12,-18,12,-5,3,3);
+      ctx.moveTo(3, 3);
+      ctx.bezierCurveTo(25, 2, 19, -23, -5, -27);
+      ctx.bezierCurveTo(12, -18, 12, -5, 3, 3);
       ctx.fill();
-      ctx.rotate(TAU/3);
+      ctx.rotate(TAU / 3);
     }
-    if(z>.26){
-      ctx.fillRect(-54,28,108,18);
-      text((brewing?"BREWING":"STORM")+" · T"+b.starts+"–"+b.ends,0,37,10,chart?"#fff1ce":"#142139");
+    if (z > 0.26 && anchor !== undefined) {
+      ctx.translate(0, 30);
+      const fontScale = 1 / Math.max(0.38, Math.min(z, 1));
+      ctx.scale(fontScale, fontScale);
+      ctx.fillRect(-55, 0, 110, 16);
+      text(
+        (brewing ? "BREWING" : "STORM") + " · T" + b.starts + "–" + b.ends,
+        0,
+        8,
+        10,
+        chart ? "#fff1ce" : "#142139",
+      );
     }
     ctx.restore();
   }
@@ -892,7 +936,7 @@ export function draw(
         ctx.stroke();
       }
       shipMark(ctx, v, p, z, i, v === selected, p.moving);
-    } else squadron(g, v, i, v === selected, t);
+    } else squadron(g, v, v === selected, t);
   }
   if (chart && z < 0.41 && !moving) overviewLabels(ctx, g, i, screen);
   for (const o of g.ports) {
@@ -938,11 +982,19 @@ export function mini(el: HTMLCanvasElement, g: Game, i: number) {
       c.fillRect(a.x * sx - 3, a.y * sy - 3, 6, 6);
     }
   }
-  for(const b of g.storms??[]){
-    const {x,y}=world(b.p);
-    c.fillStyle=b.starts>g.turn?"#ffc05477":"#8facff99";
+  for (const b of g.storms ?? []) {
+    const { x, y } = world(b.p);
+    c.fillStyle = b.starts > g.turn ? "#ffc05477" : "#8facff99";
     c.beginPath();
-    c.ellipse(x*sx,y*sy,b.radius*dx*sx,b.radius*dy*sy,0,0,TAU);
+    c.ellipse(
+      x * sx,
+      y * sy,
+      b.radius * dx * sx,
+      b.radius * dy * sy,
+      0,
+      0,
+      TAU,
+    );
     c.fill();
   }
   for (const o of g.ports) {

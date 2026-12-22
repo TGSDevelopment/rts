@@ -4644,3 +4644,19 @@ article.salvo.setup { width: min(540px,98vw); }
   .manifest button {max-width:200px;}
   .port.navy .tabs button {padding-inline:3px;}
 }
+
+.onPaper .ship h2 {white-space:normal;max-width:310px;}
+.onPaper .ship > small {white-space:normal;overflow-wrap:anywhere;}
+.ship .actions button {white-space:normal;overflow-wrap:anywhere;}
+.weatherStats {margin-top:14px;overflow-x:auto;}
+.weatherStats h3 {overflow-wrap:anywhere;}
+.weatherStats .data {min-width:525px;}
+.weatherStats th {overflow-wrap:anywhere;}
+.ship .insignia {white-space:nowrap;}
+.registry input:focus {outline:1px solid var(--brass);}
+@media (min-width:701px) {
+  .onPaper .ship {grid-template-columns:minmax(110px,auto) max-content auto;}
+}
+@media (min-width:741px) and (max-width:980px) {
+  .port.navy .tabs button {gap:4px;padding-inline:3px;font-size:12px;}
+}
