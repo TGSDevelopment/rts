@@ -25,6 +25,7 @@ import {
   recruitment,
 } from "./colony.js";
 
+import {focusOf} from "./strategy.js";
 export const capacity = 5;
 export const hullWork: Record<Kind, number> = {
   scout: 16,
@@ -92,8 +93,8 @@ export function productivity(g: Game, o: Port) {
     supply,
     labor,
     mood,
-    yard: rate(2 * level(o, "drydock")),
-    training: rate(3 * level(o, "barracks")),
+    yard: rate(2 * level(o, "drydock")+(focusOf(o)?.yard??0)),
+    training: rate(3 * level(o, "barracks")+(focusOf(o)?.training??0)),
   };
 }
 export type Lane = "yard" | "training";

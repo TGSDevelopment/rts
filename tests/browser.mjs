@@ -409,6 +409,9 @@ try {
   await click(a, "ports");
   await click(a, "port-1298");
   await click(a, "tab-improve");
+  await a.locator(".portRoles summary").click();
+  await click(a,"specialize-1298-arsenal");
+  await a.getByText(/Island specialization · Naval arsenal/).waitFor();
   await click(a, "improve-1298-cottages");
   await a.locator(".work .pips b.on").first().waitFor();
   await a.locator('[data-act="tab-improve"]').press("ArrowRight");

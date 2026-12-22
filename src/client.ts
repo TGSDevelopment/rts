@@ -1165,6 +1165,9 @@ document.addEventListener("click", (e) => {
       if (innerWidth < 830) table.ledger = false;
       choose(vessel(g, num), true);
       break;
+    case "specialize":
+      send(act,{id:num,specialty:k});
+      break;
     case "appoint":{
       const value=(key:string)=>(el("auto-"+key) as HTMLInputElement).value;
       send("governor",{id:num,reserve:Number(value("reserve")),kind:value("kind"),quota:Number(value("quota")),floor:Number(value("floor"))});

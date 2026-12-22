@@ -207,3 +207,20 @@ test("privateer victories survive multiple reports and award future XP", () => {
   assert.deepEqual(s.honors, ["hunt"]);
   assert.equal(perspective(g, 0).reports?.length, 5);
 });
+
+test("island roles have a real tradeoff, a cost and a cooldown",()=>{
+ const g=game(),o=g.ports[0],initial=yields(o),cash=g.players[0].gold;
+ const choose=(specialty:"arsenal"|"fortress",i=0)=>order(g,i,{type:"specialize",id:o.p,specialty});
+ assert.throws(()=>choose("arsenal",1));
+ choose("arsenal");
+ assert.equal(g.players[0].gold,cash-120);
+ assert.equal(yields(o).wood,initial.wood-3);
+ assert.throws(()=>choose("fortress"));
+ for(let n=0;n<8;n++)end(g);
+ const before=battery(o,g.turn);
+ choose("fortress");
+ const after=battery(o,g.turn);
+ assert.equal(after.max,before.max+20);
+ assert.equal(after.damage,before.damage+6);
+ assert.equal(o.specialty,"fortress");
+});

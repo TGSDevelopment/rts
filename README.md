@@ -195,6 +195,12 @@ Open **Ports → The Admiralty**, use the ledger or press **P**. Sort by product
 
 **Governor** in the Admiralty can automatically order one ship design and train sailors at the selected port. Set a faction-wide ship target, a spare crew target after outstanding commissions and a minimum gold reserve. Zero disables either target. The governor checks all pending orders and only fills idle queues. Automatic recruitment leaves at least 20 settlers. Stopping new orders leaves existing projects in place. Capture removes the former governor.
 
+## Island specialization
+
+Open **Improvements → Island specialization** to assign one role for 120 gold and 35 timber. Each choice has a cost in lost output or morale, shown before purchase. Reassign after eight turns. An occupied island retains its role.
+
+Naval arsenals speed construction, military garrisons speed training and fortresses bolster batteries. Agricultural colonies, timber colonies and commercial ports emphasize one resource. Pirate havens exchange morale for gold and training. Administrative centers gain morale and income at the expense of shipbuilding.
+
 ## Islands and coastal defenses
 
 New maps have roughly 130 islands across 4,480 hexes. The starting coves have matching opportunities. Farther out, randomly positioned islands sit at least five hexes apart. Ironwood forests produce 5 extra timber, fruit groves 12 extra stores and silver veins 14 extra gold per turn before efficiency. Barrier reefs add 8 shore damage and 12 battery strength. Older saves retain their existing islands and receive basic batteries at occupied ports.

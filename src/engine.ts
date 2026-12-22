@@ -11,7 +11,7 @@ import { commandRegistry } from "./captains.js";
 import { startSalvo, playSalvo } from "./salvo.js";
 import { recordBattle, rewards, sampleOdds } from "./reports.js";
 import {
-  tradeGold,
+  tradeGold,specialties,roleDelay,
   branches,
   battery,
   shoreDamage,
@@ -536,6 +536,17 @@ export function order(g: Game, i: number, a: Order) {
     }
     return;
   }
+  if(a.type==="specialize"){
+    const key=a.specialty;
+    requireRule(o&&o.owner===i&&!o.siege);
+    requireRule(key&&Object.hasOwn(specialties,key)&&key!==o.specialty,"Choose a different specialization.");
+    requireRule(!roleDelay(g,o),"This port is still adapting to its last specialization.");
+    spend(g,i,120,35);
+    o.specialty=key;
+    o.redesigned=g.turn;
+    log(g,o.name+" became a "+specialties[key].name+".",i);
+    return;
+  }
   if(a.type==="governor"){
     requireRule(o&&o.owner===i&&!o.siege);
     return appoint(o,a);
@@ -838,6 +849,12 @@ function bot(g: Game, i: number) {
   if(fleet(g,i).length+ordered<5 && pl.gold>=200 && pl.wood>=40){
     const b=bases.find(o=>!o.yard?.length && berth(g,o)!==undefined);
     if(b)build(g,b,b.level===2?"brig":"scout");
+  }
+  const unassigned=bases.find(o=>!o.specialty);
+  if(g.turn>=5&&unassigned&&pl.gold>=420&&pl.wood>=100){
+    spend(g,i,120,35);
+    unassigned.specialty=({timber:"timber",silver:"market",orchard:"farms",reef:"fortress",cove:"arsenal"} as const)[unassigned.site??"cove"];
+    unassigned.redesigned=g.turn;
   }
   // Invest surplus in one island improvement a turn, keeping a war chest.
   const plan = bases

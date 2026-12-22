@@ -22,6 +22,7 @@ import {
   designs,
   canBuild,
 } from "./colony.js";
+import {focusOf,specialties,roleEffects,roleDelay,type Specialty} from "./strategy.js";
 import { cost, supplyColor } from "./resources.js";
 
 export function projectStatus(g: Game, o: Port, j: Project, rate: number) {
@@ -67,7 +68,7 @@ export function workshop(g: Game, o: Port, lane: Lane) {
   return `<section class="workshop">
    <div class="workTitle"><strong>${yard ? "Shipyard" : "Crew training"} · ${list.length}/${capacity}</strong><b>${rate} work / turn</b></div>
    <details><summary>${net.label} · Supply ${net.score}/100</summary>
-   <p>Port ${rates.base} · ${yard ? "Drydock +" + 2 * level(o, "drydock") : "Barracks +" + 3 * level(o, "barracks")} · Supply ${net.bonus >= 0 ? "+" : ""}${net.bonus} · Labor −${rates.labor}% · Mood −${rates.mood}%</p>
+   <p>Port ${rates.base} · ${yard ? "Drydock +" + 2 * level(o, "drydock") : "Barracks +" + 3 * level(o, "barracks")} · Specialization ${focusOf(o)?.[lane]??0} · Supply ${net.bonus >= 0 ? "+" : ""}${net.bonus} · Labor −${rates.labor}% · Mood −${rates.mood}%</p>
    <p>${o.stock} stores on hand. Received ${net.cargo} from ${net.partners} ports over five turns. Only delivered cargo counts.</p>
    </details>
    ${tasks}
@@ -166,7 +167,7 @@ export function admiralty(g: Game, i: number) {
  <div class="yardSort">${heading}</div>${collection || "<p>Establish an outpost to start production.</p>"}
  ${
    o
-     ? `<div class="commandTools"><strong>${o.name}</strong><button data-act="port-${o.p}">${o.siege ? "Defend" : "Port overview"}</button>
+     ? `<div class="commandTools"><strong>${o.name}${o.specialty?" · "+specialties[o.specialty].name:""}</strong><button data-act="port-${o.p}">${o.siege ? "Defend" : "Port overview"}</button>
  ${o.siege ? "" : `${train}<button data-act="openYard-${o.p}">Order ships</button>`}</div>
  ${o.siege ? "" : governor(o, g.players[i].done || !!g.paused)}<div class="commandQueues">${workshop(g, o, "yard")}${workshop(g, o, "training")}</div>`
      : ""
@@ -192,5 +193,12 @@ export function governor(o: Port, locked: boolean) {
  ${field("floor", "Keep gold in reserve", policy?.floor ?? 250, 5000)}
  <button class="gold" data-act="appoint-${o.p}" ${disabled}>Save orders</button>
  ${policy ? `<button data-act="dismissGov-${o.p}" ${disabled}>Stop new orders</button>` : ""}</div>
+ </details>`;
+}
+export function roles(g:Game,o:Port){
+ const p=g.players[o.owner], delay=roleDelay(g,o);
+ return `<details class="governor portRoles"><summary>Island specialization · ${focusOf(o)?.name??"Unassigned"}</summary>
+ <p>Choose one role for 120 gold and 35 timber. It stays with the island after conquest. ${delay?"Available again in "+delay+" turns.":"You can change roles after eight turns."}</p>
+ <div>${(Object.keys(specialties) as Specialty[]).map(k=>`<button data-act="specialize-${o.p}-${k}" aria-pressed="${o.specialty===k}" ${delay||o.specialty===k||p.done||g.paused||p.gold<120||p.wood<35?"disabled":""}>${specialties[k].name}<span>${roleEffects(k)}</span></button>`).join("")}</div>
  </details>`;
 }

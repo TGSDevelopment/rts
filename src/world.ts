@@ -1,6 +1,6 @@
 import { bonus, type Officer } from "./captains.js";
 import type { BattleReport, OddsPoint } from "./reports.js";
-import type { Coast, Site, Voyage, Charter } from "./strategy.js";
+import type { Coast, Site, Voyage, Charter,Specialty } from "./strategy.js";
 import { type Tech, fitted } from "./refit.js";
 export const W = 80,
   H = 56;
@@ -221,6 +221,8 @@ export type Port = {
   stock: number;
   art: number;
   site?: Site;
+  specialty?:Specialty;
+  redesigned?:number;
   coast?: Partial<Record<Coast, number>>;
   breach?: number;
   silenced?: number;
@@ -338,6 +340,7 @@ export type Order = {
   kind?: Kind;
   escorts?: Kind[];
   work?: Work;
+  specialty?:Specialty;
   coast?: Coast;
   charter?: Charter;
   tech?: Tech;

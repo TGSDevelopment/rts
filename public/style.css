@@ -4649,3 +4649,8 @@ button.supplyKey {position:absolute;top:125px;left:50%;transform:translateX(-50%
 .governor input,.governor select {display:block;width:100%;background:#0e222b;border:1px solid var(--rule);padding:8px;margin-top:6px;color:var(--ivory);font-size:16px;height:42px;}
 .governor button {height:42px;}
 .governor p {margin:0 0 12px;line-height:1.5;}
+
+.portRoles>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));gap:8px;}
+.portRoles button {height:auto;flex-direction:column;align-items:start;text-align:left;gap:6px;padding:12px;color:#f4e3bc;font:17px Georgia;white-space:normal;}
+.portRoles button span {font:12px/1.5 Inter;color:var(--muted);}
+.portRoles button[aria-pressed=true] {opacity:1;border-color:var(--mint);background:#50887542;}

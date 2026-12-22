@@ -1,4 +1,4 @@
-import { coastalLevel, branches, site } from "./strategy.js";
+import { coastalLevel, branches, site,focusOf } from "./strategy.js";
 import { extraRepairs } from "./refit.js";
 import {
   type Game,
@@ -249,6 +249,8 @@ export function happiness(g: Game, o: Port) {
 
 export function morale(g: Game, o: Port) {
   const f: Factor[] = [["Baseline", 45]];
+  const role=focusOf(o);
+  if(role?.morale)f.push([role.name,role.morale]);
   if (o.level === 2) f.push(["Base garrison", 10]);
   if (level(o, "fort")) f.push(["Fort", 12 * level(o, "fort")]);
   if (g.ships.some((s) => s.owner === o.owner && dist(s.p, o.p) === 1))
@@ -285,6 +287,8 @@ export function yields(o: Port) {
       ["Plantation", 5 * level(o, "plantation")],
     ],
   };
+  const role=focusOf(o);
+  if(role)for(const k of ["gold","food","wood"] as const)if(role[k])parts[k].push([role.name,role[k]]);
   if (o.site === "silver") parts.gold.push([site(o).name, 14]);
   if (o.site === "timber") parts.wood.push([site(o).name, 5]);
   if (o.site === "orchard") parts.food.push([site(o).name, 12]);
@@ -400,6 +404,7 @@ export function facade(o: Port, seen?: number): Port {
     level: o.level,
     stock: 0,
     reportedRank: rank(o),
+    specialty:o.specialty,
     site: o.site,
     coast: o.coast ? { ...o.coast } : undefined,
     breach: o.breach,

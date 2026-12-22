@@ -10,7 +10,7 @@ import {
   type Inspector,
 } from "./fleet.js";
 import { shipRank } from "./refit.js";
-import {workshop} from "./workshop.js";
+import {workshop,roles} from "./workshop.js";
 import {capacity as queueLimit,estimate,hullWork} from "./production.js";
 import { harbor, type Draft, newDraft } from "./harbor.js";
 import { amount, cost, type Resource } from "./resources.js";
@@ -609,7 +609,7 @@ function portScreen(g: Game, i: number, o: Port, tab: PortTab, draft: Draft) {
   if (tab === "defense") str += fortifications(g, o);
   if (tab === "overview")
     str += hint(site(o).name + " · " + site(o).effect) + overview(g, i, o);
-  if (tab === "improve") str += improvements(g, i, o);
+  if (tab === "improve") str += roles(g,o)+improvements(g, i, o);
   if (tab === "shipyard") str += harbor(g, i, o, draft);
   if (tab === "ledger") str += analytics(g, o);
   return str;

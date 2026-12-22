@@ -288,6 +288,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "specialization",
+    title: "Island specialization",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Give each island a distinct role, from a naval arsenal to a pirate haven.",
+    notes: [
+      "Choose one of eight roles under Improvements. Review the benefits and tradeoffs before spending 120 gold and 35 timber.",
+      "Roles survive capture. You can change a role after eight turns.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",
