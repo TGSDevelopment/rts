@@ -12,15 +12,16 @@
     "test": "npm run build && node --test dist/tests/*.js"
   },
   "dependencies": {
-    "ws": "^8.20.0",
     "@fontsource/cinzel": "^5.2.0",
-    "@fontsource/inter": "^5.2.0"
+    "@fontsource/inter": "^5.2.0",
+    "peerjs": "1.5.5",
+    "ws": "^8.20.0"
   },
   "devDependencies": {
-    "typescript": "~5.9.3",
-    "@types/ws": "^8.18.1",
     "@types/node": "^22.19.17",
+    "@types/ws": "^8.18.1",
     "playwright": "1.62.1",
-    "prettier": "^3.6.0"
+    "prettier": "^3.6.0",
+    "typescript": "~5.9.3"
   }
 }
