@@ -97,6 +97,11 @@ try {
     const game=JSON.parse(localStorage.getItem("blackwake-local-"+JSON.parse(sessionStorage.seat).code)).game;
     return [game.seed,game.turn,game.players[1].human,game.rules.pace];
   }),[0,1,true,"epic"]);
+  await click(history,"menu");
+  await click(history,"new");
+  await click(history,"configure");
+  await history.locator(".campaignOptions[open]").waitFor();
+  assert.equal(await history.inputValue('[name="difficulty"]'),"hard");
   await history.close();
   const gallery = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -137,6 +142,8 @@ try {
   await gallery.getByText(/Production Fast/).waitFor();
   await gallery.tap('article [data-act="factions"]');
   await gallery.getByRole("heading",{name:"Deliver 1,000 stores"}).waitFor();
+  assert.equal(await gallery.locator(".standingRow progress").count(),4);
+  assert.equal(await gallery.locator("#hud").evaluate(h=>h.inert),true);
   await click(gallery,"close");
   await click(gallery,"ports");
   await click(gallery,"admiralty");
@@ -158,6 +165,7 @@ try {
   await click(gallery,"diplomacy");
   await click(gallery,"commercial-1");
   await gallery.getByText("Peace through turn 6").waitFor();
+  await gallery.locator(".ratified").getByText("6 turns remaining").waitFor();
   await gallery.close();
 
   // The roadmap opens from the title screen and flags changes since the last visit.

@@ -158,6 +158,10 @@ export function menuError(error: string) {
   draw();
 }
 
+export function openSetup() {
+  go("new");
+  root().querySelector(".campaignOptions")?.setAttribute("open","");
+}
 function go(next: View) {
   view = next;
   notice = "";
@@ -213,8 +217,7 @@ function choose(act: string) {
       const v = honors()[n];
       if (v?.seed === undefined) return;
       Object.assign(form, v.rules, { seed: String(v.seed) });
-      go("new");
-      root().querySelector("details")?.setAttribute("open","");
+      openSetup();
       return;
     }
     case "solo":

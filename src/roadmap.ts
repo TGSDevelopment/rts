@@ -408,6 +408,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "command-detail",
+    title: "Orders from the quarterdeck",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "See your objective, rivals and production settings at a glance in the campaign menu.",
+    notes: [
+      "Compare faction progress, treaty costs and remaining terms. Research now distinguishes active work, completed fields and doctrines.",
+      "Open custom rules from New solo campaign. The handbook now covers governors, research, dispatches and advanced resources.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

@@ -1158,6 +1158,15 @@ export const help = `
 <p>Open Faction standings for your campaign goal, or outlast every rival. Drag the sea to pan. Scroll or pinch to zoom. Use the minimap to jump, or the toolbar to find fleets, ports, routes and the log.</p>
 <h3>Sail & settle</h3>
 <p>Select a ship and click a dotted hex. Try Windrunner near Palm Key. Move alongside an island with a scout or warship, save one movement and click the island. Recruit and build by selecting a friendly port. A base doubles income and unlocks warships.</p>
+<h3>The Admiralty</h3>
+<p>Open Ports → The Admiralty or press P. Sort your ports by output or supplies, review jobs, and dispatch orders while ships are at sea. A governor keeps your chosen reserve and ship targets across all ports while respecting the gold you set aside.</p>
+<p>Actual deliveries in the last five turns improve supply. The supply map shows each port’s score. Send loaded ships from different ports to speed up construction and training. A siege suspends work.</p>
+<h3>Research and doctrine</h3>
+<p>Study one field at a time. A working port keeps research going and naval bases increase its pace. Your first completed study unlocks a permanent doctrine. Compare the bonuses before committing.</p>
+<h3>Advanced economy</h3>
+<p>Under advanced rules, check Treasury in the Admiralty. New ships consume iron. Attacks require powder. Crew, officers and ship maintenance cost gold every turn. Buy emergency shipments before committing your fleet.</p>
+<h3>Diplomacy and dispatches</h3>
+<p>Open Diplomacy in the game menu for truces and trade pacts. A gold dot on the log signals a dispatch. Check the requirements and deadline before spending gold on a project.</p>
 <h3>Island economy</h3>
 <p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, barracks, taverns, forts, cottages and lighthouses. Each lighthouse level extends port sight by one hex. Each building can reach improvement level 1 at an outpost or 3 at a base. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
 <h3>Harbor</h3><p>Two improvements unlock brigantines at an outpost. A naval base unlocks frigates immediately. Four improvement levels at a base unlock ships of the line. Inspect a design’s profile or deck plan, then queue a single ship or stage up to five to launch together. Train crew from Overview while ships are built. Drydocks speed construction and barracks speed training. Regular deliveries help both. A finished ship waits for crew and a berth. One fleet takes one berth. Closing the port discards any unbuilt drafts.</p>

@@ -8,9 +8,9 @@ import type { BattleReport } from "./reports.js";
 import { site, battery } from "./strategy.js";
 import { inspect, fleetBadge, hullName, type FleetPage } from "./fleet.js";
 import { isTech, shipRank, fittings } from "./refit.js";
-import {objective,standings,options as campaignOptions,defaults} from "./campaign.js";
+import {objective,options as campaignOptions,defaults} from "./campaign.js";
 import {dispatchView} from "./dispatch.js";
-import {diplomacy} from "./embassy.js";
+import {diplomacy,ranking} from "./embassy.js";
 import {peaceful} from "./diplomacy.js";
 import {powderFor} from "./economy.js";
 import {academy} from "./academy.js";
@@ -93,6 +93,7 @@ import {
 import { LocalSocket } from "./local.js";
 import {
   initMenu,
+  openSetup,
   openMenu,
   closeMenu,
   menuError,
@@ -522,6 +523,7 @@ function show(id: string, n = -1) {
 }
 function panel() {
   document.body.classList.toggle("reviewing", !!review);
+  el("hud").inert = !!(review || modal || (g?.duel && !g.duel.live));
   if (review) {
     const overlay = el("overlay");
     if (!overlay.querySelector('[data-battle="' + review.id + '"]')) {
@@ -774,14 +776,7 @@ function panel() {
         break;
       case "factions":
         title = objective(g).label;
-        body = button("diplomacy","Diplomacy","wide")+hint((objective(g).note+" Eliminate all opponents to win under any rule.").trim())+factions
-          .map((f, j) =>
-            rowItem(
-              f.name + "<small>" + f.perk + "</small>",
-              standings(g)[j]+(objective(g).target?" / "+objective(g).target:" points"),
-            ),
-          )
-          .join("");
+        body = ranking(g,i);
         break;
       case "win":
         if(g.practice){
@@ -806,32 +801,38 @@ function panel() {
         title = "Audio settings";
         body = soundSettings() + button("menu", "Back to game menu", "wide");
         break;
-      case "menu":
+      case "menu": {
         title = "Blackwake";
+        const rules = g.rules ?? defaults;
+        const link = (key:string, label:string, mark:string) =>
+          button(key, icon(mark)+"<span>"+label+"</span>", "menuLink");
         body =
-          hint(
-            "Campaign " +
-              state.code +
-              " · Turn " +
-              g.turn +
-              " · Saved on the host",
-          ) +
-          hint(objective(g).label+" · Rivals "+campaignOptions.difficulty[g.rules?.difficulty??"normal"]+" · Production "+campaignOptions.pace[(g.rules??defaults).pace]+" · Storms "+campaignOptions.weather[(g.rules??defaults).weather])+
-          button("load", "Resume saved game", "wide") +
-          button("admiralty","The Admiralty","wide") +
-          button("factions", "Faction standings", "wide") +
-          button("diplomacy","Diplomacy","wide")+
-          button("new", "New solo campaign", "wide") +
-          button("multi", "Multiplayer", "wide") +
-          button("sound", "Audio settings", "wide") +
-          button("help", "How to play", "wide") +
-          button("mainMenu", "Return to main menu", "wide");
+          `<div class="briefing"><small>Turn ${g.turn} · ${esc(state.code)} · ${offline ? "Browser save" : "Host save"}</small>
+           <strong>${objective(g).label}</strong>
+           <div><span>Rivals ${campaignOptions.difficulty[rules.difficulty ?? "normal"]}</span>
+           <span>Production ${campaignOptions.pace[rules.pace]}</span>
+           <span>Storms ${campaignOptions.weather[rules.weather]}</span></div></div>` +
+          '<div class="commandLinks">' +
+          link("admiralty","The Admiralty","ports") +
+          link("research","Research","compass") +
+          link("factions","Faction standings","crown") +
+          link("diplomacy","Diplomacy","routes") +
+          link("log","Captain’s log","log") +
+          link("fleet","Fleet list","fleet") +
+          "</div><h3>Game options</h3><div class=\"commandLinks\">" +
+          link("load","Resume saved game","next") +
+          link("new","New solo campaign","move") +
+          link("multi","Multiplayer","multi") +
+          link("sound","Audio settings","music") +
+          link("help","How to play","help") +
+          link("mainMenu","Return to main menu","menu") + "</div>";
         break;
+      }
       case "load":
         title = "Resume saved game";
         body =
           hint(
-            "Recent seats in this browser. The original server must be running.",
+            offline ? "Recent campaigns saved on this device." : "Recent seats in this browser. The original server must be running.",
           ) +
           saves()
             .map((save, j) =>
@@ -861,8 +862,9 @@ function panel() {
         title = "New solo campaign";
         body =
           hint(
-            "Choose your faction. Your recent campaigns remain available from the game menu.",
+            "Choose a faction for a quick start with standard rules, or customize your campaign.",
           ) +
+          button("configure", icon("settings")+"Campaign rules & map seed","wide") +
           factions
             .map((f, j) =>
               rowItem(
@@ -960,7 +962,7 @@ function panel() {
       ? document.activeElement.dataset.act
       : null;
   el("overlay").innerHTML = title
-    ? '<div class="veil"><article data-panel="' + (g?.duel ? "battle" : esc(modal)) + '"' +
+    ? '<div class="veil"><article role="dialog" aria-modal="true" aria-label="' + esc(title) + '" data-panel="' + (g?.duel ? "battle" : esc(modal)) + '"' +
       (wide
         ? modal === "manage"
           ? ' class="port navy"'
@@ -978,6 +980,7 @@ function panel() {
     portTab,
     modal === "manage" ? inspector.page : "",
   ].join();
+  el("hud").inert = !!title;
   if (view === lastView) {
     const article = el("overlay").querySelector("article");
     restoreSections?.();
@@ -1350,6 +1353,10 @@ document.addEventListener("click", (e) => {
     }
     case "repeatDrill":
       if(drill)launch(drill,location.host);
+      break;
+    case "configure":
+      toMainMenu();
+      openSetup();
       break;
     case "mainMenu":
       toMainMenu();

@@ -4,7 +4,7 @@ export function dispatchView(g: Game, i: number) {
   const p = g.players[i],
     d = p.dispatch;
   const archive = p.chronicle?.length
-    ? `<details class="chronicle"><summary>Campaign history · ${p.chronicle.length}</summary>${p.chronicle.map((v) => `<p>Turn ${v.turn} · ${v.text}</p>`).join("")}</details>`
+    ? `<details class="chronicle"><summary>Campaign history · ${p.chronicle.length}</summary>${p.chronicle.map((v) => `<p><b>Turn ${v.turn}</b>${v.text}</p>`).join("")}</details>`
     : "";
   if (!d) return archive;
   const o = land(g, d.port);
@@ -15,7 +15,8 @@ export function dispatchView(g: Game, i: number) {
  <div class="commandHead"><small>${o.name} · Turn ${g.turn}</small><h2>${entry.title}</h2></div>
  <p>${entry.story}</p>
  <b>${d.funded ? "Report due on turn " + d.due : "Choose before turn " + d.due}</b>
- <p>${entry.condition} ${d.funded ? "Checked on turn " + d.due + "." : "Checked three turns after funding."} Reward · ${entry.reward}.</p>
+ <div class="terms"><div><strong>Conditions</strong><p>${entry.condition} ${d.funded ? "Checked on turn " + d.due + "." : "Checked three turns after funding."}</p></div><div><strong>Reward</strong><p>${entry.reward}.</p></div></div>
+ ${o.siege ? "<p>Orders suspended during the siege.</p>" : !d.funded && p.gold<entry.cost ? "<p>Funding requires "+(entry.cost-p.gold)+" more gold.</p>" : ""}
  ${
    d.funded
      ? `<p>${ready(o, d) ? "Requirement currently met" : "Requirement outstanding"}</p>`
