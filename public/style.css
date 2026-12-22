@@ -412,14 +412,31 @@ article,
   backdrop-filter: blur(4px);
 }
 #loading {
-  background: #091c21;
-  color: #dcc493;
-  font: 700 18px Cinzel;
-  align-content: center;
-  gap: 16px;
+  --harbor: url(paintings/lanterns.webp);
+  background:
+    linear-gradient(transparent 58%, #050d18f2),
+    #091c21 var(--harbor) center / cover no-repeat;
+  color: #f9ecd1;
+  font: 700 clamp(16px, 2vw, 22px) Cinzel, Georgia, serif;
+  text-align: center;
+  text-shadow: 0 2px 8px #000;
+  letter-spacing: 0.08em;
+  align-content: end;
+  padding: 0 20px max(7dvh, env(safe-area-inset-bottom));
 }
-#loading .rose {
-  font-size: 62px;
+#loading::before {
+  content: "✦";
+  color: #edcc8b;
+  font: 32px Georgia, serif;
+  width: min(64vw, 320px);
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, transparent, #edcc8b 38%, transparent 38% 62%, #edcc8b 62%, transparent)
+    center / 100% 1px no-repeat;
+}
+@media (orientation: portrait) {
+  #loading {
+    --harbor: url(paintings/lanterns-portrait.webp);
+  }
 }
 article {
   position: relative;
@@ -3452,10 +3469,9 @@ article.debrief {
   }
 }
 
-/* Title screen. A painting from voyages.png fills the screen; the menu rides a dark tide on the left. */
+/* Title paintings are composed for controls on the left or below the subject. */
 #menu {
   --tide: 4 14 19;
-  --focus: 0.64;
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -3465,51 +3481,36 @@ article.debrief {
 #menu[hidden] {
   display: none;
 }
-#menu .backdrop {
+#menu .backdrop,
+#menu .scene {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 1.8s ease 0.2s;
 }
-#menu .backdrop.ready {
-  opacity: 1;
-}
-/* Each cell keeps its 2.25:1 shape and covers the screen. --x keeps the subject near --focus. */
 #menu .scene {
-  --x: var(--cx);
-  --w: max(100vw, 225vh);
-  --h: max(100vh, 44.45vw);
-  position: absolute;
-  width: var(--w);
-  height: var(--h);
-  left: clamp(
-    100vw - var(--w),
-    var(--focus) * 100vw - var(--w) * var(--x),
-    0px
-  );
-  top: calc((100vh - var(--h)) * 0.45);
-  background: url(voyages.png) no-repeat;
-  background-size: 200% 300%;
-  background-position: calc(var(--col) * 100%) calc(var(--row) * 50%);
-  transform-origin: calc(var(--x) * 100%) 55%;
+  transform-origin: 78% 40%;
   opacity: 0;
   transition: opacity 2.4s ease;
-  animation: menuDrift 26s linear forwards;
+}
+#menu .scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 92% 40%;
 }
 #menu .scene.shown {
   opacity: 1;
+  animation: menuDrift 26s linear forwards;
+}
+#menu .scene:first-child {
+  transition-duration: 0.45s;
 }
 #menu .scene.held {
   animation: none;
-  transform: scale(1.03);
   transition: none;
 }
 @keyframes menuDrift {
-  from {
-    transform: scale(1.04);
-  }
   to {
-    transform: scale(1.13);
+    transform: scale(1.05);
   }
 }
 #menu .tide {
@@ -3529,15 +3530,6 @@ article.debrief {
       transparent 50%,
       rgb(var(--tide) / 0.55) 100%
     );
-}
-/* Fine grain hides how far the paintings are enlarged. */
-#menu .tide::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.1;
-  mix-blend-mode: overlay;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 #menu .helm {
   position: relative;
@@ -3805,8 +3797,8 @@ article.debrief {
 }
 #menu .gallery button {
   position: relative;
-  width: 24px;
-  height: 18px;
+  width: 40px;
+  height: 44px;
   padding: 0;
   background: none;
   border: 0;
@@ -3814,7 +3806,7 @@ article.debrief {
 #menu .gallery button::after {
   content: "";
   position: absolute;
-  inset: 8px 3px auto;
+  inset: 50% 5px auto;
   height: 2px;
   background: rgb(237 232 217 / 0.35);
 }
@@ -3824,58 +3816,92 @@ article.debrief {
 #menu .gallery [aria-current]::after {
   background: var(--brass);
 }
-@media (max-width: 760px) {
-  #menu {
-    --focus: 0.5;
-  }
-  /* On phones the painting fills the upper screen and the menu sits below it. */
+@media (orientation: portrait) {
   #menu .scene {
-    --x: var(--nx);
-    --h: 62vh;
-    --w: calc(62vh * 2.25);
-    top: 0;
+    transform-origin: 50% 25%;
+  }
+  #menu .scene img {
+    object-position: center 12%;
   }
   #menu .tide {
     background: linear-gradient(
       0deg,
-      rgb(var(--tide)) 0,
-      rgb(var(--tide) / 0.9) 40%,
-      rgb(var(--tide) / 0.25) 60%,
-      transparent 76%
+      rgb(var(--tide) / 0.97) 0,
+      rgb(var(--tide) / 0.85) 40%,
+      transparent 64%
     );
   }
   #menu .helm {
     justify-content: flex-end;
-    padding: 16px;
+    padding: 20dvh clamp(14px, 5vw, 40px) max(12px, env(safe-area-inset-bottom));
   }
   #menu .mark h1 {
-    font-size: 44px;
+    font-size: clamp(38px, 12vw, 64px);
   }
   #menu .mark p {
+    margin-top: 6px;
     font-size: 16px;
   }
   #menu .mark::after {
-    margin-top: 16px;
+    margin-top: 12px;
   }
   #menu .deck {
-    margin-top: 16px;
+    margin-top: 8px;
+    max-width: 480px;
   }
   #menu .deck.sub {
     margin-left: 0;
     padding: 14px 16px 16px;
   }
+  #menu .list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    padding: 0;
+  }
+  #menu .list + .list {
+    margin-top: 0;
+    border-top: 1px solid rgb(213 185 129 / 0.14);
+  }
   #menu .item {
-    font-size: 20px;
-    padding: 5px 0;
+    font-size: clamp(17px, 5vw, 22px);
+    min-height: clamp(44px, 6.5dvh, 60px);
+    padding: 4px 0;
+  }
+  #menu .item:has(small) {
+    grid-column: 1 / -1;
   }
   #menu .edition {
     margin-top: 0;
+    padding: 10px 136px 0 0;
+    overflow-wrap: anywhere;
   }
-  #menu .plate {
+  #menu figcaption {
     display: none;
   }
+  #menu .plate {
+    bottom: env(safe-area-inset-bottom);
+    right: 8px;
+  }
 }
-@media (max-height: 640px) and (min-width: 761px) {
+@media (max-height: 640px) and (orientation: landscape) {
+  #menu .helm {
+    padding-block: 14px;
+  }
+  #menu .mark h1 {
+    font-size: 36px;
+  }
+  #menu .mark p,
+  #menu .deck,
+  #menu .mark::after {
+    margin-top: 8px;
+  }
+  #menu .edition {
+    padding-top: 6px;
+  }
+  #menu figcaption {
+    display: none;
+  }
   #menu .item {
     font-size: 19px;
     padding: 4px 0;
@@ -3890,8 +3916,8 @@ article.debrief {
   #menu .scene {
     animation: none;
   }
-  #menu .scene {
-    transform: scale(1.03);
+  #menu .scene.shown {
+    animation: none;
     transition: none;
   }
   #menu .item,

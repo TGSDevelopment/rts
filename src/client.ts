@@ -1538,7 +1538,7 @@ function frame(time: number) {
 function launch(msg: Record<string, unknown>, address: string) {
   closeMenu();
   const loading = el("loading");
-  loading.innerHTML = '<div class="rose">✦</div>Charting waters…';
+  loading.textContent = "Charting waters…";
   loading.style.display = "grid";
   host = address;
   auto = true;

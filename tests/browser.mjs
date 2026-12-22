@@ -29,6 +29,35 @@ function click(page, act) {
   return page.click('[data-act="' + act + '"]');
 }
 try {
+  const gallery = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  gallery.setDefaultTimeout(7000);
+  gallery.on("pageerror", (e) => errors.push(e));
+  await gallery.goto(url);
+  for (const portrait of [true, false]) {
+    const suffix = portrait ? "-portrait.webp" : ".webp";
+    if (!portrait) await gallery.setViewportSize({ width: 844, height: 390 });
+    await gallery.waitForFunction((suffix) => {
+      const loading = document.querySelector("#loading");
+      return getComputedStyle(loading).backgroundImage.includes(
+        "lanterns" + suffix,
+      );
+    }, suffix);
+    for (const [i, scene] of ["passage", "watch", "broadside"].entries()) {
+      if (i) await gallery.tap(`[data-menu="scene-${i}"]`);
+      await gallery.waitForFunction((file) => {
+        const img = document.querySelector("#menu .scene.shown:last-child img");
+        return img?.naturalWidth && img.currentSrc.endsWith(file);
+      }, scene + suffix);
+    }
+    await gallery.tap('[data-menu="scene-0"]');
+  }
+  await gallery.close();
+
   const phone = await player(390, 844, {
     isMobile: true,
     hasTouch: true,

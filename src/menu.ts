@@ -19,50 +19,21 @@ type Options = {
 };
 type View = "main" | "new" | "load" | "host" | "join" | "settings" | "help";
 
-// Cells of public/voyages.png (2 columns x 3 rows). cx is the subject's
-// horizontal center within the painting; nx is the narrower crop for phones.
 const scenes = [
   {
-    cell: [1, 2],
-    cx: 0.62,
-    nx: 0.8,
-    title: "Broadside at dusk",
-    line: "A ship of the line rakes a burning rival as the sun drops into the gulf.",
+    art: "passage",
+    title: "First light in the Narrows",
+    line: "A corsair frigate clears the channel on the last of the ebb.",
   },
   {
-    cell: [1, 1],
-    cx: 0.55,
-    nx: 0.55,
-    title: "Running the squall",
-    line: "A red-sailed corsair brig holds her course through a Caribbean storm.",
+    art: "watch",
+    title: "The lookout",
+    line: "From the old battery, a captain counts the sails in the strait.",
   },
   {
-    cell: [0, 1],
-    cx: 0.45,
-    nx: 0.42,
-    title: "The silver galleon",
-    line: "A treasure ship carries the season\u2019s silver before the trade winds.",
-  },
-  {
-    cell: [0, 2],
-    cx: 0.5,
-    nx: 0.42,
-    title: "Guns of the citadel",
-    line: "A harbor battery keeps watch over the anchorage below.",
-  },
-  {
-    cell: [0, 0],
-    cx: 0.66,
-    nx: 0.78,
-    title: "Landfall",
-    line: "A scout sloop sights an uncharted island and its falls.",
-  },
-  {
-    cell: [1, 0],
-    cx: 0.45,
-    nx: 0.35,
-    title: "Market at the quay",
-    line: "Sugar, timber and rum change hands at a colonial port.",
+    art: "broadside",
+    title: "The midnight broadside",
+    line: "A flash of gunfire gives away the flagship’s position.",
   },
 ];
 const HOLD = 15000;
@@ -105,12 +76,6 @@ export function initMenu(o: Options) {
     "<p>Corsairs of the Archipelago</p></div>" +
     '<div class="deck"></div><footer class="edition"></footer></main>' +
     '<figure class="plate"><figcaption></figcaption><div class="gallery"></div></figure>';
-  const art = new Image();
-  art.src = "voyages.png";
-  art
-    .decode()
-    .then(() => node.querySelector(".backdrop")!.classList.add("ready"))
-    .catch(() => {});
   node.addEventListener("click", (e) => {
     const act = (e.target as HTMLElement).closest<HTMLElement>("[data-menu]")
       ?.dataset.menu;
@@ -165,17 +130,21 @@ function show(n: number, restart = false) {
   scene = (n + scenes.length) % scenes.length;
   const back = root().querySelector(".backdrop")!;
   const s = scenes[scene];
-  const layer = document.createElement("div");
-  layer.className = "scene";
-  layer.style.setProperty("--col", String(s.cell[0]));
-  layer.style.setProperty("--row", String(s.cell[1]));
-  layer.style.setProperty("--cx", String(s.cx));
-  layer.style.setProperty("--nx", String(s.nx));
-  if (still()) layer.classList.add("held");
-  const old = [...back.children];
+  const layer = document.createElement("picture");
+  layer.className = still() ? "scene held" : "scene";
+  layer.innerHTML =
+    `<source media="(orientation: portrait)" srcset="paintings/${s.art}-portrait.webp">` +
+    `<img alt="" src="paintings/${s.art}.webp">`;
+  const img = layer.querySelector("img")!;
+  // Keep the previous painting visible while the next one downloads.
+  img.onload = () => {
+    if (back.lastElementChild !== layer) return;
+    const old = [...back.children].filter((v) => v !== layer);
+    layer.classList.add("shown");
+    setTimeout(() => old.forEach((v) => v.remove()), still() ? 0 : 2600);
+  };
+  img.onerror = () => layer.remove();
   back.append(layer);
-  requestAnimationFrame(() => layer.classList.add("shown"));
-  setTimeout(() => old.forEach((v) => v.remove()), still() ? 0 : 2600);
   root().querySelector("figcaption")!.innerHTML =
     "<b>" + s.title + "</b><span>" + s.line + "</span>";
   root().querySelector(".gallery")!.innerHTML = scenes

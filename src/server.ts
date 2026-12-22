@@ -65,6 +65,14 @@ const files: Record<string, string> = {
       "buildings",
     ].map((f) => ["/" + f + ".png", "public/" + f + ".png"]),
   ),
+  ...Object.fromEntries(
+    ["passage", "watch", "broadside", "lanterns"].flatMap((scene) =>
+      ["", "-portrait"].map((suffix) => {
+        const path = "/paintings/" + scene + suffix + ".webp";
+        return [path, "public" + path];
+      }),
+    ),
+  ),
   "/title.woff2":
     "node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2",
   "/body.woff2":
@@ -75,6 +83,7 @@ const mime: Record<string, string> = {
   css: "text/css",
   js: "text/javascript",
   png: "image/png",
+  webp: "image/webp",
   woff2: "font/woff2",
 };
 export function server(save = true) {
@@ -88,7 +97,7 @@ export function server(save = true) {
     }
     res.writeHead(200, {
       "Content-Type": mime[path.split(".").at(-1)!],
-      "Cache-Control": path.endsWith("png")
+      "Cache-Control": path.endsWith("png") || path.endsWith("webp")
         ? "public, max-age=86400"
         : "no-cache",
     });

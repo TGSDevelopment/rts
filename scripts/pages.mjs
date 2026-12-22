@@ -6,7 +6,7 @@ const out = "site";
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 for (const f of readdirSync("public"))
-  if (f !== "index.html") cpSync("public/" + f, out + "/" + f);
+  if (f !== "index.html") cpSync("public/" + f, out + "/" + f, { recursive: true });
 for (const f of readdirSync("dist/src"))
   if (f.endsWith(".js") && f !== "server.js") cpSync("dist/src/" + f, out + "/" + f);
 cpSync("node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2", out + "/title.woff2");

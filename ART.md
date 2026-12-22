@@ -2,6 +2,54 @@
 
 Created with the built-in imagegen tool.
 
+## public/paintings/
+
+The menu uses `passage`, `watch` and `broadside`. The loading screen uses `lanterns`. Each scene has separate landscape (`name.webp`, 1672 × 941) and portrait (`name-portrait.webp`, 941 × 1672) paintings. Encoded at WebP quality 90 without resizing.
+
+Each generation used the shared prompt followed by a scene, an orientation and the corresponding composition instructions.
+
+### Shared prompt
+
+An original full-bleed hand-painted oil illustration for the historical naval grand strategy game Blackwake, Caribbean archipelago circa 1720. The visual drama and narrative specificity of a classic historical strategy game loading screen. Museum-quality maritime realism with bravura visible directional brushwork, broken colour, thick scumbled highlights over rich transparent deep blue shadows, convincing human scale, precise focal detail, broad atmospheric peripheral shapes. Cinematic lighting, palpable weather, beautifully restrained palette. It must look like a real oil painting, not CGI or a photo. One image only. No typography, text, logos, UI, lettering, framing, matte, panel divisions or signature.
+
+### Scenes
+
+**passage**
+
+First light in the Narrows. View just above the waves, heroic three-quarter bow view of a dark oak corsair frigate beating out of a Caribbean channel toward the viewer, leaning under magnificent wind-filled ivory square sails glowing amber in the first rays of dawn. A single long vermilion swallowtail pennant lashes across the sky. Crewmembers the size of pinpoints, taut rigging, warm gunport trim, cold jade waves exploding into curling foam at the prow. A sliver of limestone headland, tiny escort ship in the mist, a shaft of apricot sunlight breaking through great slate blue rain clouds. The ship is the unmistakable protagonist.
+
+**watch**
+
+The two original compositions show a lookout scanning a fleet from a stone coastal battery. Both versions were revised with this edit prompt.
+
+Edit this original Blackwake oil painting. Replace the entire foreground lookout with a broad-shouldered, weathered male Caribbean privateer captain circa 1720 with deep brown skin, a strong angular profile, substantial closely curled salt-and-pepper beard, short curly black hair graying at the temples, no earring. He is in his late forties, seen from behind and in profile facing left, looking through a period dark vellum-covered draw-tube spyglass with wooden collars and small brass fittings. Show believable hands, anatomy and equipment. Give him a dark brown cocked felt hat, loose early eighteenth-century deep blue civilian wool coat with broad turned cuffs, plain brass buttons, unadorned shoulders, linen shirt, leather baldric and subdued red wool sash. No later dress uniform, epaulettes or modern equipment. Keep the precise original framing, aspect ratio, dark space for the menu, colors, scale, cannon, stone lookout tower, distant ships, tropical seascape, and expressive brushwork. No words, logos, borders or interface.
+
+**broadside**
+
+The Midnight Broadside. Seen from low above the rolling surf, a mighty broadside view of a dark seventeenth-century ship of the line, tattered red ensign and black square sails silhouetted against ragged indigo clouds and a brilliant pale full moon. A thunderous staggered line of blinding white and orange cannon flashes exploding along the gun deck, lighting the lower sails from below in a startling fiery glow. Dense billows of gun smoke roll over black water, whirling sparks and a second faint enemy silhouette far away. Strong horizontal shape of the hull. Vigorous sweeping diagonal strokes of cold midnight sea and wind-whipped foam catch the vermilion reflections. Deep cobalt blue, scarlet and burnished copper.
+
+**lanterns**
+
+Lanterns of Port Mercy. View looking along the busy quay of an eighteenth century Caribbean harbor at blue hour, an intimate, luminous narrative. In the middle distance the high ornate stern of a great trading ship moored beside a stone wharf, warm orange cabin windows reflected as broken streaks on deep ultramarine harbor water, a small boat ferrying sailors. Clustered ochre buildings and bell tower on the hill, a lavender and coral twilight sky with a sickle moon. On the dock in the foreground two small silhouettes of sailors rolling a barrel past a swinging golden lantern. Dense masts and rigging lace the sky.
+
+### Orientation and composition
+
+**Landscape menu**
+
+Wide panoramic 16:9 desktop wallpaper composition. Compose the dominant subject entirely in the RIGHT half with its center at 69 percent across, 43 percent down. Keep the left 37 percent as an uninterrupted dark low-contrast atmospheric vista for later game controls. No hard divisions.
+
+**Portrait menu**
+
+Tall portrait 9:16 full-screen phone composition. Special vertical composition. Place the complete main subject prominently in the UPPER half, focal point at 50 percent across and 30 percent down from the top, clearly legible within the top 48 percent. The lower half recedes into dark atmospheric foreground texture, allowing a separate game menu to be added later.
+
+**Landscape loading screen**
+
+Wide panoramic 16:9 desktop wallpaper composition. Compose the main scene in the central two thirds with strong depth. Reserve the bottom 18 percent for naturally dark restful water and dock shadows.
+
+**Portrait loading screen**
+
+Tall portrait 9:16 full-screen phone composition. Compose the main scene in the central two thirds with strong depth. Reserve the bottom 18 percent for naturally dark restful water and dock shadows.
+
 ## public/islands.png
 
 Use case: stylized-concept. Create a square transparent game sprite atlas of EXACTLY FOUR separate high quality Caribbean island dioramas arranged neatly in a 2 by 2 grid. Each is isolated and fully inside its own equal square quadrant with transparent margins. Each sprite is wider than tall. No backgrounds or sky, NO text or borders. Isometric perspective, elevated aerial view looking down 42 degrees across a tropical archipelago. Premium painterly stylized realistic 3D strategy video game art, dramatic sunny afternoon light from upper left, beautiful rich emerald green tropical foliage, bright sunlit limestone cliff rocks, warm white golden sand, individual palms with shadows. Narrow ring of shallow luminous aqua turquoise water with white foamy surf all around each coast fading quickly into transparency. Top LEFT: a spectacular large crescent horseshoe island pirate fortress, castle watchtowers, red tile roofs, many detailed buildings and timber docks clustered around a sheltered central turquoise cove open toward viewer, high jagged rocky peaks at back, tiny black pirate flags. Top RIGHT: wild uninhabited lush jungle island, with two high mountainous crags and a small waterfall, beach. Bottom LEFT: small low flat desert sand islet atoll with 5 tall palm trees, few boulders. Bottom RIGHT: medium tropical island with a small timber outpost trading port, several little thatched cabins with red roofs, palms, rocks, wooden dock. Consistent scale within each quadrant, beautiful chunky shapes legible as game pieces. No ships. No square bases, no hexagons.
