@@ -1,0 +1,744 @@
+import {
+  type Game,
+  type Fleet,
+  type Arena,
+  stats,
+  warship,
+  has,
+  LIMIT,
+  type Port,
+  type Kind,
+  price,
+  specs,
+  factions,
+  ports,
+  fleet,
+  dist,
+  defended,
+  guard,
+} from "./world.js";
+import {
+  captureCrew,
+  effect,
+  efficiency,
+  happiness,
+  housing,
+  income,
+  labor,
+  level,
+  maxLevel,
+  morale,
+  recruitment,
+  repairCost,
+  repairRate,
+  workCost,
+  workOrder,
+  works,
+  yields,
+} from "./colony.js";
+import { hue, lineChart, drivers, tile, meter } from "./charts.js";
+
+export const esc = (s: string) =>
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const shapes: Record<string, string> = {
+  fleet: '<path d="M12 2v15m-2-13L4 14h6zm4 1v9h7zM2 17h20l-4 4H6z"/>',
+  ports:
+    '<circle cx="12" cy="5" r="3"/><path d="M12 8v13m-5-11h10M2 14q10 14 20 0m-20 4v-4h4m12 0h4v4"/>',
+  routes:
+    '<circle cx="5" cy="18" r="3"/><circle cx="19" cy="5" r="3"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h5m-3-3 3 3-3 3"/>',
+  log: '<path d="M4 3h16v18H4a2 2 0 0 1 0-4h16M6 3v14m4-9h6m-6 4h4"/>',
+  multi:
+    '<circle cx="9" cy="8" r="3.5"/><path d="M2 20q0-7 7-7t7 7zm14-15q6 3 0 6m1 3q5 0 5 6h-3"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  target:
+    '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/>',
+  hp: '<path d="m12 2 9 4v5q-1 7-9 11-8-4-9-11V6z"/><path d="m8 12 3 3 5-6"/>',
+  food: '<path d="M3 4h18v16H3zm1 1 16 14M20 5 4 19"/>',
+  move: '<path d="m20 3-5 18-4-8-9-3z"/>',
+  sword:
+    '<path d="m3 21 5-5m-4-2 6 6m-3-4L19 3l2 1-1 4L9 18M3 3l4 1 4 4m5 5 2 3m-4 4 6-6m-4 2 5 5M3 3l1 4 4 4"/>',
+  next: '<path d="m6 5 7 7-7 7m8-14 7 7-7 7"/>',
+  close: '<path d="M5 5l14 14M19 5 5 19"/>',
+  mouse: '<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m17 7-3 7-7 3 3-7z"/>',
+  crown: '<path d="M4 16 2 5l6 5 4-7 4 7 6-5-2 11zM5 20h14"/>',
+};
+export function icon(id: string) {
+  return (
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">' +
+    shapes[id] +
+    "</svg>"
+  );
+}
+const rose =
+  '<svg class="rose" viewBox="-22 -22 44 44" fill="none" stroke="currentColor"><circle r="17"/><circle r="14" opacity=".5"/>' +
+  Array.from(
+    { length: 8 },
+    (_, j) =>
+      '<g transform="rotate(' +
+      j * 45 +
+      ") scale(" +
+      (j % 2 ? 0.67 : 1) +
+      ')"><path d="M0-22 4-4 0 0-4-4Z"/><path d="M0-22 4-4 0 0Z" fill="currentColor"/></g>',
+  ).join("") +
+  '<circle r="2" fill="#192225"/></svg>';
+export const button = (
+  act: string,
+  label: string,
+  cl = "",
+  title = "",
+  disabled = false,
+) =>
+  '<button data-act="' +
+  act +
+  '" class="' +
+  cl +
+  '" ' +
+  (title ? 'title="' + title + '" aria-label="' + title + '"' : "") +
+  (disabled ? " disabled" : "") +
+  ">" +
+  label +
+  "</button>";
+export const rowItem = (left: string, right: string) =>
+  '<div class="row"><div>' + left + "</div>" + right + "</div>";
+export const hint = (s: string) => '<p class="hint">' + s + "</p>";
+export function header(g: Game, i: number, name: string, code: string) {
+  const p = g.players[i],
+    inc = income(g, i);
+  const resources = [
+    p.gold,
+    p.wood,
+    ports(g, i).reduce((n, o) => n + o.stock, 0),
+    p.crew,
+  ]
+    .map((v, j) => {
+      const label = ["Gold", "Timber", "Stores", "Crew"][j],
+        gain = [inc.gold, inc.wood, inc.food, 0][j];
+      return (
+        '<div class="resource" title="' +
+        label +
+        '"><small>' +
+        label +
+        "</small><div>" +
+        v.toLocaleString("en-US") +
+        (gain ? "<em> " + (gain > 0 ? "+" : "−") + Math.abs(gain) + "</em>" : "") +
+        "</div></div>"
+      );
+    })
+    .join("");
+  return (
+    '<header><button data-act="factions" title="' +
+    esc(name) +
+    '" class="identity">' +
+    rose +
+    "<span><b>Blackwake</b><small>" +
+    factions[i].name +
+    '</small></span></button><div class="riches">' +
+    resources +
+    "</div><nav>" +
+    button(
+      "multi",
+      icon("multi") + "<span>" + (code || "Multiplayer") + "</span>",
+      "multiplayer",
+      "Multiplayer",
+    ) +
+    button("help", icon("help"), "plain", "How to play") +
+    button("menu", icon("menu"), "plain", "Game menu") +
+    "</nav></header><aside>" +
+    ["fleet", "ports", "routes", "log"]
+      .map((k, j) =>
+        button(
+          k,
+          icon(k) +
+            "<span>" +
+            ["Fleets", "Ports", "Trade", "Log"][j] +
+            "</span>",
+          "tool",
+          ["Fleets", "Ports", "Trade routes", "Captain’s log"][j],
+        ),
+      )
+      .join("") +
+    "</aside>"
+  );
+}
+export function bottom(g: Game, i: number) {
+  return (
+    '<div id="controls"><div class="zoom">' +
+    button("home", icon("target"), "plain", "Center selection") +
+    button("in", "+", "plain", "Zoom in") +
+    button("out", "−", "plain", "Zoom out") +
+    '</div><canvas id="mini" title="Click to navigate" width="420" height="218"></canvas></div><div class="turn"><span>Turn ' +
+    g.turn +
+    "</span>" +
+    button(
+      "end",
+      (g.players[i].done ? "Waiting…" : "End Turn") + icon("next"),
+      "gold",
+      "End turn",
+      g.players[i].done || !!g.duel || !!g.paused,
+    ) +
+    "</div>"
+  );
+}
+function portrait(k: Kind) {
+  const n = k === "brig" ? 0 : k === "frigate" ? 1 : k === "scout" ? 2 : 3;
+  return (
+    '<span class="hullIcon" style="background-position:' +
+    (n % 2 ? "right" : "left") +
+    " " +
+    (n >= 2 ? "bottom" : "top") +
+    '"></span>'
+  );
+}
+const datum = (name: string, value: string | number) =>
+  "<div><small>" + name + "</small>" + value + "</div>";
+export function shipCard(g: Game, i: number, s: Fleet) {
+  const k = stats(s),
+    own = s.owner === i,
+    dock = ports(g, i).find((o) => dist(o.p, s.p) === 1);
+  const actions: string[] = [];
+  if (own && !g.players[i].done && !g.paused) {
+    if (s.route || s.escort)
+      actions.push(button("cancel", "Stop " + (s.route ? "route" : "escort")));
+    if (dock && k.hp < k.max)
+      actions.push(button("repair-" + dock.p, "Repair · 40g 12t"));
+    if (dock && s.food < k.cap)
+      actions.push(button("refuel-" + dock.p, "Resupply"));
+    if (has(s, "trade") && !s.route && !s.escort)
+      actions.push(button("route", "Set trade route"));
+    if (has(s, "supply"))
+      for (const v of fleet(g, i))
+        if (dist(s.p, v.p) === 1 && v.food < stats(v).cap)
+          actions.push(button("transfer-" + v.id, "Supply " + v.name));
+    if (!s.route && !s.escort && warship(s)) {
+      for (const v of fleet(g, i))
+        if (v.route && guard(g, v) === v && dist(s.p, v.p) === 1)
+          actions.push(button("escort-" + v.id, "Escort " + v.name));
+      for (const o of g.ports)
+        if (o.owner !== i && dist(s.p, o.p) === 1)
+          actions.push(
+            button(
+              "island-" + o.p,
+              o.owner < 0 ? "Establish outpost" : "Capture port",
+              "gold",
+            ),
+          );
+    }
+  }
+  return (
+    '<section class="ship">' +
+    button("clear", icon("close"), "dismiss", "Deselect") +
+    "<small>" +
+    (own
+      ? dock
+        ? "Moored · " + dock.name
+        : "At sea"
+      : factions[s.owner].name) +
+    " &nbsp; / &nbsp; " +
+    s.members.length +
+    (s.members.length === 1 ? " ship" : " ships") +
+    "</small><h2>" +
+    s.name +
+    '</h2><div class="summary">' +
+    datum("Power", k.power) +
+    datum("Hull", k.hp + " / " + k.max) +
+    datum("Stores", own ? s.food + " / " + k.cap : "—") +
+    datum("Moves", own ? s.mp + " / " + k.speed : "—") +
+    '</div><div class="roster">' +
+    s.members
+      .map((h) =>
+        button(
+          "manage",
+          portrait(h.kind),
+          "member",
+          specs[h.kind].name + " · " + h.hp + " HP",
+        ),
+      )
+      .join("") +
+    button("manage", own && dock ? "Edit fleet" : "Fleet details", "inspect") +
+    "</div>" +
+    (actions.length
+      ? '<div class="actions">' + actions.join("") + "</div>"
+      : "") +
+    "</section>"
+  );
+}
+export function manage(g: Game, i: number, s: Fleet) {
+  const dock = ports(g, i).find((o) => dist(o.p, s.p) === 1);
+  const edit =
+    s.owner === i && dock && !s.route && !s.escort && !g.players[i].done;
+  const k = stats(s);
+  let out = hint(
+    s.members.length +
+      " / " +
+      LIMIT +
+      " ships · " +
+      k.power +
+      " power · " +
+      k.speed +
+      " moves · " +
+      k.burn +
+      " stores per hex",
+  );
+  if (!edit)
+    out += hint(
+      s.owner !== i
+        ? "Enemy fleet"
+        : !dock
+          ? "Sail beside a friendly port to change this fleet."
+          : g.players[i].done
+            ? "Wait for the next turn."
+            : "End the current assignment before editing.",
+    );
+  out += s.members
+    .map((h, j) =>
+      rowItem(
+        specs[h.kind].name +
+          "<small>" +
+          h.hp +
+          " / " +
+          specs[h.kind].hp +
+          " hull · " +
+          h.xp +
+          " XP</small>",
+        edit && s.members.length > 1
+          ? button("detach-" + j, "Detach")
+          : portrait(h.kind),
+      ),
+    )
+    .join("");
+  if (edit && dock && s.members.length < LIMIT) {
+    const options = fleet(g, i).filter(
+      (v) =>
+        s !== v &&
+        dist(v.p, dock.p) === 1 &&
+        !v.route &&
+        !v.escort &&
+        v.members.length + s.members.length <= LIMIT,
+    );
+    if (options.length)
+      out +=
+        "<h3>Merge at " +
+        dock.name +
+        "</h3>" +
+        options
+          .map((v) =>
+            rowItem(
+              v.name + " · " + v.members.length,
+              button("merge-" + v.id, "Merge"),
+            ),
+          )
+          .join("");
+    out += "<h3>Build into fleet</h3>";
+    for (const kind of Object.keys(specs) as Kind[]) {
+      if (dock.level < 2 && ["brig", "frigate"].includes(kind)) continue;
+      const v = specs[kind];
+      out += rowItem(
+        v.name +
+          "<small>" +
+          v.crew +
+          " crew · +" +
+          v.power +
+          " power · " +
+          (Math.min(k.speed + s.members.length - 1, v.speed) -
+            s.members.length) +
+          " moves after</small>",
+        button("commission-" + kind, price(i, kind) + "g · " + v.wood + "t"),
+      );
+    }
+  }
+  return out;
+}
+export function battleHud(g: Game, b: Arena, side: number) {
+  const groups = g.duel!.ids.map(
+    (id, n) =>
+      "<div>" +
+      g.ships.find((v) => v.id === id)!.name +
+      '<small id="count' +
+      n +
+      '"></small></div>',
+  );
+  const action = (id: string, label: string) =>
+    '<button id="' + id + '" data-act="' + id + '">' + label + "</button>";
+  const cards = b.units
+    .map((u, n) =>
+      u.side === side
+        ? '<button id="unit' +
+          n +
+          '" data-act="unit-' +
+          n +
+          '">' +
+          portrait(u.kind) +
+          "<span>" +
+          specs[u.kind].name +
+          "<small></small><i></i></span></button>"
+        : "",
+    )
+    .join("");
+  return (
+    '<div class="battleHead">' +
+    groups[0] +
+    '<strong id="timer"></strong>' +
+    groups[1] +
+    '</div><div class="battleBar">' +
+    (side < 0
+      ? "Spectating"
+      : '<div class="boats">' +
+        cards +
+        '</div><div class="orders"><div>' +
+        action("line", "Line") +
+        action("column", "Column") +
+        action("wedge", "Wedge") +
+        action("preserve", "Keep spacing") +
+        "</div><div>" +
+        action("stop", "Stop") +
+        action("hold", "Hold fire") +
+        action("boost", "Full sail") +
+        action("heal", "Repair") +
+        "</div></div>") +
+    '</div><div class="battleHint">Drag to select &nbsp; · &nbsp; Right-click to sail or attack &nbsp; · &nbsp; Right-drag to face &nbsp; · &nbsp; Shift queues waypoints &nbsp; · &nbsp; A selects all &nbsp; · &nbsp; Guns fire to either side</div>'
+  );
+}
+const islandPic = (o: Port, cl = "islandPic") =>
+  '<div class="' +
+  cl +
+  '" style="background-position:' +
+  (o.level === 2
+    ? "left top"
+    : o.level === 1
+      ? "right bottom"
+      : o.art === 1
+        ? "right top"
+        : "left bottom") +
+  '"></div>';
+export type PortTab = "overview" | "improve" | "shipyard" | "ledger";
+const portTabs: [PortTab, string][] = [
+  ["overview", "Overview"],
+  ["improve", "Improvements"],
+  ["shipyard", "Shipyard"],
+  ["ledger", "Analytics"],
+];
+const signed = (n: number) => (n < 0 ? "−" + Math.abs(n) : "+" + n);
+const pct = (n: number) => Math.round(n * 100) + "%";
+function portScreen(g: Game, i: number, o: Port, tab: PortTab) {
+  const y = yields(o),
+    e = efficiency(o),
+    pop = o.pop ?? 0,
+    room = housing(o),
+    happy = o.happy ?? 0,
+    spirit = o.morale ?? 0;
+  let str =
+    '<div class="portHead">' +
+    islandPic(o, "portPic") +
+    "<div><small>" +
+    (o.level === 2 ? "Naval base" : "Outpost") +
+    " · " +
+    factions[o.owner].name +
+    '</small><div class="tiles">' +
+    tile("Population", pop + " / " + room, pct(pop / room) + " of housing", pop / room > 0.85) +
+    tile("Happiness", String(happy), "toward " + happiness(g, o).target, happy < 40) +
+    tile("Morale", String(spirit), "toward " + morale(g, o).target, spirit < 30) +
+    tile("Efficiency", pct(e.total), "of full output", e.total < 0.8) +
+    tile("Stores", String(o.stock), signed(y.food - y.upkeep) + " a turn", o.stock < y.upkeep * 3) +
+    '</div></div></div><nav class="tabs" role="tablist">' +
+    portTabs
+      .map(
+        ([k, label]) =>
+          '<button role="tab" aria-selected="' + (k === tab) + '" class="' + (k === tab ? "active" : "") +
+          '" data-act="tab-' + k + '">' + label + "</button>",
+      )
+      .join("") +
+    "</nav>";
+  if (tab === "overview") str += overview(g, i, o);
+  if (tab === "improve") str += improvements(g, i, o);
+  if (tab === "shipyard") str += shipyard(i, o);
+  if (tab === "ledger") str += analytics(g, o);
+  return str;
+}
+function overview(g: Game, i: number, o: Port) {
+  const y = yields(o),
+    e = efficiency(o),
+    pop = o.pop ?? 0,
+    enemies = g.ships.some((s) => s.owner !== i && dist(s.p, o.p) <= 3);
+  const alerts: string[] = [];
+  if (pop / housing(o) > 0.85)
+    alerts.push("Overcrowded. Build cottages to house more settlers.");
+  if (o.stock === 0) alerts.push("Storehouses are empty. Settlers are leaving.");
+  else if (o.stock < y.upkeep * 3) alerts.push("Stores are running low.");
+  if (e.workforce < 1)
+    alerts.push("Short of hands: " + pop + " of " + labor(o) + " workers needed.");
+  if (enemies) alerts.push("Enemy sails within three hexes.");
+  if ((o.morale ?? 50) < 30) alerts.push("Unrest is cutting production by 15%.");
+  if (o.taken !== undefined && g.turn - o.taken < 8)
+    alerts.push("Recently conquered. The townsfolk are wary.");
+  const r = recruitment(o),
+    fix = repairCost(o),
+    docked = fleet(g, i).filter((v) => dist(v.p, o.p) === 1);
+  let str =
+    '<div class="yields">' +
+    [
+      ["Gold", y.gold, "", hue.gold],
+      ["Timber", y.wood, "", hue.wood],
+      ["Stores", y.food - y.upkeep, y.food + " grown · " + y.upkeep + " eaten", hue.food],
+    ]
+      .map(
+        ([label, v, note, color]) =>
+          '<div><i style="background:' + color + '"></i><small>' + label + " per turn</small><strong>" +
+          signed(v as number) + "</strong><span>" + (note || "after " + pct(e.total) + " efficiency") + "</span></div>",
+      )
+      .join("") +
+    "</div>";
+  str +=
+    "<h3>Reports</h3>" +
+    (alerts.length
+      ? alerts.map((a) => '<p class="alert">' + icon("help") + a + "</p>").join("")
+      : hint("All quiet. The settlers are fed, housed and at work."));
+  str += "<h3>Harbour</h3>";
+  str += rowItem(
+    "Dockside repairs<small>Docked ships regain " + repairRate(level(o, "drydock")) + " hull each per turn</small>",
+    "<span class=\"figure\">" + fix.gold + "g · " + fix.wood + "t to fully repair</span>",
+  );
+  for (const v of docked)
+    str += rowItem(
+      v.name + "<small>" + v.members.length + " ships · " + stats(v).hp + " / " + stats(v).max + " hull</small>",
+      button("edit-" + v.id, "Edit fleet"),
+    );
+  if (!docked.length) str += hint("No fleets alongside. Bring ships beside the island to repair and refit.");
+  str += "<h3>Orders</h3>";
+  const short = pop < r.crew + 10;
+  str += rowItem(
+    "Recruit " + r.crew + " crew<small>" +
+      (short ? "Needs " + (r.crew + 10) + " settlers" : "Draws from the population · lowers happiness briefly") +
+      "</small>",
+    button("recruit-" + o.p, r.gold + " gold", "", "", short),
+  );
+  if (o.level === 1)
+    str += rowItem(
+      "Upgrade to base<small>Doubles output, unlocks warships and level 3 improvements</small>",
+      button("upgrade-" + o.p, "200g · 65t"),
+    );
+  return str;
+}
+function improvements(g: Game, i: number, o: Port) {
+  const p = g.players[i];
+  return (
+    hint(
+      o.level === 2
+        ? "Each improvement can reach level 3. Costs rise with every level."
+        : "Outposts can build one level of each improvement. Upgrade to a base for levels 2 and 3.",
+    ) +
+    '<div class="works">' +
+    workOrder
+      .map((k) => {
+        const n = level(o, k),
+          top = n >= 3,
+          capped = n >= maxLevel(o),
+          c = workCost(o, k),
+          poor = p.gold < c.gold || p.wood < c.wood;
+        const pips = [1, 2, 3]
+          .map((j) => '<b class="' + (j <= n ? "on" : j > maxLevel(o) ? "locked" : "") + '"></b>')
+          .join("");
+        return (
+          '<div class="work"><div class="workHead"><strong>' + works[k].name + '</strong><span class="pips" aria-label="Level ' + n + ' of 3">' +
+          pips + "</span></div><p>" + works[k].about + "</p>" +
+          "<dl><dt>Now</dt><dd>" + effect(k, n) + "</dd>" +
+          (top ? "" : "<dt>Next</dt><dd>" + effect(k, n + 1) + "</dd>") + "</dl>" +
+          button(
+            "improve-" + o.p + "-" + k,
+            top ? "Fully built" : capped ? "Base needed" : c.gold + "g · " + c.wood + "t",
+            "wide",
+            poor && !capped ? "Not enough gold or timber" : "",
+            capped || poor,
+          ) +
+          "</div>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+function shipyard(i: number, o: Port) {
+  let str = "";
+  for (const k of Object.keys(specs) as Kind[]) {
+    const v = specs[k],
+      locked = o.level < 2 && ["brig", "frigate"].includes(k);
+    str += rowItem(
+      v.name +
+        "<small>" +
+        v.crew +
+        " crew · " +
+        v.power +
+        " power · " +
+        Math.floor(v.cap / v.burn) +
+        " hex range</small>",
+      button(
+        "build-" + o.p + "-" + k,
+        locked ? "Base only" : price(i, k) + "g · " + v.wood + "t",
+        "",
+        "",
+        locked,
+      ),
+    );
+  }
+  return str;
+}
+function analytics(g: Game, o: Port) {
+  const h = o.history ?? [],
+    turns = h.map((c) => c.turn),
+    y = yields(o),
+    e = efficiency(o),
+    mood = happiness(g, o),
+    spirit = morale(g, o);
+  const charts =
+    turns.length < 2
+      ? lineChart("Turn history", turns, [])
+      : '<div class="charts">' +
+    lineChart("Population and housing", turns, [
+      { name: "Settlers", color: "#c9c3b0", values: h.map((c) => c.pop) },
+      { name: "Housing", color: "#7f9399", values: h.map((c) => c.housing ?? housing(o)), reference: true },
+    ]) +
+    lineChart(
+      "Happiness and morale",
+      turns,
+      [
+        { name: "Happiness", color: hue.happy, values: h.map((c) => c.happy) },
+        { name: "Morale", color: hue.morale, values: h.map((c) => c.morale) },
+      ],
+      100,
+    ) +
+    lineChart("Production per turn", turns, [
+      { name: "Gold", color: hue.gold, values: h.map((c) => c.gold) },
+      { name: "Timber", color: hue.wood, values: h.map((c) => c.wood) },
+      { name: "Stores", color: hue.food, values: h.map((c) => c.food) },
+    ]) +
+    lineChart("Storehouse", turns, [
+      { name: "Stores", color: hue.food, values: h.map((c) => c.stock) },
+    ]) +
+    "</div>";
+  const why =
+    '<div class="why">' +
+    drivers("What drives happiness", mood.factors, o.happy ?? 0, mood.target) +
+    drivers("What drives morale", spirit.factors, o.morale ?? 0, spirit.target) +
+    "</div>";
+  const rows = (["gold", "wood", "food"] as const)
+    .map((k) => {
+      const parts = y.parts[k].filter(([, v]) => v),
+        base = parts.reduce((n, [, v]) => n + v, 0);
+      return (
+        "<tr><th>" + { gold: "Gold", wood: "Timber", food: "Stores" }[k] + "</th><td>" +
+        (parts.map(([label, v]) => label + " " + v).join(" · ") || "None") +
+        "</td><td>" + base + "</td><td>" + y[k] + "</td></tr>"
+      );
+    })
+    .join("");
+  const production =
+    "<h3>Production breakdown</h3>" +
+    '<table class="data"><thead><tr><th>Resource</th><th>Sources</th><th>Base</th><th>After efficiency</th></tr></thead><tbody>' +
+    rows +
+    "<tr><th>Upkeep</th><td>Settlers eat one store per 20 people</td><td>−" + y.upkeep + "</td><td>−" + y.upkeep + "</td></tr></tbody></table>" +
+    '<div class="efficiency">' +
+    [
+      ["Workforce", e.workforce, (o.pop ?? 0) + " of " + labor(o) + " hands"],
+      ["Mood", e.mood, "65% + half of happiness"],
+      ["Garrison", e.unrest, e.unrest < 1 ? "Unrest below 30 morale" : "Orderly"],
+    ]
+      .map(
+        ([label, v, note]) =>
+          "<div><small>" + label + "</small><strong>×" + (v as number).toFixed(2) + "</strong>" +
+          meter((v as number) * 100 / 1.15, "#c9c3b0") + "<span>" + note + "</span></div>",
+      )
+      .join("") +
+    "</div>" +
+    hint("Efficiency " + pct(e.total) + " = workforce × mood × garrison.");
+  const table =
+    "<details><summary>Turn-by-turn ledger</summary>" +
+    '<table class="data"><thead><tr><th>Turn</th><th>Settlers</th><th>Happy</th><th>Morale</th><th>Gold</th><th>Timber</th><th>Stores</th><th>Eaten</th><th>In store</th><th>Hull mended</th></tr></thead><tbody>' +
+    [...h]
+      .reverse()
+      .map(
+        (c) =>
+          "<tr>" +
+          [c.turn, c.pop, c.happy, c.morale, c.gold, c.wood, c.food, c.upkeep, c.stock, c.repaired]
+            .map((v) => "<td>" + v + "</td>")
+            .join("") +
+          "</tr>",
+      )
+      .join("") +
+    "</tbody></table></details>";
+  return charts + why + production + table;
+}
+export function islandPanel(
+  g: Game,
+  i: number,
+  o: Port,
+  s?: Fleet,
+  tab: PortTab = "overview",
+) {
+  const own = o.owner === i,
+    empty = o.owner < 0;
+  if (own) return portScreen(g, i, o, tab);
+  let str =
+    islandPic(o) +
+    "<center>" +
+    (empty
+      ? "Unclaimed island"
+      : factions[o.owner].name +
+        " · " +
+        (o.level === 2 ? "Base" : "Outpost") +
+        (level(o, "fort") ? " · Fort level " + level(o, "fort") : "")) +
+    "</center>";
+  {
+    str += hint(
+      empty
+        ? "Establish an outpost for 120 gold, 35 timber and 10 crew."
+        : "Take this port for " +
+            captureCrew(o) +
+            " crew. First clear all enemy ships adjacent to the island.",
+    );
+    const ready =
+      s &&
+      s.owner === i &&
+      dist(s.p, o.p) === 1 &&
+      s.mp > 0 &&
+      !s.escort &&
+      !s.route &&
+      warship(s);
+    if (ready && (empty || !defended(g, o)))
+      str += button(
+        "claim-" + o.p,
+        empty ? "Establish outpost" : "Capture port",
+        "gold wide",
+      );
+    else
+      str += hint(
+        ready
+          ? "Enemy defenders nearby."
+          : "Select a scout or warship alongside the coast with 1 movement left.",
+      );
+  }
+  return str;
+}
+export const help = `
+<h3>Captain’s chart</h3>
+<p>M toggles chart and sea. L opens the quartermaster’s ledger. Select an entry to jump to it. O fits all your holdings. N cycles fleets with moves left. Use the dotted hexes to give orders in either view.</p>
+<p>Hatching marks uncharted water. Faded islands show your last report. Enemy fleets disappear outside current sight. Scouts see five hexes, bases four, and other fleets and outposts three. A sighting anywhere in your network lets you plan through that water. Use multiple short legs to explore.</p>
+<h3>Claim the archipelago</h3>
+<p>Hold eight ports or outlast every rival. Drag the sea to pan. Scroll to zoom. Use the minimap to jump, or the toolbar to find fleets, ports, routes and the log.</p>
+<h3>Sail & settle</h3>
+<p>Select a ship and click a dotted hex. Try Windrunner near Palm Key. Move alongside an island with a scout or warship, save one movement and click the island. Recruit and build by selecting a friendly port. A base doubles income and unlocks warships.</p>
+<h3>Island economy</h3>
+<p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, taverns, forts and cottages. Outposts reach level 1 and bases level 3. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
+<h3>Fleets</h3><p>Choose Edit fleet beside a friendly port to commission, merge or detach ships. Up to five sail together at the slowest ship’s speed minus one per additional ship. All consume stores. Detaching splits supplies by hold capacity.</p>
+<h3>Supply lines</h3>
+<p>Each hex costs supplies. Scouts use 1, merchants and supply ships 2, brigs 3 and frigates 5. Adjacent ports refill holds each turn. Move a supply ship beside a depleted vessel and choose Supply. It keeps 10 in reserve.</p>
+<h3>Protect trade</h3>
+<p>At a port, select a merchant and set a route to another port. It shuttles supplies and earns gold each leg. Select a neighboring warship to escort it. An escort takes attacks first and can slow the convoy.</p>
+<h3>Battle</h3>
+<p>With movement and provisions, click an enemy within reach. Either captain can choose manual combat. Drag a box or Shift-click ships to select. Right-click water to sail, Shift-right-click to queue waypoints or right-click a target to pursue. Choose a formation before moving. Right-drag from a destination to set the final heading. Ships fire automatically through their side arcs. Cross an enemy’s stern for maximum damage. A selects all, S stops, Ctrl + 1–9 saves groups. Scroll to zoom and middle-drag to pan. Most hull remaining wins at time. Each 20 XP adds 1 power, up to 12.</p>
+<h3>Multiplayer</h3>
+<p>Captains act simultaneously. End Turn locks your orders until everyone is ready. Battles pause the campaign. Keep the host server running. Reopen a recent seat through Menu → Resume saved game in the same browser.</p>`;

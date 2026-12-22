@@ -1,0 +1,111 @@
+import {
+  type Game,
+  type Fleet,
+  type Port,
+  dist,
+  has,
+  cell,
+  col,
+  row,
+  W,
+  H,
+  ports,
+  vessel,
+} from "./world.js";
+import { facade } from "./colony.js";
+
+export const radius = (s: Fleet) => (has(s, "scout") ? 5 : 3);
+function scan(tiles: Set<number>, p: number, r: number) {
+  for (let y = Math.max(0, row(p) - r); y <= Math.min(H - 1, row(p) + r); y++)
+    for (
+      let x = Math.max(0, col(p) - r);
+      x <= Math.min(W - 1, col(p) + r);
+      x++
+    ) {
+      const q = cell(x, y);
+      if (dist(p, q) <= r) tiles.add(q);
+    }
+}
+export function visible(g: Game, i: number) {
+  const tiles = new Set<number>();
+  for (const o of g.ports)
+    if (o.owner === i) scan(tiles, o.p, o.level === 2 ? 4 : 3);
+  for (const v of g.ships) if (v.owner === i) scan(tiles, v.p, radius(v));
+  return tiles;
+}
+function record(g: Game, i: number, tiles: Set<number>) {
+  const maps = (g.charts ??= {});
+  const memory = (maps[i] ??= { known: [], islands: {}, journal: [] });
+  memory.known = [...new Set([...memory.known, ...tiles])];
+  for (const o of g.ports)
+    if (tiles.has(o.p)) memory.islands[o.p] = facade(o, g.turn);
+  return memory;
+}
+export function passage(g: Game, v: Fleet, path: number[]) {
+  if (!g.players[v.owner].human || !path.length) return;
+  const tiles = new Set<number>();
+  for (const p of [v.p, ...path]) scan(tiles, p, radius(v));
+  record(g, v.owner, tiles);
+}
+export function journal(g: Game, line: string, owners: number[]) {
+  for (const i of new Set(owners)) {
+    if (!g.players[i]?.human) continue;
+    const m = g.charts?.[i] ?? record(g, i, visible(g, i));
+    m.journal = [line, ...m.journal].slice(0, 60);
+  }
+}
+export const fighting = (g: Game, i: number) =>
+  !!g.duel?.ids.some((id) => vessel(g, id)?.owner === i);
+export function perspective(g: Game, i: number): Game {
+  const tiles = visible(g, i);
+  const battle = fighting(g, i) ? g.duel : undefined;
+  if (battle) for (const id of battle.ids) tiles.add(vessel(g, id)!.p);
+  const memory = record(g, i, tiles);
+  const islands: Port[] = [];
+  for (const o of g.ports) {
+    if (tiles.has(o.p)) islands.push(o.owner === i ? o : facade(o));
+    else if (memory.islands[o.p]) islands.push(memory.islands[o.p]);
+  }
+  // Explicit allow-list. Seeds, private journals, queued encounters and other
+  // captains' supply lines must never cross the wire.
+  return {
+    seed: 0,
+    turn: g.turn,
+    next: 0,
+    resolving: false,
+    queue: [],
+    winner: g.winner,
+    players: g.players.map((p, j) =>
+      i === j ? p : { human: p.human, done: p.done, gold: 0, wood: 0, crew: 0 },
+    ),
+    ports: islands,
+    ships: g.ships
+      .filter((v) => v.owner === i || tiles.has(v.p))
+      .map((v) => {
+        if (v.owner === i) return v;
+        const trail: number[] = [];
+        for (let j = v.trail.length - 1; j >= 0 && tiles.has(v.trail[j]); j--)
+          trail.unshift(v.trail[j]);
+        return {
+          id: v.id,
+          owner: v.owner,
+          name: v.name,
+          members: v.members,
+          p: v.p,
+          steps: v.steps,
+          trail,
+          mp: 0,
+          food: v.food ? 1 : 0,
+        };
+      }),
+    sight: {
+      clear: [...tiles],
+      known: memory.known,
+      counts: g.players.map((_, j) => ports(g, j).length),
+    },
+    log: memory.journal,
+    duel: battle,
+    paused: !!g.duel && !battle,
+    result: g.result?.audience?.includes(i) ? g.result : undefined,
+  };
+}

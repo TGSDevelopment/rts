@@ -1,0 +1,173 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { server } from "../dist/src/server.js";
+const browser = await chromium.launch({
+  executablePath: process.env.BROWSER_PATH || undefined,
+});
+const app = server(false);
+app.listen(0, "127.0.0.1");
+await once(app, "listening");
+const url = "http://127.0.0.1:" + app.address().port;
+const errors = [];
+async function player(width, height) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(7000);
+  page.on("pageerror", (e) => errors.push(e));
+  await page.goto(url);
+  await page.waitForSelector('[data-act="multi"]');
+  return page;
+}
+function click(page, act) {
+  return page.click('[data-act="' + act + '"]');
+}
+try {
+  const a = await player(1440, 900);
+  const commands = [];
+  a.on("websocket", (socket) =>
+    socket.on("framesent", (frame) =>
+      commands.push(JSON.parse(String(frame.payload))),
+    ),
+  );
+  await a.reload();
+  await a.waitForSelector(".ship");
+  async function tile(cell) {
+    const p = await a.evaluate(
+      async (q) => (await import("/map.js")).screen(q),
+      cell,
+    );
+    await a.mouse.click(p.x, p.y);
+  }
+  await a.locator("body.onPaper").waitFor({ state: "attached" });
+  await a.keyboard.press("l");
+  await a.locator("#ledger").getByText("Golden Gull").waitFor();
+  await a.keyboard.press("o");
+  await a.locator('#ledger [data-act="find-1"]').click();
+  await a.keyboard.press("l");
+  await a.keyboard.press("m");
+  await a.waitForSelector("body:not(.onPaper)", { state: "attached" });
+  await a.keyboard.press("m");
+  await a.waitForSelector("body.onPaper", { state: "attached" });
+  await tile(1295);
+  await tile(1297);
+  await a.getByText("Establish outpost").waitFor();
+  await a.waitForFunction(async () => !(await import("/map.js")).underway(2));
+  await tile(1298);
+  await click(a, "claim-1298");
+  await click(a, "ports");
+  await click(a, "port-1298");
+  await click(a, "upgrade-1298");
+  await click(a, "edit-2");
+  await click(a, "commission-scout");
+  await a.getByText("2 / 5 ships", { exact: false }).waitFor();
+  await click(a, "detach-1");
+  await a.getByText("1 / 5 ships", { exact: false }).waitFor();
+  await a.locator('[data-act^="merge-"]').first().click();
+  await a.getByText("2 / 5 ships", { exact: false }).waitFor();
+  await click(a, "close");
+  await click(a, "ports");
+  await click(a, "port-1298");
+  await click(a, "tab-improve");
+  await click(a, "improve-1298-cottages");
+  await a.locator(".work .pips b.on").first().waitFor();
+  await click(a, "tab-shipyard");
+  await click(a, "build-1298-frigate");
+  await click(a, "tab-ledger");
+  await a.locator(".chart").first().waitFor();
+  await click(a, "close");
+  await click(a, "fleet");
+  await click(a, "find-4");
+  await click(a, "route");
+  await click(a, "assign-1298");
+  await a.getByText("Stop route").waitFor();
+  await click(a, "ledger");
+  await a
+    .locator("#ledger")
+    .getByText(/Blackwater Cove → Palm Key/)
+    .waitFor();
+  await click(a, "ledger");
+  await click(a, "fleet");
+  await click(a, "find-1");
+  await tile(1139);
+  await click(a, "attackNow-5");
+  await click(a, "manual");
+  await a.waitForSelector(".battleBar");
+  await a.mouse.move(240, 222);
+  await a.mouse.down();
+  await a.mouse.move(432, 465);
+  await a.mouse.up();
+  await a.waitForFunction(
+    () => document.querySelectorAll(".boats .chosen").length === 2,
+  );
+  await click(a, "column");
+  await a.mouse.move(580, 390);
+  await a.mouse.down({ button: "right" });
+  await a.mouse.move(580, 530);
+  await a.mouse.up({ button: "right" });
+  await a.keyboard.down("Shift");
+  await a.mouse.click(710, 520, { button: "right" });
+  await a.keyboard.up("Shift");
+  await a.waitForTimeout(200);
+  const orders = commands.filter((v) => v.type === "steer");
+  assert.deepEqual(orders[0].units, [0, 1]);
+  assert.equal(orders[0].formation, "column");
+  assert.equal(orders[0].heading, Math.PI / 2);
+  assert.ok(orders[1].append);
+  await a.keyboard.press("a");
+  await a.waitForFunction(
+    () => document.querySelectorAll(".boats .chosen").length === 3,
+  );
+  await a.mouse.click(610, 450);
+  await click(a, "boost");
+  await a.waitForFunction(
+    () => document.querySelector('[data-act="boost"]').disabled,
+  );
+  const b = await player(1280, 720),
+    c = await player(390, 844);
+  await click(b, "multi");
+  await b.fill("#password", "captain");
+  await click(b, "host");
+  const code = await b.textContent("article strong");
+  await click(c, "multi");
+  await c.fill("#password", "captain");
+  await c.fill("#code", code);
+  await click(c, "join");
+  await c.waitForSelector('[data-act="seat-2"]');
+  await click(b, "start");
+  await c.waitForSelector(".ship");
+  await click(b, "end");
+  await click(c, "end");
+  for (let j = 0; j < 40; j++) {
+    if ((await c.textContent(".turn")).includes("Turn 2")) break;
+    for (const p of [b, c])
+      await p
+        .locator('[data-act="fast"]:enabled')
+        .evaluateAll((nodes) => nodes.forEach((n) => n.click()));
+    await c.waitForTimeout(100);
+  }
+  assert.match(await c.textContent(".turn"), /Turn 2/);
+  await c.reload();
+  await c.waitForSelector(".ship");
+  assert.match(await c.textContent(".identity"), /British Empire/);
+  await click(c, "menu");
+  await click(c, "new");
+  await click(c, "solo-0");
+  await c
+    .locator(".identity")
+    .getByText("Blackwake Corsairs")
+    .waitFor({ state: "attached" });
+  await click(c, "menu");
+  await click(c, "load");
+  await click(c, "loadSave-1");
+  await c
+    .locator(".identity")
+    .getByText("British Empire")
+    .waitFor({ state: "attached" });
+  assert.deepEqual(errors, []);
+  console.log(
+    "Browser campaign, combat, private lobby and seat restore passed.",
+  );
+} finally {
+  await browser.close();
+  app.close();
+}

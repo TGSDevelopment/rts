@@ -1,0 +1,1159 @@
+import { table, tools, logistics, status } from "./table.js";
+import {
+  type Game,
+  type Fleet,
+  stats,
+  has,
+  ports,
+  fleet,
+  land,
+  at,
+  vessel,
+  dist,
+  guard,
+  approach,
+  odds,
+  factions,
+  canMove,
+  rating,
+  paths as findPaths,
+} from "./world.js";
+import {
+  assets,
+  draw,
+  canvas,
+  pan,
+  zoom,
+  focus,
+  mini,
+  miniPan,
+  overview,
+  camera,
+  locate,
+  sail,
+  underway,
+} from "./map.js";
+import {
+  icon,
+  esc,
+  button,
+  rowItem,
+  hint,
+  header,
+  bottom,
+  shipCard,
+  islandPanel,
+  help,
+  manage,
+  battleHud,
+  type PortTab,
+} from "./ui.js";
+
+import {
+  aim,
+  helm,
+  refresh,
+  reset,
+  pick,
+  select,
+  selectAll,
+  dragSelect,
+  navigate,
+  magnify,
+} from "./helm.js";
+// Server snapshots are immutable between orders. Hovering can reuse a flood fill.
+const reachCache = new WeakMap<Fleet, Map<number, number[]>>();
+function paths(g: Game, s: Fleet) {
+  if (!reachCache.has(s)) reachCache.set(s, findPaths(g, s));
+  return reachCache.get(s)!;
+}
+type State = {
+  game?: Game;
+  seat: number;
+  host: number;
+  private: boolean;
+  key: string;
+  code: string;
+  seats: ({ name: string; online: boolean } | null)[];
+};
+const el = (id: string) => document.getElementById(id)!;
+let state: State,
+  g: Game,
+  i = 0,
+  shipId: number | undefined,
+  hover = -1;
+let socket: WebSocket,
+  modal = "",
+  portTab: PortTab = "overview",
+  target = -1,
+  lastResult = -1,
+  notice = 0,
+  auto = true,
+  connected = false;
+type Save = {
+  host: string;
+  code: string;
+  key: string;
+  seat: number;
+  turn?: number;
+  private: boolean;
+};
+const saves = (): Save[] =>
+  JSON.parse(localStorage.getItem("blackwake-saves") || "[]");
+function remember() {
+  const save = {
+    host,
+    code: state.code,
+    key: state.key,
+    seat: i,
+    turn: g?.turn,
+    private: state.private,
+  };
+  const others = saves().filter(
+    (v) => v.code !== save.code || v.host !== host || v.key !== save.key,
+  );
+  localStorage.setItem(
+    "blackwake-saves",
+    JSON.stringify([save, ...others].slice(0, 12)),
+  );
+}
+let host = sessionStorage.getItem("host") || location.host;
+const selected = () => g && vessel(g, shipId);
+const mine = () => (selected()?.owner === i ? selected() : undefined);
+function toast(msg: string) {
+  el("toast").textContent = msg;
+  el("toast").classList.add("show");
+  clearTimeout(notice);
+  notice = window.setTimeout(() => el("toast").classList.remove("show"), 3600);
+}
+function send(type: string, fields: object = {}) {
+  if (!connected) {
+    toast("Server disconnected.");
+    return;
+  }
+  socket.send(JSON.stringify({ type, ...fields }));
+}
+function choose(s?: Fleet, center = false) {
+  shipId = s?.id;
+  if (s && center) focus(s.p);
+  modal = "";
+  hover = -1;
+  render();
+}
+function connect(first?: object) {
+  if (socket) {
+    socket.onclose = null;
+    socket.close();
+  }
+  connected = false;
+  const u = new URL(
+    (location.protocol === "https:" ? "wss://" : "ws://") + host,
+  );
+  socket = new WebSocket(u);
+  socket.onopen = () => {
+    connected = true;
+    const resume = sessionStorage.getItem("seat");
+    socket.send(
+      JSON.stringify(
+        first ??
+          (resume
+            ? { type: "resume", ...JSON.parse(resume) }
+            : { type: "solo", name: "Captain Morgan" }),
+      ),
+    );
+  };
+  socket.onclose = (e) => {
+    connected = false;
+    if (e.code === 4001) {
+      auto = false;
+      el("loading").style.display = "grid";
+      el("loading").textContent = "This seat is open in another tab.";
+      return;
+    }
+    if (!state && !first && host !== location.host) {
+      sessionStorage.removeItem("seat");
+      host = location.host;
+      connect();
+      return;
+    }
+    if (auto && !first) {
+      toast("Connection lost. Reconnecting…");
+      setTimeout(() => connect(), 2000);
+    } else {
+      toast("Cannot reach that host. Returning to your server.");
+      host = sessionStorage.getItem("host") || location.host;
+      connect();
+    }
+  };
+  socket.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+    if (data.error) {
+      if (first) {
+        host = sessionStorage.getItem("host") || location.host;
+        connect();
+      } else if (!state) {
+        sessionStorage.removeItem("seat");
+        send("solo", { name: "Captain Morgan" });
+      }
+      toast(data.error);
+      return;
+    }
+    if (data.live) {
+      if (g?.duel) g.duel.live = data.live;
+      return;
+    }
+    const fresh = data.code !== state?.code || (!g && data.game);
+    const previous = fresh ? undefined : g;
+    state = data;
+    i = state.seat;
+    g = data.game;
+    sail(previous, g);
+    if (g?.duel?.live) {
+      if (previous?.duel?.live) return;
+      reset(
+        g.duel.live,
+        g.duel.ids.findIndex((id) => vessel(g, id)?.owner === i),
+      );
+    }
+    sessionStorage.setItem(
+      "seat",
+      JSON.stringify({ code: state.code, key: state.key }),
+    );
+    sessionStorage.setItem("host", host);
+    remember();
+    el("loading").style.display = "none";
+    if (fresh) {
+      modal = "";
+      lastResult = g?.result?.id ?? -1;
+      const home = g && ports(g, i)[0];
+      const s =
+        (g && fleet(g, i).find((v) => !home || dist(v.p, home.p) <= 4)) ||
+        (g && fleet(g, i)[0]);
+      shipId = s?.id;
+      if (s) focus(s.p);
+    }
+    if (!g) {
+      modal = "lobby";
+      render();
+      return;
+    }
+    if (g.result && lastResult !== g.result.id) {
+      lastResult = g.result.id;
+      toast(g.result.title + " · " + g.result.detail);
+    }
+    if (g.duel) modal = "";
+    if (g.winner !== undefined) modal = "win";
+    if (shipId && !selected()) shipId = fleet(g, i)[0]?.id;
+    render();
+  };
+}
+function render() {
+  if (!state) return;
+  let html = "";
+  if (g?.duel?.live) {
+    html = battleHud(g, g.duel.live, helm.side);
+  } else if (g) {
+    html =
+      header(g, i, state.seats[i]!.name, state.private ? state.code : "") +
+      bottom(g, i);
+    const s = selected();
+    if (s) html += shipCard(g, i, s);
+    const line = g.paused
+      ? "Waiting for the battle to end"
+      : g.players[i].done
+        ? "Waiting for other captains"
+        : !s
+          ? "Select a ship or island"
+          : s.owner !== i
+            ? "Enemy vessel"
+            : s.route
+              ? "Trading automatically"
+              : s.escort
+                ? "Escorting merchant"
+                : !canMove(s)
+                  ? s.food < stats(s).burn
+                    ? "Resupply this ship"
+                    : "Movement spent"
+                  : has(s, "supply")
+                    ? "Sail alongside a ship to supply it"
+                    : "Select a highlighted hex to sail";
+    html +=
+      '<div class="guidance">' +
+      icon("mouse") +
+      "<span>" +
+      line +
+      "</span><em>Click a fleet or port to zoom in</em></div>";
+  }
+  const scroll = el("ledger")?.scrollTop ?? 0;
+  const campaign = !!g && !g.duel?.live;
+  document.body.classList.toggle("onPaper", campaign && table.active);
+  document.body.classList.toggle("campaign", campaign);
+  if (campaign) {
+    html += tools();
+    if (table.ledger) html += logistics(g, i, selected());
+    if (g.paused)
+      html += '<div class="paused">Campaign paused · Battle in progress</div>';
+  }
+  el("hud").innerHTML = html;
+  if (el("ledger")) el("ledger").scrollTop = scroll;
+  panel();
+}
+function show(id: string, n = -1) {
+  if (id === "island" && (modal !== id || target !== n)) portTab = "overview";
+  modal = id;
+  target = n;
+  panel();
+}
+function panel() {
+  let title = "",
+    body = "",
+    wide = false,
+    locked = false;
+  const s = mine(),
+    o = g && land(g, target);
+  const hostPlayer = i === state.host;
+  if (g?.duel && !g.duel.live) {
+    if (g.duel.ids.some(underway)) {
+      el("overlay").innerHTML = "";
+      return;
+    }
+    const d = g.duel,
+      ships = d.ids.map((id) => vessel(g, id)!),
+      me = ships.find((v) => v.owner === i),
+      enemy = ships.find((v) => v !== me)!;
+    title = "Battle stations";
+    locked = true;
+    body =
+      "<center>" +
+      ships.map((v) => v.name + " (" + v.members.length + ")").join(" ⚔ ") +
+      "</center>";
+    if (me)
+      body +=
+        hint("Fast victory chance · " + odds(me, enemy) + "%") +
+        hint(
+          "A manual victory earns 150 gold, 35 supplies and 40 XP before faction bonuses. Either captain can take manual control.",
+        ) +
+        button("manual", "Command in real time", "gold wide") +
+        button(
+          "fast",
+          d.fast.includes(i) ? "Waiting for opponent…" : "Fast resolve",
+          "wide",
+          "",
+          d.fast.includes(i),
+        );
+    else body += hint("Waiting for the captains to decide.");
+    body += '<center id="deadline"></center>';
+  } else
+    switch (modal) {
+      case "manage": {
+        const v = selected();
+        if (v) {
+          title = v.name;
+          body = manage(g, i, v);
+        }
+        break;
+      }
+      case "fleet":
+        title = "Your fleets";
+        body =
+          fleet(g, i)
+            .map((v) =>
+              rowItem(
+                v.name +
+                  "<small>" +
+                  v.members.length +
+                  " ship" +
+                  (v.members.length > 1 ? "s" : "") +
+                  " · " +
+                  stats(v).hp +
+                  " hull · " +
+                  v.food +
+                  " supplies</small>",
+                button("find-" + v.id, v.mp + " moves " + icon("target")),
+              ),
+            )
+            .join("") || hint("Build ships at a friendly port.");
+        break;
+      case "ports":
+        title = "Your ports";
+        body =
+          ports(g, i)
+            .map((v) =>
+              rowItem(
+                v.name +
+                  "<small>" +
+                  (v.level === 2 ? "Base" : "Outpost") +
+                  " · " +
+                  v.stock +
+                  " supplies</small>",
+                button("port-" + v.p, "Manage"),
+              ),
+            )
+            .join("") || hint("Claim an island with a scout or warship.");
+        break;
+      case "routes":
+        title = "Trade routes";
+        body =
+          hint(
+            "Select a merchant alongside a port to start trading. A neighboring scout or warship can escort an active merchant.",
+          ) +
+          fleet(g, i)
+            .filter((v) => has(v, "trade"))
+            .map((v) => {
+              const r = v.route;
+              return rowItem(
+                v.name +
+                  "<small>" +
+                  (r
+                    ? land(g, r.from)!.name +
+                      " → " +
+                      land(g, r.to)!.name +
+                      " · " +
+                      r.cargo +
+                      " cargo · " +
+                      (guard(g, v) === v ? "Unguarded" : guard(g, v).name)
+                    : "Idle") +
+                  "</small>",
+                button("find-" + v.id, "Select"),
+              );
+            })
+            .join("");
+        break;
+      case "route": {
+        title = "Assign trade route";
+        const from = s && ports(g, i).find((v) => dist(v.p, s.p) === 1);
+        body = !from
+          ? hint("Sail next to a friendly port first.")
+          : hint(
+              "From " + from.name + " · Ships carry up to 25 supplies per leg.",
+            ) +
+            (ports(g, i)
+              .filter((v) => v !== from)
+              .map((v) =>
+                rowItem(
+                  v.name + " · " + dist(v.p, from.p) + " hexes",
+                  button(
+                    "assign-" + v.p,
+                    "Trade",
+                    "",
+                    "",
+                    dist(v.p, from.p) > 32,
+                  ),
+                ),
+              )
+              .join("") || hint("Establish a second port first."));
+        break;
+      }
+      case "log":
+        title = "Captain’s log";
+        body =
+          g.log.map((line) => hint(line)).join("") ||
+          hint("Your first voyage begins. Hold eight ports to win.");
+        break;
+      case "island":
+        if (o) {
+          title = o.name;
+          body = o.seen
+            ? hint(
+                "Last seen on turn " +
+                  o.seen +
+                  ". " +
+                  (o.level
+                    ? factions[o.owner].name +
+                      " held this " +
+                      (o.level === 2 ? "base." : "outpost.")
+                    : "Unclaimed at last sighting.") +
+                  " Return to these waters to update your chart.",
+              )
+            : islandPanel(g, i, o, s, portTab);
+          wide = !o.seen && o.owner === i;
+        }
+        break;
+      case "attack": {
+        const enemy = vessel(g, target);
+        if (s && enemy) {
+          const defender = guard(g, enemy);
+          title = "Engage " + enemy.name + "?";
+          body =
+            hint(
+              factions[enemy.owner].name +
+                " · " +
+                defender.members.length +
+                " ships" +
+                " · " +
+                rating(defender) +
+                " power · " +
+                stats(defender).hp +
+                " hull",
+            ) +
+            (enemy !== defender
+              ? hint(
+                  "Escorted by " + defender.name + ". Defeat the escort first.",
+                )
+              : "") +
+            hint("Estimated fast victory chance · " + odds(s, defender) + "%") +
+            hint(
+              "Engaging spends all remaining movement. Choose fast or manual combat after engaging.",
+            ) +
+            button("attackNow-" + enemy.id, "Engage", "gold wide");
+        }
+        break;
+      }
+      case "factions":
+        title = "Race for eight ports";
+        body = factions
+          .map((f, j) =>
+            rowItem(
+              f.name + "<small>" + f.perk + "</small>",
+              (g.sight?.counts[j] ?? ports(g, j).length) + " / 8",
+            ),
+          )
+          .join("");
+        break;
+      case "win":
+        title = g.winner === i ? "Victory!" : "Campaign over";
+        body =
+          hint(factions[g.winner!].name + " rule the archipelago.") +
+          button("new", "New campaign", "gold wide") +
+          button("multi", "Multiplayer", "wide");
+        break;
+      case "help":
+        title = "Captain’s handbook";
+        body = help;
+        break;
+      case "menu":
+        title = "Blackwake";
+        body =
+          hint(
+            "Campaign " +
+              state.code +
+              " · Turn " +
+              g.turn +
+              " · Saved on the host",
+          ) +
+          button("load", "Resume saved game", "wide") +
+          button("factions", "Faction standings", "wide") +
+          button("new", "New solo campaign", "wide") +
+          button("multi", "Multiplayer", "wide") +
+          button("help", "How to play", "wide");
+        break;
+      case "load":
+        title = "Resume saved game";
+        body =
+          hint(
+            "Recent seats in this browser. The original server must be running.",
+          ) +
+          saves()
+            .map((save, j) =>
+              rowItem(
+                factions[save.seat].name +
+                  " · " +
+                  (save.turn ? "Turn " + save.turn : "Lobby") +
+                  "<small>" +
+                  esc(save.host) +
+                  " · " +
+                  esc(save.code) +
+                  (save.private ? " · Private" : " · Solo") +
+                  "</small>",
+                button(
+                  "loadSave-" + j,
+                  save.code === state.code &&
+                    save.host === host &&
+                    save.key === state.key
+                    ? "Current"
+                    : "Resume",
+                ),
+              ),
+            )
+            .join("");
+        break;
+      case "new":
+        title = "New solo campaign";
+        body =
+          hint(
+            "Choose your faction. Your recent campaigns remain available from the game menu.",
+          ) +
+          factions
+            .map((f, j) =>
+              rowItem(
+                f.name + "<small>" + f.perk + "</small>",
+                button("solo-" + j, "Sail"),
+              ),
+            )
+            .join("");
+        break;
+      case "multi":
+      case "lobby": {
+        locked = !g;
+        if (state.private) {
+          title = "Private match";
+          body =
+            "<center>Match code <strong>" +
+            state.code +
+            "</strong></center>" +
+            hint(
+              g
+                ? "Live match · " + esc(host)
+                : "Share the server address, code and password with your friends. Choose an open faction. Empty seats become AI at launch.",
+            ) +
+            state.seats
+              .map((v, j) =>
+                rowItem(
+                  factions[j].name +
+                    "<small>" +
+                    (v
+                      ? esc(v.name) + (v.online ? " · online" : " · offline")
+                      : g
+                        ? "AI"
+                        : "Available") +
+                    "</small>",
+                  v
+                    ? i === j
+                      ? "You"
+                      : !v.online && hostPlayer
+                        ? button("bot-" + j, "Replace with AI")
+                        : ""
+                    : !g
+                      ? button("seat-" + j, "Choose")
+                      : "",
+                ),
+              )
+              .join("") +
+            (!g
+              ? hostPlayer
+                ? button("start", "Start match", "gold wide")
+                : hint("Waiting for the host to start.")
+              : "") +
+            button("leave", "Leave for solo game", "wide");
+        } else {
+          title = "Multiplayer";
+          body =
+            hint(
+              "Host a private campaign or join a friend's server. Up to four captains.",
+            ) +
+            '<label>Captain name<input id="name" maxlength="20" value="' +
+            esc(state.seats[i]!.name) +
+            '"></label><label>Match password<input type="password" placeholder="At least 6 characters" maxlength="100" id="password"></label>' +
+            button("host", "Create private match", "gold wide") +
+            '<h3>Join a match</h3><label>Host address<input id="address" value="' +
+            esc(host) +
+            '"></label><label>Match code<input id="code" maxlength="6" placeholder="6 characters"></label>' +
+            button("join", "Join match", "wide");
+        }
+        break;
+      }
+    }
+  // Server updates re-render the overlay; keep the reader's place.
+  const scroll = el("overlay").querySelector("article")?.scrollTop ?? 0;
+  const open = el("overlay").querySelector("details")?.open;
+  el("overlay").innerHTML = title
+    ? '<div class="veil"><article' +
+      (wide ? ' class="port"' : "") +
+      ">" +
+      (locked ? "" : button("close", icon("close"), "dismiss", "Close")) +
+      "<h1>" +
+      title +
+      "</h1>" +
+      body +
+      "</article></div>"
+    : "";
+  const view = [modal, target, portTab].join();
+  if (view === lastView) {
+    const article = el("overlay").querySelector("article");
+    const details = el("overlay").querySelector("details");
+    if (details && open) details.open = true;
+    if (article) article.scrollTop = scroll;
+  }
+  lastView = view;
+}
+let lastView = "";
+// Chart hover: move the crosshair and fill the tooltip from the hit column.
+document.addEventListener("pointermove", (e) => {
+  const hit = (e.target as Element).closest?.(".chart .hit") as SVGRectElement | null;
+  for (const fig of document.querySelectorAll<HTMLElement>(".chart.hover"))
+    if (!hit || !fig.contains(hit)) fig.classList.remove("hover");
+  if (!hit) return;
+  const fig = hit.closest(".chart") as HTMLElement,
+    svg = fig.querySelector("svg")!,
+    tip = fig.querySelector(".tip") as HTMLElement,
+    cross = fig.querySelector(".cross")!,
+    x = hit.dataset.x!;
+  fig.classList.add("hover");
+  cross.setAttribute("x1", x);
+  cross.setAttribute("x2", x);
+  tip.innerHTML = hit.dataset.tip!;
+  const box = svg.getBoundingClientRect(),
+    frame = fig.getBoundingClientRect(),
+    px = box.left - frame.left + (Number(x) / svg.viewBox.baseVal.width) * box.width;
+  const flip = px > frame.width * 0.6;
+  tip.style.left = (flip ? px - tip.offsetWidth - 12 : px + 12) + "px";
+  tip.style.top = box.top - frame.top + 8 + "px";
+});
+function clickMap(p: number) {
+  if (!g || g.duel || g.winner !== undefined) return;
+  if (p < 0) return;
+  const v = at(g, p),
+    o = land(g, p),
+    s = mine();
+  if (table.active && camera.zoom < 0.41) {
+    if (v) choose(v, true);
+    else {
+      focus(p);
+      if (o) show("island", p);
+    }
+    return;
+  }
+  if (o) {
+    show("island", p);
+    return;
+  }
+  if (v) {
+    if (
+      !g.paused &&
+      v.owner !== i &&
+      s &&
+      !g.players[i].done &&
+      canMove(s) &&
+      (approach(g, s, p)?.length ?? Infinity) < s.mp
+    ) {
+      show("attack", v.id);
+      return;
+    }
+    choose(v);
+    return;
+  }
+  if (g.paused) return;
+  if (s && !g.players[i].done && p >= 0) {
+    if (paths(g, s).has(p)) {
+      hover = -1;
+      send("sail", { id: s.id, target: p });
+    } else
+      toast(
+        status(g, p) !== 2
+          ? "Outside sight. Sail to a nearer dotted hex first."
+          : "Outside sailing range. Select a dotted hex.",
+      );
+  } else choose();
+}
+const input = (id: string) => (el(id) as HTMLInputElement).value;
+document.addEventListener("click", (e) => {
+  const node = e.target as HTMLElement;
+  if (node.id === "mini") {
+    miniPan(node as HTMLCanvasElement, e.clientX, e.clientY);
+    return;
+  }
+  if (node.classList.contains("veil") && g && !g.duel) {
+    show("");
+    return;
+  }
+  const raw = node.closest("button")?.dataset.act;
+  if (!raw) return;
+  const [act, n, k] = raw.split("-"),
+    num = Number(n),
+    s = selected();
+  switch (act) {
+    case "chart":
+    case "sea":
+      mapMode(act === "chart");
+      break;
+    case "ledger":
+      table.ledger = !table.ledger;
+      render();
+      break;
+    case "lanes":
+      table.showLanes = !table.showLanes;
+      render();
+      break;
+    case "overview":
+      overview(g, i);
+      break;
+    case "close":
+      show("");
+      break;
+    case "in":
+      zoom(1.2);
+      break;
+    case "out":
+      zoom(1 / 1.2);
+      break;
+    case "home":
+      focus(s?.p ?? fleet(g, i)[0]?.p ?? ports(g, i)[0]?.p ?? 0);
+      break;
+    case "clear":
+      choose();
+      break;
+    case "find":
+      if (innerWidth < 830) table.ledger = false;
+      choose(vessel(g, num), true);
+      break;
+    case "port":
+      focus(num);
+      show("island", num);
+      break;
+    case "island":
+      show(act, num);
+      break;
+    case "edit":
+      shipId = num;
+      modal = "manage";
+      render();
+      break;
+    case "commission":
+      send(act, { id: s?.id, kind: n });
+      break;
+    case "detach":
+    case "merge":
+      send(act, { id: s?.id, target: num });
+      break;
+    case "unit":
+      select(num, e.shiftKey);
+      break;
+    case "line":
+    case "column":
+    case "wedge":
+    case "preserve":
+      helm.formation = act;
+      break;
+    case "hold":
+    case "boost":
+    case "heal":
+    case "stop":
+      send(act, { units: helm.selected });
+      break;
+    case "start":
+    case "end":
+    case "fast":
+    case "manual":
+      send(act);
+      break;
+    case "seat":
+    case "bot":
+      send(act, { seat: num });
+      break;
+    case "loadSave": {
+      const save = saves()[num];
+      const msg = { type: "resume", key: save.key, code: save.code };
+      if (host !== save.host) {
+        host = save.host;
+        connect(msg);
+      } else send("resume", msg);
+      show("");
+      break;
+    }
+    case "solo":
+      send("solo", { seat: num, name: state.seats[i]?.name });
+      break;
+    case "leave":
+      if (confirm("Leave this seat? The host can replace you with AI.")) {
+        host = location.host;
+        connect({ type: "solo", name: state.seats[i]?.name });
+      }
+      break;
+    case "host":
+    case "join": {
+      const msg = {
+        type: act,
+        password: input("password"),
+        name: input("name"),
+        code: input("code").trim().toUpperCase(),
+      };
+      const address = input("address")
+        .trim()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/$/, "");
+      if (act === "join" && address !== host) {
+        if (!/^[\w.-]+(:\d{1,5})?$/.test(address)) {
+          toast("Enter a hostname or IP with optional port.");
+          return;
+        }
+        host = address;
+        connect(msg);
+      } else send(act, msg);
+      break;
+    }
+    case "build":
+    case "recruit":
+    case "upgrade":
+      send(act, { id: num, kind: k });
+      break;
+    case "improve":
+      send(act, { id: num, work: k });
+      break;
+    case "tab":
+      portTab = n as PortTab;
+      panel();
+      break;
+    case "cancel":
+    case "transfer":
+    case "repair":
+    case "refuel":
+    case "claim":
+    case "attackNow":
+    case "assign":
+    case "escort":
+      show("");
+      send(act === "attackNow" ? "attack" : act === "assign" ? "route" : act, {
+        id: s?.id,
+        target: num,
+      });
+      break;
+    default:
+      show(act);
+  }
+});
+function mapMode(active: boolean) {
+  table.active = active;
+  localStorage.setItem("blackwake-map", active ? "chart" : "sea");
+  hover = -1;
+  if (!active) zoom(1);
+  render();
+}
+function tooltip() {
+  const node = el("tooltip");
+  node.style.display = "none";
+  if (!g || hover < 0 || g.duel || modal || drag) return;
+  const s = mine(),
+    v = at(g, hover),
+    o = land(g, hover);
+  const range = s && paths(g, s).get(hover);
+  let label = "";
+  if (v)
+    label =
+      v.name +
+      " · " +
+      v.members.length +
+      " ship" +
+      (v.members.length > 1 ? "s" : "") +
+      (v.owner !== i ? " · " + factions[v.owner].name : "");
+  else if (o?.seen) label = o.name + " · Last seen on turn " + o.seen;
+  else if (o)
+    label = o.name + " · " + (o.level ? factions[o.owner].name : "Unclaimed");
+  else if (range?.length && s)
+    label =
+      "Sail " +
+      range.length +
+      " · " +
+      range.length * stats(s).burn +
+      " supplies";
+  if (!label && status(g, hover) < 2)
+    label = status(g, hover) ? "Charted · Out of sight" : "Uncharted waters";
+  if (!label) return;
+  node.textContent = label;
+  node.style.display = "block";
+  node.style.left =
+    Math.min(innerWidth - node.offsetWidth - 4, pointer.x + 15) + "px";
+  node.style.top =
+    (pointer.y > innerHeight - 50 ? pointer.y - 42 : pointer.y + 18) + "px";
+}
+let pointer = { x: 0, y: 0 };
+let drag: PosDrag | undefined;
+type PosDrag = {
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  moved: boolean;
+};
+canvas.onpointerdown = (e) => {
+  if (g?.duel?.live) {
+    const p = aim(e.clientX, e.clientY);
+    helm.directing = e.button === 2;
+    helm.panning = e.button === 1;
+    helm.start = helm.mouse = p;
+    canvas.setPointerCapture(e.pointerId);
+    return;
+  }
+  drag = {
+    x: e.clientX,
+    y: e.clientY,
+    startX: e.clientX,
+    startY: e.clientY,
+    moved: false,
+  };
+  canvas.setPointerCapture(e.pointerId);
+};
+function tacticalOrder(p: { x: number; y: number }, append: boolean) {
+  const b = g.duel!.live!,
+    n = pick(b, p);
+  if (!helm.selected.length) return;
+  const units = helm.selected.slice();
+  if (n >= 0 && b.units[n].side !== helm.side)
+    send("focus", { target: n, units });
+  else send("steer", { ...p, append, formation: helm.formation, units });
+}
+canvas.onpointermove = (e) => {
+  if (g?.duel?.live) {
+    helm.mouse = aim(e.clientX, e.clientY);
+    if (helm.panning) navigate(e.movementX, e.movementY);
+    canvas.style.cursor = helm.panning
+      ? "grabbing"
+      : pick(g.duel.live, helm.mouse) >= 0
+        ? "pointer"
+        : "crosshair";
+    return;
+  }
+  if (!g || g.duel) return;
+  pointer = { x: e.clientX, y: e.clientY };
+  if (drag) {
+    if (Math.hypot(drag.startX - e.clientX, drag.startY - e.clientY) > 4)
+      drag.moved = true;
+    if (drag.moved) pan(e.clientX - drag.x, e.clientY - drag.y);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    hover = -1;
+  } else hover = locate(e.clientX, e.clientY, g);
+  canvas.style.cursor = drag
+    ? "grabbing"
+    : hover >= 0 &&
+        (at(g, hover) ||
+          land(g, hover) ||
+          (mine() && paths(g, mine()!).has(hover)))
+      ? "pointer"
+      : "grab";
+};
+canvas.onpointerup = (e) => {
+  if (g?.duel?.live) {
+    const b = g.duel.live,
+      p = aim(e.clientX, e.clientY),
+      n = pick(b, p);
+    if (helm.start && !helm.panning) {
+      const dragging = Math.hypot(helm.start.x - p.x, helm.start.y - p.y) > 7;
+      if (helm.directing) {
+        if (dragging && helm.selected.length)
+          send("steer", {
+            ...helm.start,
+            units: helm.selected,
+            append: e.shiftKey,
+            formation: helm.formation,
+            heading: Math.atan2(p.y - helm.start.y, p.x - helm.start.x),
+          });
+        else tacticalOrder(p, e.shiftKey);
+      } else if (dragging) dragSelect(b, p, e.shiftKey);
+      else if (n >= 0 && b.units[n].side === helm.side) select(n, e.shiftKey);
+      else tacticalOrder(p, e.shiftKey);
+    }
+    helm.start = undefined;
+    helm.panning = helm.directing = false;
+    return;
+  }
+  if (drag && !drag.moved && g && !g.duel) {
+    clickMap(locate(e.clientX, e.clientY, g));
+    hover = -1;
+  }
+  drag = undefined;
+};
+canvas.onpointerleave = () => (hover = -1);
+canvas.onpointercancel = () => {
+  drag = undefined;
+  helm.start = undefined;
+  helm.panning = helm.directing = false;
+};
+canvas.oncontextmenu = (e) => e.preventDefault();
+canvas.onwheel = (e) => {
+  hover = -1;
+  e.preventDefault();
+  if (g?.duel?.live)
+    magnify(e.deltaY < 0 ? 1.16 : 1 / 1.16, e.clientX, e.clientY);
+  if (!g?.duel) zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
+};
+window.onkeydown = (e) => {
+  if (!g) return;
+  if (g.duel?.live) {
+    const key = e.key.toLowerCase();
+    if (key === "a") selectAll(g.duel.live);
+    if (key === "s" && helm.selected.length)
+      send("stop", { units: helm.selected });
+    if (key === "escape") helm.selected = [];
+    if (/^[1-9]$/.test(key)) {
+      e.preventDefault();
+      if (e.ctrlKey) helm.groups.set(key, [...helm.selected]);
+      else if (helm.groups.has(key)) helm.selected = helm.groups.get(key)!;
+    }
+    return;
+  }
+  if (e.key === "Escape") {
+    if (modal) show("");
+    else choose();
+    return;
+  }
+  if (e.target instanceof HTMLInputElement || modal) return;
+  if (!g.duel) {
+    switch (e.key.toLowerCase()) {
+      case "f":
+        show("fleet");
+        break;
+      case "m":
+        mapMode(!table.active);
+        break;
+      case "l":
+        table.ledger = !table.ledger;
+        render();
+        break;
+      case "o":
+        overview(g, i);
+        break;
+      case "n": {
+        const ready = fleet(g, i).filter((v) => canMove(v));
+        if (ready.length)
+          choose(
+            ready[(ready.findIndex((v) => v.id === shipId) + 1) % ready.length],
+            true,
+          );
+        break;
+      }
+    }
+  }
+};
+let wideView = false,
+  lastTooltip = 0,
+  tipKey = "",
+  tipGame: Game | undefined,
+  lastPanel = 0;
+function frame(time: number) {
+  const wide = table.active && camera.zoom < 0.41;
+  if (wide !== wideView) {
+    document.body.classList.toggle("overview", wide);
+    wideView = wide;
+  }
+
+  if (time - lastTooltip > 90) {
+    const next = [hover, pointer.x, pointer.y, modal, !!drag, shipId].join();
+    if (next !== tipKey || tipGame !== g) {
+      tooltip();
+      tipKey = next;
+      tipGame = g;
+    }
+    lastTooltip = time;
+  }
+  if (g) {
+    draw(g, i, selected()?.p ?? -1, hover, time / 1000);
+    const chart = el("mini") as HTMLCanvasElement;
+    if (chart) mini(chart, g, i);
+    if (g.duel) {
+      const b = g.duel.live;
+      if (b) {
+        if (time - lastPanel > 75 || !el("timer").textContent) {
+          refresh(b);
+          lastPanel = time;
+        }
+      } else if (!el("deadline")) {
+        if (!g.duel.ids.some(underway)) panel();
+      } else if (el("deadline"))
+        el("deadline").textContent =
+          "Fast resolution in " +
+          Math.max(0, Math.ceil((g.duel.deadline - Date.now()) / 1000)) +
+          "s";
+    }
+  }
+  requestAnimationFrame(frame);
+}
+assets
+  .then(() => {
+    connect();
+    requestAnimationFrame(frame);
+  })
+  .catch(
+    () =>
+      (el("loading").textContent =
+        "Game artwork failed to load. Reload to try again."),
+  );

@@ -1,0 +1,539 @@
+export const W = 80,
+  H = 56;
+export const factions = [
+  {
+    name: "Blackwake Corsairs",
+    home: "Blackwater Cove",
+    color: "#49e1c5",
+    perk: "Gain 25 extra gold per victory",
+  },
+  {
+    name: "British Empire",
+    home: "Port Victoria",
+    color: "#ff645b",
+    perk: "Warships cost 30 less gold",
+  },
+  {
+    name: "Sunfall Raiders",
+    home: "Sunfall Bay",
+    color: "#ffb83f",
+    perk: "Harvest 2 extra timber per base",
+  },
+  {
+    name: "Violet Company",
+    home: "Raven's Rest",
+    color: "#c09aff",
+    perk: "Trade deliveries earn 25 extra gold",
+  },
+];
+export const specs = {
+  brig: {
+    name: "Brigantine",
+    speed: 5,
+    burn: 3,
+    hp: 100,
+    power: 26,
+    cap: 60,
+    crew: 30,
+    gold: 160,
+    wood: 40,
+  },
+  scout: {
+    name: "Scout sloop",
+    speed: 7,
+    burn: 1,
+    hp: 64,
+    power: 15,
+    cap: 60,
+    crew: 12,
+    gold: 75,
+    wood: 20,
+  },
+  frigate: {
+    name: "Frigate",
+    speed: 5,
+    burn: 5,
+    hp: 140,
+    power: 36,
+    cap: 65,
+    crew: 55,
+    gold: 260,
+    wood: 65,
+  },
+  supply: {
+    name: "Supply ship",
+    speed: 6,
+    burn: 2,
+    hp: 85,
+    power: 10,
+    cap: 170,
+    crew: 18,
+    gold: 105,
+    wood: 25,
+  },
+  trade: {
+    name: "Merchant",
+    speed: 6,
+    burn: 2,
+    hp: 74,
+    power: 12,
+    cap: 80,
+    crew: 16,
+    gold: 90,
+    wood: 22,
+  },
+};
+export type Kind = keyof typeof specs;
+export type Pos = { x: number; y: number };
+export type Hull = { kind: Kind; hp: number; xp: number };
+export const LIMIT = 5;
+export const hull = (kind: Kind): Hull => ({ kind, hp: specs[kind].hp, xp: 0 });
+export type Fleet = {
+  id: number;
+  p: number;
+  owner: number;
+  name: string;
+  members: Hull[];
+  mp: number;
+  food: number;
+  steps: number;
+  trail: number[];
+  route?: { from: number; to: number; cargo: number };
+  escort?: number;
+};
+export type Work =
+  | "market"
+  | "plantation"
+  | "sawmill"
+  | "drydock"
+  | "tavern"
+  | "fort"
+  | "cottages";
+// One row of a port's turn-by-turn ledger, recorded as each turn resolves.
+export type Census = {
+  turn: number;
+  pop: number;
+  housing?: number;
+  happy: number;
+  morale: number;
+  gold: number;
+  wood: number;
+  food: number;
+  upkeep: number;
+  stock: number;
+  repaired: number;
+};
+export type Port = {
+  seen?: number;
+  p: number;
+  name: string;
+  owner: number;
+  level: number;
+  stock: number;
+  art: number;
+  // Colony state. Only the owner receives these; rivals see the fort alone.
+  works?: Partial<Record<Work, number>>;
+  pop?: number;
+  happy?: number;
+  morale?: number;
+  taken?: number;
+  drafted?: number;
+  history?: Census[];
+};
+export type Player = {
+  gold: number;
+  wood: number;
+  crew: number;
+  done: boolean;
+  human: boolean;
+};
+export type Duel = {
+  ids: number[];
+  fast: number[];
+  deadline: number;
+  live?: Arena;
+};
+export type Formation = "line" | "column" | "wedge" | "preserve";
+export type Fighter = Pos &
+  Hull & {
+    side: number;
+    slot: number;
+    heading: number;
+    speed: number;
+    reload: number;
+    boost: number;
+    heal: boolean;
+    course: Pos[];
+    face?: number;
+    sankAt?: number;
+    target?: number;
+    hold: boolean;
+    vx: number;
+    vy: number;
+  };
+export type Shot = Pos & {
+  from: number;
+  time: number;
+  duration: number;
+  start: Pos;
+  damage: number;
+};
+export type Arena = {
+  units: Fighter[];
+  shots: Shot[];
+  time: number;
+  fx: (Pos & { t: number; hit: boolean })[];
+};
+type Survey = {
+  known: number[];
+  islands: Record<number, Port>;
+  journal: string[];
+};
+export type Game = {
+  charts?: Record<number, Survey>;
+  sight?: { known: number[]; clear: number[]; counts: number[] };
+  paused?: boolean;
+  seed: number;
+  turn: number;
+  ships: Fleet[];
+  ports: Port[];
+  players: Player[];
+  next: number;
+  log: string[];
+  duel?: Duel;
+  queue: number[][];
+  resolving: boolean;
+  winner?: number;
+  result?: { title: string; detail: string; id: number; audience?: number[] };
+};
+export type Order = {
+  type: string;
+  id?: number;
+  target?: number;
+  kind?: Kind;
+  work?: Work;
+  heading?: number;
+  units?: number[];
+  formation?: Formation;
+  append?: boolean;
+  x?: number;
+  y?: number;
+};
+export const cell = (x: number, y: number) => x + y * W;
+export const col = (p: number) => p % W,
+  row = (p: number) => Math.floor(p / W);
+export const axis = (p: number) => col(p) - Math.floor(row(p) / 2);
+export function dist(p: number, q: number) {
+  const a = axis(p) - axis(q),
+    b = row(p) - row(q);
+  return Math.max(Math.abs(a), Math.abs(b), Math.abs(a + b));
+}
+export function near(p: number) {
+  const x = col(p),
+    y = row(p),
+    a = y % 2;
+  return [
+    [x - 1, y],
+    [x + 1, y],
+    [x + a - 1, y - 1],
+    [x + a, y - 1],
+    [x + a - 1, y + 1],
+    [x + a, y + 1],
+  ]
+    .filter(([i, j]) => i >= 0 && i < W && j >= 0 && j < H)
+    .map(([i, j]) => cell(i, j));
+}
+export const land = (g: Game, p: number) => g.ports.find((o) => o.p === p);
+export const vessel = (g: Game, id?: number) =>
+  g.ships.find((s) => s.id === id);
+export const at = (g: Game, p: number) => g.ships.find((s) => s.p === p);
+export const ports = (g: Game, i: number) =>
+  g.ports.filter((o) => o.owner === i);
+export const fleet = (g: Game, i: number) =>
+  g.ships.filter((s) => s.owner === i);
+export function stats(s: Fleet) {
+  const t = {
+    hp: 0,
+    max: 0,
+    power: 0,
+    crew: 0,
+    cap: 0,
+    burn: 0,
+    speed: Infinity,
+  };
+  for (const h of s.members) {
+    const k = specs[h.kind];
+    t.hp += h.hp;
+    t.max += k.hp;
+    t.power += power(h);
+    t.crew += k.crew;
+    t.burn += k.burn;
+    t.cap += k.cap;
+    t.speed = Math.min(t.speed, k.speed);
+  }
+  t.speed -= s.members.length - 1;
+  return t;
+}
+export const reach = (h: Hull) =>
+  h.kind === "frigate" ? 340 : h.kind === "brig" ? 305 : 260;
+export const power = (h: Hull) =>
+  specs[h.kind].power + Math.min(12, Math.floor(h.xp / 20));
+export const has = (s: Fleet, k: Kind) => s.members.some((h) => h.kind === k);
+export const warship = (s: Fleet) =>
+  s.members.some((h) => h.kind !== "supply" && h.kind !== "trade");
+export const rating = (s: Fleet) => stats(s).power;
+export const price = (i: number, k: Kind) =>
+  specs[k].gold - (i === 1 && ["brig", "frigate"].includes(k) ? 30 : 0);
+export const canMove = (s: Fleet) =>
+  s.route || s.escort ? 0 : Math.min(s.mp, Math.floor(s.food / stats(s).burn));
+const sightCache = new WeakMap<Game, Set<number>>();
+export function clearWater(g: Game) {
+  if (!g.sight) return undefined;
+  if (!sightCache.has(g)) sightCache.set(g, new Set(g.sight.clear));
+  return sightCache.get(g);
+}
+export function paths(
+  g: Game,
+  s: Fleet,
+  limit = canMove(s),
+  clear = clearWater(g),
+) {
+  const blocked = new Set([...g.ports, ...g.ships].map((o) => o.p));
+  const result = new Map<number, number[]>([[s.p, []]]);
+  for (const [p, path] of result) {
+    if (path.length >= limit) continue;
+    for (const q of near(p))
+      if ((!clear || clear.has(q)) && !blocked.has(q) && !result.has(q))
+        result.set(q, [...path, q]);
+  }
+  return result;
+}
+// A route avoids land even when the convoy has to detour around another fleet.
+export function tradeLane(
+  g: Game,
+  from: number,
+  to: number,
+  traffic = false,
+): number[] {
+  const blocked = new Set(g.ports.map((o) => o.p));
+  if (traffic) for (const s of g.ships) blocked.add(s.p);
+  const prev = new Map([[from, -1]]);
+  for (const [p] of prev) {
+    if (dist(p, to) === 1) {
+      const path = [];
+      for (let q = p; q !== from; q = prev.get(q)!) path.unshift(q);
+      return path;
+    }
+    for (const q of near(p))
+      if (!blocked.has(q) && !prev.has(q)) prev.set(q, p);
+  }
+  return [];
+}
+export function approach(g: Game, s: Fleet, p: number, clear = clearWater(g)) {
+  let best: number[] | undefined;
+  for (const [q, path] of paths(g, s, canMove(s), clear))
+    if (dist(q, p) === 1 && (!best || path.length < best.length)) best = path;
+  return best;
+}
+export function odds(a: Fleet, b: Fleet) {
+  const weight = (s: Fleet) =>
+    s.members.reduce((n, h) => n + h.hp * power(h), 0) * (s.food ? 1 : 0.6);
+  return Math.round((100 * weight(a)) / (weight(a) + weight(b)));
+}
+export const guard = (g: Game, s: Fleet) =>
+  g.ships.find((v) => v.escort === s.id && dist(v.p, s.p) <= 1) ?? s;
+export const defended = (g: Game, o: Port) =>
+  g.ships.some((s) => s.owner === o.owner && dist(s.p, o.p) <= 1);
+export const sumStock = (g: Game, i: number) =>
+  ports(g, i).reduce((n, o) => n + o.stock, 0);
+export function rng(seed: number) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+export const homes = [
+  [16, 14],
+  [62, 40],
+  [62, 14],
+  [16, 40],
+];
+export function launch(
+  g: Game,
+  i: number,
+  p: number,
+  kind: Kind,
+  name?: string,
+  escorts: Kind[] = [],
+) {
+  const id = g.next++,
+    members = [kind, ...escorts].map(hull);
+  const ship: Fleet = {
+    id,
+    p,
+    owner: i,
+    members,
+    steps: 0,
+    trail: [],
+    name:
+      name ??
+      [
+        "Tempest",
+        "Kingfisher",
+        "Horizon",
+        "Fortune",
+        "Paladin",
+        "Jackal",
+        "Venture",
+        "Marlin",
+      ][id % 8] +
+        " " +
+        id,
+    food: 0,
+    mp: 0,
+  };
+  const t = stats(ship);
+  ship.mp = t.speed;
+  ship.food = t.cap;
+  g.ships.push(ship);
+  return ship;
+}
+export function create(seed: number, humans: number[]): Game {
+  const random = rng(seed);
+  const g: Game = {
+    seed,
+    turn: 1,
+    players: factions.map((_, i) => ({
+      gold: 1250,
+      wood: 320,
+      crew: 120,
+      human: humans.includes(i),
+      done: false,
+    })),
+    ports: [],
+    ships: [],
+    next: 1,
+    log: [],
+    queue: [],
+    resolving: false,
+  };
+  function island(
+    p: number,
+    name: string,
+    owner = -1,
+    level = 0,
+    art = random() > 0.48 ? 1 : 2,
+  ) {
+    g.ports.push({ p, name, owner, level, stock: level * 90, art });
+  }
+  homes.forEach(([x, y], i) => {
+    const b = (dx: number, dy: number) => cell(x + dx, y + dy);
+    island(b(-3, -1), factions[i].home, i, 2, 0);
+    island(
+      b(1, -3),
+      ["Whisper Cay", "Long Key", "White Sands", "Storm Cay"][i],
+      -1,
+      0,
+      1,
+    );
+    island(
+      b(2, 2),
+      ["Palm Key", "Sandy Cay", "Pearl Key", "Shark Bay"][i],
+      -1,
+      0,
+      2,
+    );
+    island(
+      b(-5, 2),
+      ["Skull Rock", "Cape Joy", "Turtle Cay", "Ruby Isle"][i],
+      -1,
+      0,
+      1,
+    );
+    island(
+      b(5, -2),
+      ["Devil's Reef", "Old Harbor", "North Key", "Red Reef"][i],
+      -1,
+      0,
+      2,
+    );
+    island(b(-5, -4), "Coral Key " + (i + 1), -1, 0, 2);
+    island(b(1, 6), "Dragon's Tooth " + (i + 1), -1, 0, 1);
+    launch(
+      g,
+      i,
+      b(0, 0),
+      "brig",
+      ["The Black Viper", "HMS Sovereign", "Red Tempest", "The Nightjar"][i],
+      ["brig", "scout"],
+    );
+    launch(g, i, b(-1, 2), "scout", "Windrunner");
+    launch(g, i, b(-3, 1), "supply", "Providence");
+    launch(g, i, b(-4, -1), "trade", "Golden Gull");
+    launch(
+      g,
+      (i + 1) % 4,
+      b(3, 0),
+      "brig",
+      ["HMS Resolute", "Blood Moon", "Wraith", "Blackthorn"][i],
+      ["brig", "scout"],
+    );
+  });
+  const prefixes = [
+    "Amber",
+    "Twin",
+    "Siren",
+    "Jade",
+    "Drift",
+    "Moon",
+    "Salt",
+    "Castaway",
+    "Tortuga",
+    "Royal",
+    "Iron",
+    "Eagle",
+    "Rum",
+    "Palm",
+    "Ghost",
+    "Shark",
+    "Lost",
+    "Dagger",
+    "North",
+    "Golden",
+    "Star",
+    "Sun",
+    "Silver",
+    "Pirate",
+    "Azure",
+  ];
+  const suffixes = [
+    "Bay",
+    "Ridge",
+    "Rock",
+    "Cay",
+    "Point",
+    "Isle",
+    "Haven",
+    "Sands",
+    "Key",
+    "Reef",
+    "Atoll",
+    "Cove",
+  ];
+  for (let n = 0; n < 1300; n++) {
+    const p = cell(
+      1 + Math.floor(random() * (W - 2)),
+      1 + Math.floor(random() * (H - 2)),
+    );
+    if (
+      homes.some(
+        ([x, y]) => Math.abs(x - col(p)) <= 5 && Math.abs(y - row(p)) <= 4,
+      ) ||
+      g.ports.some((o) => dist(o.p, p) < 4)
+    )
+      continue;
+    const k = g.ports.length;
+    island(p, prefixes[k % 25] + " " + suffixes[Math.floor(k / 25)]);
+  }
+  return g;
+}
