@@ -1,6 +1,12 @@
 import { bonus, type Officer } from "../fleet/captains.js";
 import type { BattleReport, OddsPoint } from "../combat/reports.js";
-import type { Coast, Site, Voyage, Charter,Specialty } from "../islands/strategy.js";
+import type {
+  Coast,
+  Site,
+  Voyage,
+  Charter,
+  Specialty,
+} from "../islands/strategy.js";
 import { type Tech, fitted } from "../fleet/refit.js";
 export const W = 80,
   H = 56;
@@ -196,24 +202,24 @@ export type Census = {
 export type Course = "pressed" | "veteran" | "marine" | "elite";
 export type Project = {
   course?: Course;
-  iron?:number;
-  id:number;
-  progress:number;
-  work:number;
-  gold:number;
-  wood:number;
-  crew:number;
+  iron?: number;
+  id: number;
+  progress: number;
+  work: number;
+  gold: number;
+  wood: number;
+  crew: number;
   // A training order has no hulls. Commissions remember the preferred fleet.
-  kinds?:Kind[];
-  fleet?:number;
+  kinds?: Kind[];
+  fleet?: number;
 };
 export type Port = {
-  yard?:Project[];
-  training?:Project[];
-  governor?:{reserve:number;kind:Kind;quota:number;floor:number};
-  lastJob?:number;
-  overtime?:number;
-  imports?:{turn:number;from:number;cargo:number}[];
+  yard?: Project[];
+  training?: Project[];
+  governor?: { reserve: number; kind: Kind; quota: number; floor: number };
+  lastJob?: number;
+  overtime?: number;
+  imports?: { turn: number; from: number; cargo: number }[];
   seen?: number;
   // Only the public rank is shared with other captains.
   reportedRank?: number;
@@ -224,8 +230,8 @@ export type Port = {
   stock: number;
   art: number;
   site?: Site;
-  specialty?:Specialty;
-  redesigned?:number;
+  specialty?: Specialty;
+  redesigned?: number;
   coast?: Partial<Record<Coast, number>>;
   breach?: number;
   silenced?: number;
@@ -249,12 +255,12 @@ export type Port = {
   history?: Census[];
 };
 export type Player = {
-  accounts?:import("../islands/economy.js").Accounts;
-  dispatch?:import("../diplomacy/dispatches.js").Dispatch;
-  chronicle?:{turn:number;text:string}[];
-  research?:import("../fleet/research.js").Research;
-  delivered?:number;
-  victories?:number;
+  accounts?: import("../islands/economy.js").Accounts;
+  dispatch?: import("../diplomacy/dispatches.js").Dispatch;
+  chronicle?: { turn: number; text: string }[];
+  research?: import("../fleet/research.js").Research;
+  delivered?: number;
+  victories?: number;
   gold: number;
   wood: number;
   crew: number;
@@ -301,7 +307,7 @@ export type Shot = Pos & {
   damage: number;
 };
 export type Arena = {
-  fog?:boolean;
+  fog?: boolean;
   wind?: number;
   units: Fighter[];
   shots: Shot[];
@@ -315,10 +321,10 @@ type Survey = {
 };
 export type Storm = { p: number; radius: number; starts: number; ends: number };
 export type Game = {
-  pacts?:import("../diplomacy/diplomacy.js").Pact[];
-  practice?:{wind?:number;fog:boolean};
-  rules?:import("./campaign.js").Rules;
-  standings?:number[];
+  pacts?: import("../diplomacy/diplomacy.js").Pact[];
+  practice?: { wind?: number; fog: boolean };
+  rules?: import("./campaign.js").Rules;
+  standings?: number[];
   storms?: Storm[];
   reports?: BattleReport[];
   registry?: number;
@@ -340,22 +346,22 @@ export type Game = {
 };
 export type Order = {
   course?: Course;
-  study?:import("../fleet/research.js").Study;
-  doctrine?:import("../fleet/research.js").Doctrine;
+  study?: import("../fleet/research.js").Study;
+  doctrine?: import("../fleet/research.js").Doctrine;
   name?: string;
   captain?: Officer | null;
   type: string;
   enabled?: boolean;
   threshold?: number;
-  reserve?:number;
-  quota?:number;
-  floor?:number;
+  reserve?: number;
+  quota?: number;
+  floor?: number;
   id?: number;
   target?: number;
   kind?: Kind;
   escorts?: Kind[];
   work?: Work;
-  specialty?:Specialty;
+  specialty?: Specialty;
   coast?: Coast;
   charter?: Charter;
   tech?: Tech;
@@ -666,7 +672,7 @@ export function launch(
   g.ships.push(ship);
   return ship;
 }
-export function create(seed: number, humans: number[],spacing=5): Game {
+export function create(seed: number, humans: number[], spacing = 5): Game {
   const random = rng(seed);
   const g: Game = {
     seed,

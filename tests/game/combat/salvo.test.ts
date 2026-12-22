@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { create, order, tick, upgradeSave } from "../../../src/game/core/engine.js";
+import {
+  create,
+  order,
+  tick,
+  upgradeSave,
+} from "../../../src/game/core/engine.js";
 import { perspective } from "../../../src/game/core/sight.js";
 import { reefs, squares, nearby } from "../../../src/game/combat/salvo.js";
 import { type Game, launch } from "../../../src/game/core/world.js";

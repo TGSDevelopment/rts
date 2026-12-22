@@ -1,8 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {produce} from "../../../src/game/islands/production.js";
+import { produce } from "../../../src/game/islands/production.js";
 import { create, order } from "../../../src/game/core/engine.js";
-import { buildCost, canBuild, rank, portSight } from "../../../src/game/islands/colony.js";
+import {
+  buildCost,
+  canBuild,
+  rank,
+  portSight,
+} from "../../../src/game/islands/colony.js";
 import { perspective, visible } from "../../../src/game/core/sight.js";
 import {
   cell,
@@ -44,9 +49,9 @@ test("port development unlocks the same designs for launches and docked fleets",
   assert.equal(rank(o), 4);
   Object.assign(g.players[0], { gold: 500, wood: 150, crew: 85 });
   commission("line");
-  assert.equal(o.yard?.length,2);
-  g.players[0].crew+=30;
-  for(let n=0;n<40&&o.yard?.length;n++)produce(g,o,()=>{});
+  assert.equal(o.yard?.length, 2);
+  g.players[0].crew += 30;
+  for (let n = 0; n < 40 && o.yard?.length; n++) produce(g, o, () => {});
   assert.equal(s.members.at(-1)?.kind, "line");
   assert.equal(stats(s).speed, 2);
   assert.equal(g.players[0].crew, 0);
@@ -63,9 +68,9 @@ test("staged ships launch together, charging every hull once and enforcing the m
   assert.deepEqual(cost, { gold: 800, wood: 217, crew: 161 });
   Object.assign(p, cost);
   order(g, 1, { type: "build", id: o.p, kind: "line", escorts });
-  assert.equal(g.ships.length,n);
-  assert.deepEqual([p.gold,p.wood,p.crew],[0,0,161]);
-  for(let t=0;t<20&&o.yard?.length;t++)produce(g,o,()=>{});
+  assert.equal(g.ships.length, n);
+  assert.deepEqual([p.gold, p.wood, p.crew], [0, 0, 161]);
+  for (let t = 0; t < 20 && o.yard?.length; t++) produce(g, o, () => {});
   assert.equal(g.ships.length, n + 1);
   const ship = g.ships.at(-1)!;
   assert.deepEqual(
@@ -93,21 +98,21 @@ test("invalid builds never take payment and completed hulls wait for a berth", (
   fail(["toString" as Kind]);
   fail("brig" as never);
   fail(Array(5).fill("scout"));
-  p.gold=100;
+  p.gold = 100;
   fail(["frigate", "frigate"]);
   for (const q of near(o.p))
     if (!land(g, q) && !at(g, q))
       g.ships.find((v) => !near(o.p).includes(v.p))!.p = q;
-  const n=g.ships.length;
-  order(g,0,{type:"build",id:o.p,kind:"scout"});
-  for(let turn=0;turn<4;turn++)produce(g,o,()=>{});
-  assert.equal(o.yard?.[0].progress,16);
-  assert.equal(g.ships.length,n);
-  const alongside=g.ships.find(v=>near(o.p).includes(v.p))!;
-  g.ships=g.ships.filter(v=>v!==alongside);
-  produce(g,o,()=>{});
-  assert.equal(o.yard?.length,0);
-  assert.equal(g.ships.length,n);
+  const n = g.ships.length;
+  order(g, 0, { type: "build", id: o.p, kind: "scout" });
+  for (let turn = 0; turn < 4; turn++) produce(g, o, () => {});
+  assert.equal(o.yard?.[0].progress, 16);
+  assert.equal(g.ships.length, n);
+  const alongside = g.ships.find((v) => near(o.p).includes(v.p))!;
+  g.ships = g.ships.filter((v) => v !== alongside);
+  produce(g, o, () => {});
+  assert.equal(o.yard?.length, 0);
+  assert.equal(g.ships.length, n);
 });
 test("lighthouses extend sight while rival charts remember only the level and fort", () => {
   const g = create(52, [0, 1]),

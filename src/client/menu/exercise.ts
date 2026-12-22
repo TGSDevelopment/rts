@@ -5,16 +5,21 @@ import { roster, officers } from "../../game/fleet/captains.js";
 // Use the actual practice fleets so XP and flagship bonuses match the battle.
 export function refreshExercise(form: HTMLFormElement) {
   const setup = Object.fromEntries(new FormData(form));
-  const {ships} = exercise(setup);
+  const { ships } = exercise(setup);
   const summary = form.querySelector<HTMLElement>(".matchup")!;
-  summary.innerHTML = ships.map((ship,i) => {
-    const n=ship.members.length, {hp,power}=stats(ship);
-    const captain = ship.members[0].captain;
-    form.querySelectorAll(".officerEffect")[i].textContent = captain ? officers[captain].effect : "";
-    return `<div><small>${i ? "Red · Rival" : "Blue · You"}</small>
-      <strong>${n} ${n===1?"ship":"ships"}</strong>
+  summary.innerHTML = ships
+    .map((ship, i) => {
+      const n = ship.members.length,
+        { hp, power } = stats(ship);
+      const captain = ship.members[0].captain;
+      form.querySelectorAll(".officerEffect")[i].textContent = captain
+        ? officers[captain].effect
+        : "";
+      return `<div><small>${i ? "Red · Rival" : "Blue · You"}</small>
+      <strong>${n} ${n === 1 ? "ship" : "ships"}</strong>
       <span>${hp} hull · ${power} power</span></div>`;
-  }).join("");
+    })
+    .join("");
 }
 export function exerciseMenu(form: Record<string, string>) {
   const select = (

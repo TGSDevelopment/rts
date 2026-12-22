@@ -245,7 +245,8 @@ export const entries: Entry[] = [
     title: "The working harbor",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Build ships and train crews over several turns, with separate queues at every port.",
+    summary:
+      "Build ships and train crews over several turns, with separate queues at every port.",
     notes: [
       "Queue a ship or staged fleet in Harbor. Crew are drawn at launch, so you can train them in Overview while the hulls take shape.",
       "Improve drydocks and barracks, keep settlers happy and bring in cargo to speed up both queues.",
@@ -257,7 +258,8 @@ export const entries: Entry[] = [
     title: "The Admiralty",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Review every shipyard, training class and supply rating in one sortable register.",
+    summary:
+      "Review every shipyard, training class and supply rating in one sortable register.",
     notes: [
       "Open the Admiralty through Ports or the ledger, or press P.",
       "Select an island to manage both queues. Sort by stores, hulls, trainees or income to compare your holdings.",
@@ -269,7 +271,8 @@ export const entries: Entry[] = [
     title: "Choose your campaign",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Set a course for a trading empire, naval dominance, territorial conquest or a sixty-turn score race.",
+    summary:
+      "Set a course for a trading empire, naval dominance, territorial conquest or a sixty-turn score race.",
     notes: [
       "Expand Campaign rules & map seed before choosing a solo faction.",
       "Choose production speed, starting reserves, storm frequency and island density. Replay a map by entering the same seed and density.",
@@ -281,7 +284,8 @@ export const entries: Entry[] = [
     title: "Port governors",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Give a port standing orders to replace lost ships or train reserve crews.",
+    summary:
+      "Give a port standing orders to replace lost ships or train reserve crews.",
     notes: [
       "Select a port in the Admiralty and open Governor. Set a target for one design, a spare crew level and a gold reserve.",
       "Governors account for orders throughout the empire and leave at least 20 settlers after recruiting. Stop new orders to take over manually.",
@@ -292,7 +296,8 @@ export const entries: Entry[] = [
     title: "Island specialization",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Give each island a distinct role, from a naval arsenal to a pirate haven.",
+    summary:
+      "Give each island a distinct role, from a naval arsenal to a pirate haven.",
     notes: [
       "Choose one of eight roles under Improvements. Review the benefits and tradeoffs before spending 120 gold and 35 timber.",
       "Roles survive capture. You can change a role after eight turns.",
@@ -303,7 +308,8 @@ export const entries: Entry[] = [
     title: "Research and naval doctrine",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Set your faction’s priorities at the Admiralty and choose one permanent naval doctrine.",
+    summary:
+      "Set your faction’s priorities at the Admiralty and choose one permanent naval doctrine.",
     notes: [
       "Study two levels each in engineering, gunnery, logistics, administration, military drill and navigation.",
       "A first completed study unlocks doctrine selection. Naval bases speed research, and losing access to every port pauses it.",
@@ -314,7 +320,8 @@ export const entries: Entry[] = [
     title: "Dispatches from the islands",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "A signal on the captain’s log means someone ashore needs your decision.",
+    summary:
+      "A signal on the captain’s log means someone ashore needs your decision.",
     notes: [
       "Weather, food shortages, trade and shipbuilding influence which dispatch arrives.",
       "Choose an immediate payment or fund a project and meet its conditions three turns later. Campaign history records what happened.",
@@ -325,7 +332,8 @@ export const entries: Entry[] = [
     title: "Battle simulator",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Practice against a custom enemy without risking a campaign fleet.",
+    summary:
+      "Practice against a custom enemy without risking a campaign fleet.",
     notes: [
       "Choose ships, captains and crew experience for both sides. Try wind from different directions or reduced range in fog.",
       "Practice supports all three resolution modes. Rematches keep your setup and never write a campaign save.",
@@ -336,7 +344,8 @@ export const entries: Entry[] = [
     title: "Iron, powder and wages",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Turn on the advanced economy when starting a solo campaign to manage a naval budget.",
+    summary:
+      "Turn on the advanced economy when starting a solo campaign to manage a naval budget.",
     notes: [
       "Budget iron for new hulls and powder for attacks. Improve drydocks and barracks for steady production.",
       "Track wages, maintenance and arrears in the Admiralty’s Treasury. Buy emergency supplies from an open port.",
@@ -347,7 +356,8 @@ export const entries: Entry[] = [
     title: "Terms of peace",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Negotiate a six-turn truce or commercial pact from the game menu or faction standings.",
+    summary:
+      "Negotiate a six-turn truce or commercial pact from the game menu or faction standings.",
     notes: [
       "Offer a rival gold for peace. A trade pact also pays both factions for loaded deliveries.",
       "Human captains have three turns to respond. A faction may hold one agreement at a time.",
@@ -369,7 +379,8 @@ export const entries: Entry[] = [
     title: "Hall of Fame",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Compare the last 24 campaigns on this device and revisit your favorite maps.",
+    summary:
+      "Compare the last 24 campaigns on this device and revisit your favorite maps.",
     notes: [
       "Review your fleet, ports, deliveries and battles after victory or defeat.",
       "Replay a solo map with the original rules and choose a new faction.",
@@ -391,7 +402,8 @@ export const entries: Entry[] = [
     title: "Keep your place in the Admiralty",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Review the treasury and issue port orders without losing unfinished edits.",
+    summary:
+      "Review the treasury and issue port orders without losing unfinished edits.",
     notes: [
       "Open sections stay expanded when you sort the ledger or place orders. Governor drafts stay with the selected port while its saved policy is unchanged.",
     ],
@@ -412,7 +424,8 @@ export const entries: Entry[] = [
     title: "Orders from the quarterdeck",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "See your objective, rivals and production settings at a glance in the campaign menu.",
+    summary:
+      "See your objective, rivals and production settings at a glance in the campaign menu.",
     notes: [
       "Compare faction progress, treaty costs and remaining terms. Research now distinguishes active work, completed fields and doctrines.",
       "Open custom rules from New solo campaign. The handbook now covers governors, research, dispatches and advanced resources.",
@@ -423,7 +436,8 @@ export const entries: Entry[] = [
     title: "Port ledgers and fleet orders",
     status: "unearthed",
     date: "2026-12-22",
-    summary: "Check shipyard supply, treasury expenses and crew training at a glance.",
+    summary:
+      "Check shipyard supply, treasury expenses and crew training at a glance.",
     notes: [
       "Supply meters and queue labels show which ports need attention. Inspect income, wages, maintenance and net gold in the Treasury.",
       "Roomier mobile map controls, readable fleet panels and separate scrolling for wide tables.",

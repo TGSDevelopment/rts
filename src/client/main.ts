@@ -1,4 +1,4 @@
-import {record, result, summary as finalStats} from "./menu/honors.js";
+import { record, result, summary as finalStats } from "./menu/honors.js";
 import { playCues, liveCues, campaignCues, sound } from "./audio/effects.js";
 import { initSound, battleMusic, soundSettings } from "./audio/audio.js";
 import { phase } from "../game/environment/weather.js";
@@ -6,15 +6,28 @@ import { automation, fogSalvo, plot, resetPlot } from "./ui/screens/orders.js";
 import { debrief, reportLink } from "./ui/screens/admiralty.js";
 import type { BattleReport } from "../game/combat/reports.js";
 import { site, battery } from "../game/islands/strategy.js";
-import { inspect, fleetBadge, hullName, type FleetPage } from "./ui/screens/fleet.js";
+import {
+  inspect,
+  fleetBadge,
+  hullName,
+  type FleetPage,
+} from "./ui/screens/fleet.js";
 import { isTech, shipRank, fittings } from "../game/fleet/refit.js";
-import {objective,options as campaignOptions,defaults} from "../game/core/campaign.js";
-import {dispatchView} from "./ui/screens/dispatch.js";
-import {diplomacy,ranking} from "./ui/screens/embassy.js";
-import {peaceful} from "../game/diplomacy/diplomacy.js";
-import {powderFor} from "../game/islands/economy.js";
-import {academy} from "./ui/screens/academy.js";
-import {admiralty,commandView,rememberSections} from "./ui/screens/workshop.js";
+import {
+  objective,
+  options as campaignOptions,
+  defaults,
+} from "../game/core/campaign.js";
+import { dispatchView } from "./ui/screens/dispatch.js";
+import { diplomacy, ranking } from "./ui/screens/embassy.js";
+import { peaceful } from "../game/diplomacy/diplomacy.js";
+import { powderFor } from "../game/islands/economy.js";
+import { academy } from "./ui/screens/academy.js";
+import {
+  admiralty,
+  commandView,
+  rememberSections,
+} from "./ui/screens/workshop.js";
 import { newDraft } from "./ui/screens/harbor.js";
 import { rank, designs, canBuild } from "../game/islands/colony.js";
 import { amount } from "./ui/widgets/resources.js";
@@ -231,7 +244,7 @@ function choose(s?: Fleet, center = false) {
   hover = -1;
   render();
 }
-let drill:Record<string,unknown>|undefined;
+let drill: Record<string, unknown> | undefined;
 function connect(first?: object) {
   if (socket) {
     socket.onclose = null;
@@ -241,9 +254,10 @@ function connect(first?: object) {
   const u = new URL(
     (location.protocol === "https:" ? "wss://" : "ws://") + host,
   );
-  socket = offline||drill
-    ? (new LocalSocket() as unknown as WebSocket)
-    : new WebSocket(u);
+  socket =
+    offline || drill
+      ? (new LocalSocket() as unknown as WebSocket)
+      : new WebSocket(u);
   socket.onopen = () => {
     connected = true;
     const resume = sessionStorage.getItem("seat");
@@ -331,11 +345,11 @@ function connect(first?: object) {
     battleMusic(!!g?.duel);
     if (previous && g) playCues(campaignCues(previous, g, i));
     if (g && previous && modal === "island" && draft.launching) {
-      const port=land(g,target);
-      if(port?.lastJob!==land(previous,target)?.lastJob){
-        draft.launching=false;
-        draft.ships=[];
-        toast("Shipyard order placed at "+port!.name);
+      const port = land(g, target);
+      if (port?.lastJob !== land(previous, target)?.lastJob) {
+        draft.launching = false;
+        draft.ships = [];
+        toast("Shipyard order placed at " + port!.name);
       }
     }
     const current = selected();
@@ -370,12 +384,14 @@ function connect(first?: object) {
         g.duel.ids.findIndex((id) => vessel(g, id)?.owner === i),
       );
     }
-    if(!g?.practice){sessionStorage.setItem(
-      "seat",
-      JSON.stringify({ code: state.code, key: state.key }),
-    );
-    sessionStorage.setItem("host", host);
-    remember();}
+    if (!g?.practice) {
+      sessionStorage.setItem(
+        "seat",
+        JSON.stringify({ code: state.code, key: state.key }),
+      );
+      sessionStorage.setItem("host", host);
+      remember();
+    }
     pending = false;
     el("loading").style.display = "none";
     if (fresh) {
@@ -399,10 +415,30 @@ function connect(first?: object) {
       );
       if (notice && modal !== "island") toast(notice);
     }
-    if(g.pacts?.some(v=>v.pending&&v.to===i&&!previous?.pacts?.some(w=>w.pending&&w.to===i&&v.from===w.from)))toast("Treaty offer received · Open Diplomacy");
-    const office=g.players[i],priorOffice=previous?.players[i];
-    if(office.dispatch&&!office.dispatch.funded&&office.dispatch.opened!==priorOffice?.dispatch?.opened)toast("New dispatch · Open the captain’s log");
-    else if(office.chronicle?.[0]&&office.chronicle[0].text!==priorOffice?.chronicle?.[0]?.text)toast(office.chronicle[0].text);
+    if (
+      g.pacts?.some(
+        (v) =>
+          v.pending &&
+          v.to === i &&
+          !previous?.pacts?.some(
+            (w) => w.pending && w.to === i && v.from === w.from,
+          ),
+      )
+    )
+      toast("Treaty offer received · Open Diplomacy");
+    const office = g.players[i],
+      priorOffice = previous?.players[i];
+    if (
+      office.dispatch &&
+      !office.dispatch.funded &&
+      office.dispatch.opened !== priorOffice?.dispatch?.opened
+    )
+      toast("New dispatch · Open the captain’s log");
+    else if (
+      office.chronicle?.[0] &&
+      office.chronicle[0].text !== priorOffice?.chronicle?.[0]?.text
+    )
+      toast(office.chronicle[0].text);
     const latest = g.reports?.[0];
     if (!previous?.duel?.salvo || !g.duel?.salvo) resetPlot();
     if (g.duel?.live || g.duel?.salvo) review = aftermath = undefined;
@@ -417,7 +453,9 @@ function connect(first?: object) {
     if (g.duel) modal = "";
     if (g.winner !== undefined) {
       modal = "win";
-      record(result(g,i,JSON.stringify([host,state.code,i]),state.finishedSeed));
+      record(
+        result(g, i, JSON.stringify([host, state.code, i]), state.finishedSeed),
+      );
     }
     if (shipId && !selected()) {
       shipId = fleet(g, i)[0]?.id;
@@ -455,7 +493,9 @@ function render() {
   if (!state) return;
   let html = "";
   if (g?.duel?.live) {
-    html = battleHud(g, g.duel.live, helm.side)+(g.practice?button("mainMenu","Exit practice","leaveExercise"):"");
+    html =
+      battleHud(g, g.duel.live, helm.side) +
+      (g.practice ? button("mainMenu", "Exit practice", "leaveExercise") : "");
   } else if (g) {
     html =
       header(g, i, state.seats[i]!.name, state.private ? state.code : "") +
@@ -498,7 +538,9 @@ function render() {
   document.body.classList.toggle("campaign", campaign);
   if (campaign) {
     html += tools();
-    if(table.supply)html+='<button class="supplyKey" data-act="supplyMap"><span>Supply</span><b>0</b><i></i><b>100</b> · × Siege &nbsp; Close</button>';
+    if (table.supply)
+      html +=
+        '<button class="supplyKey" data-act="supplyMap"><span>Supply</span><b>0</b><i></i><b>100</b> · × Siege &nbsp; Close</button>';
     if (table.ledger) html += logistics(g, i, selected());
     if (g.paused)
       html += '<div class="paused">Campaign paused · Battle in progress</div>';
@@ -559,28 +601,74 @@ function panel() {
       me = ships.find((v) => v.owner === i),
       enemy = ships.find((v) => v !== me)!;
     if (d.salvo && me) {
-      el("overlay").innerHTML = fogSalvo(d.salvo, ships.indexOf(me), enemy,!!g.practice);
+      el("overlay").innerHTML = fogSalvo(
+        d.salvo,
+        ships.indexOf(me),
+        enemy,
+        !!g.practice,
+      );
       return;
     }
     title = g.practice ? "Practice · Battle stations" : "Battle stations";
     locked = true;
-    body = '<div class="matchup engagement">' + ships.map(v => {
-      const n = v.members.length, t = stats(v);
-      return `<div><small>${v.owner === i ? "Your fleet" : g.practice ? "Computer" : esc(factions[v.owner].name)}</small>
-        <strong>${esc(v.name)}</strong><span>${n} ${n===1?"ship":"ships"} · ${t.hp} hull</span><span>${t.power} power</span></div>`;
-    }).join("") + "</div>";
+    body =
+      '<div class="matchup engagement">' +
+      ships
+        .map((v) => {
+          const n = v.members.length,
+            t = stats(v);
+          return `<div><small>${v.owner === i ? "Your fleet" : g.practice ? "Computer" : esc(factions[v.owner].name)}</small>
+        <strong>${esc(v.name)}</strong><span>${n} ${n === 1 ? "ship" : "ships"} · ${t.hp} hull</span><span>${t.power} power</span></div>`;
+        })
+        .join("") +
+      "</div>";
     if (me) {
-      const mode = (act: string, mark: string, label: string, description: string, disabled = false) =>
-        button(act,icon(mark)+"<span>"+label+"<small>"+description+"</small></span>","battleChoice","",disabled);
-      body += hint(g.practice
-        ? "Practice only. Wind and visibility apply to manual battles."
-        : "Manual and Fog Salvo victories earn 150 gold, 35 supplies and 40 XP before bonuses. Either captain can choose.") +
-        mode("manual","sword","Command in real time","Use wind and broadsides. Keep the highest share of starting hull when time runs out.") +
-        mode("salvo","target","Fog Salvo · Hidden grid","Smaller fleets fire first with an extra flare. Three ships afloat earn a third shot.") +
-        mode("fast","next",d.fast.includes(i) ? "Waiting for opponent…" : "Fast resolve",
-          "Estimated chance of victory · " + odds(me,enemy) + "%",d.fast.includes(i));
+      const mode = (
+        act: string,
+        mark: string,
+        label: string,
+        description: string,
+        disabled = false,
+      ) =>
+        button(
+          act,
+          icon(mark) +
+            "<span>" +
+            label +
+            "<small>" +
+            description +
+            "</small></span>",
+          "battleChoice",
+          "",
+          disabled,
+        );
+      body +=
+        hint(
+          g.practice
+            ? "Practice only. Wind and visibility apply to manual battles."
+            : "Manual and Fog Salvo victories earn 150 gold, 35 supplies and 40 XP before bonuses. Either captain can choose.",
+        ) +
+        mode(
+          "manual",
+          "sword",
+          "Command in real time",
+          "Use wind and broadsides. Keep the highest share of starting hull when time runs out.",
+        ) +
+        mode(
+          "salvo",
+          "target",
+          "Fog Salvo · Hidden grid",
+          "Smaller fleets fire first with an extra flare. Three ships afloat earn a third shot.",
+        ) +
+        mode(
+          "fast",
+          "next",
+          d.fast.includes(i) ? "Waiting for opponent…" : "Fast resolve",
+          "Estimated chance of victory · " + odds(me, enemy) + "%",
+          d.fast.includes(i),
+        );
     } else body += hint("Waiting for the captains to decide.");
-    if (g.practice) body += button("mainMenu","Exit practice","wide");
+    if (g.practice) body += button("mainMenu", "Exit practice", "wide");
     body += '<center id="deadline"></center>';
   } else
     switch (modal) {
@@ -623,19 +711,20 @@ function panel() {
             .join("") || hint("Build ships at a friendly port.");
         break;
       case "research":
-        wide=true;
-        title="Research";
-        body=academy(g,i);
+        wide = true;
+        title = "Research";
+        body = academy(g, i);
         break;
       case "admiralty":
-        title="The Admiralty";
-        wide=true;
-        body=admiralty(g,i);
+        title = "The Admiralty";
+        wide = true;
+        body = admiralty(g, i);
         break;
       case "ports":
         title = "Your ports";
-        body = button("admiralty","The Admiralty · Production & supply","wide")+(
-          ports(g, i)
+        body =
+          button("admiralty", "The Admiralty · Production & supply", "wide") +
+          (ports(g, i)
             .map((v) =>
               rowItem(
                 v.name +
@@ -712,13 +801,18 @@ function panel() {
       case "log":
         title = "Captain’s log";
         body =
-          dispatchView(g,i)+ (g.reports?.length
+          dispatchView(g, i) +
+          (g.reports?.length
             ? "<h3>Battle reports</h3>" +
               g.reports.map((r) => reportLink(r, i)).join("") +
               "<h3>Journal</h3>"
             : "") +
           (g.log.map((line) => hint(line)).join("") ||
-            hint("Your first voyage begins. "+objective(g).label+" or eliminate all rivals."));
+            hint(
+              "Your first voyage begins. " +
+                objective(g).label +
+                " or eliminate all rivals.",
+            ));
         break;
       case "island":
         if (o) {
@@ -765,30 +859,44 @@ function panel() {
             hint(
               "Engaging spends all remaining movement. Choose real time, Fog Salvo or fast resolution after engaging.",
             ) +
-            button("attackNow-" + enemy.id, "Engage"+(g.players[i].accounts?" · "+powderFor(s)+" powder":""), "gold wide");
+            button(
+              "attackNow-" + enemy.id,
+              "Engage" +
+                (g.players[i].accounts ? " · " + powderFor(s) + " powder" : ""),
+              "gold wide",
+            );
         }
         break;
       }
       case "diplomacy":
-        wide=true;
-        title="Diplomacy";
-        body=diplomacy(g,i);
+        wide = true;
+        title = "Diplomacy";
+        body = diplomacy(g, i);
         break;
       case "factions":
         title = objective(g).label;
-        body = ranking(g,i);
+        body = ranking(g, i);
         break;
       case "win":
-        if(g.practice){
-          title=g.winner===i?"Exercise won":"Exercise lost";
-          locked=true;
-          body=hint("Practice complete. Campaign saves are unchanged.")+button("repeatDrill","Rematch","gold wide")+button("mainMenu","Main menu","wide");
+        if (g.practice) {
+          title = g.winner === i ? "Exercise won" : "Exercise lost";
+          locked = true;
+          body =
+            hint("Practice complete. Campaign saves are unchanged.") +
+            button("repeatDrill", "Rematch", "gold wide") +
+            button("mainMenu", "Main menu", "wide");
           break;
         }
         title = g.winner === i ? "Victory!" : "Campaign over";
         body =
-          hint(factions[g.winner!].name + " won on turn " + g.turn + " · " + objective(g).label) +
-          finalStats(result(g,i,"")!) +
+          hint(
+            factions[g.winner!].name +
+              " won on turn " +
+              g.turn +
+              " · " +
+              objective(g).label,
+          ) +
+          finalStats(result(g, i, "")!) +
           button("new", "New campaign", "gold wide") +
           button("multi", "Multiplayer", "wide") +
           button("mainMenu", "Main menu", "wide");
@@ -804,8 +912,8 @@ function panel() {
       case "menu": {
         title = "Blackwake";
         const rules = g.rules ?? defaults;
-        const link = (key:string, label:string, mark:string) =>
-          button(key, icon(mark)+"<span>"+label+"</span>", "menuLink");
+        const link = (key: string, label: string, mark: string) =>
+          button(key, icon(mark) + "<span>" + label + "</span>", "menuLink");
         body =
           `<div class="briefing"><small>Turn ${g.turn} · ${esc(state.code)} · ${offline ? "Browser save" : "Host save"}</small>
            <strong>${objective(g).label}</strong>
@@ -813,26 +921,29 @@ function panel() {
            <span>Production ${campaignOptions.pace[rules.pace]}</span>
            <span>Storms ${campaignOptions.weather[rules.weather]}</span></div></div>` +
           '<div class="commandLinks">' +
-          link("admiralty","The Admiralty","ports") +
-          link("research","Research","compass") +
-          link("factions","Faction standings","crown") +
-          link("diplomacy","Diplomacy","routes") +
-          link("log","Captain’s log","log") +
-          link("fleet","Fleet list","fleet") +
-          "</div><h3>Game options</h3><div class=\"commandLinks\">" +
-          link("load","Resume saved game","next") +
-          link("new","New solo campaign","move") +
-          link("multi","Multiplayer","multi") +
-          link("sound","Audio settings","music") +
-          link("help","How to play","help") +
-          link("mainMenu","Return to main menu","menu") + "</div>";
+          link("admiralty", "The Admiralty", "ports") +
+          link("research", "Research", "compass") +
+          link("factions", "Faction standings", "crown") +
+          link("diplomacy", "Diplomacy", "routes") +
+          link("log", "Captain’s log", "log") +
+          link("fleet", "Fleet list", "fleet") +
+          '</div><h3>Game options</h3><div class="commandLinks">' +
+          link("load", "Resume saved game", "next") +
+          link("new", "New solo campaign", "move") +
+          link("multi", "Multiplayer", "multi") +
+          link("sound", "Audio settings", "music") +
+          link("help", "How to play", "help") +
+          link("mainMenu", "Return to main menu", "menu") +
+          "</div>";
         break;
       }
       case "load":
         title = "Resume saved game";
         body =
           hint(
-            offline ? "Recent campaigns saved on this device." : "Recent seats in this browser. The original server must be running.",
+            offline
+              ? "Recent campaigns saved on this device."
+              : "Recent seats in this browser. The original server must be running.",
           ) +
           saves()
             .map((save, j) =>
@@ -864,7 +975,11 @@ function panel() {
           hint(
             "Choose a faction for a quick start with standard rules, or customize your campaign.",
           ) +
-          button("configure", icon("settings")+"Campaign rules & map seed","wide") +
+          button(
+            "configure",
+            icon("settings") + "Campaign rules & map seed",
+            "wide",
+          ) +
           factions
             .map((f, j) =>
               rowItem(
@@ -953,8 +1068,13 @@ function panel() {
   const scroll = el("overlay").querySelector("article")?.scrollTop ?? 0;
   const rosterScroll =
     el("overlay").querySelector(".manifest")?.scrollLeft ?? 0;
-  const open = el("overlay").querySelector<HTMLDetailsElement>("details:not([data-section])")?.open;
-  const restoreSections = modal === "admiralty" || modal === "island" ? rememberSections(el("overlay")) : undefined;
+  const open = el("overlay").querySelector<HTMLDetailsElement>(
+    "details:not([data-section])",
+  )?.open;
+  const restoreSections =
+    modal === "admiralty" || modal === "island"
+      ? rememberSections(el("overlay"))
+      : undefined;
   const active =
     wide &&
     document.activeElement instanceof HTMLButtonElement &&
@@ -962,7 +1082,11 @@ function panel() {
       ? document.activeElement.dataset.act
       : null;
   el("overlay").innerHTML = title
-    ? '<div class="veil"><article role="dialog" aria-modal="true" aria-label="' + esc(title) + '" data-panel="' + (g?.duel ? "battle" : esc(modal)) + '"' +
+    ? '<div class="veil"><article role="dialog" aria-modal="true" aria-label="' +
+      esc(title) +
+      '" data-panel="' +
+      (g?.duel ? "battle" : esc(modal)) +
+      '"' +
       (wide
         ? modal === "manage"
           ? ' class="port navy"'
@@ -984,7 +1108,9 @@ function panel() {
   if (view === lastView) {
     const article = el("overlay").querySelector("article");
     restoreSections?.();
-    const details = el("overlay").querySelector<HTMLDetailsElement>("details:not([data-section])");
+    const details = el("overlay").querySelector<HTMLDetailsElement>(
+      "details:not([data-section])",
+    );
     if (details && open) details.open = true;
     if (article) article.scrollTop = scroll;
   }
@@ -1069,7 +1195,8 @@ function clickMap(p: number) {
     return;
   }
   if (v) {
-    const course = s && v.owner !== i && !peaceful(g,i,v.owner) && approach(g, s, p);
+    const course =
+      s && v.owner !== i && !peaceful(g, i, v.owner) && approach(g, s, p);
     if (
       !g.paused &&
       v.owner !== i &&
@@ -1196,11 +1323,11 @@ document.addEventListener("click", (e) => {
       break;
     case "truce":
     case "commercial":
-      send("treaty",{target:num,enabled:act==="commercial"});
+      send("treaty", { target: num, enabled: act === "commercial" });
       break;
     case "refuse":
     case "ratify":
-      send(act,{target:num});
+      send(act, { target: num });
       break;
     case "iron":
     case "powder":
@@ -1208,43 +1335,54 @@ document.addEventListener("click", (e) => {
       break;
     case "fund":
     case "decline":
-      send("respond",{id:num,enabled:act==="fund"});
+      send("respond", { id: num, enabled: act === "fund" });
       break;
     case "study":
     case "doctrine":
-      send(act,{[act]:n});
+      send(act, { [act]: n });
       break;
     case "specialize":
-      send(act,{id:num,specialty:k});
+      send(act, { id: num, specialty: k });
       break;
-    case "appoint":{
-      const value=(key:string)=>(el("auto-"+key) as HTMLInputElement).value;
-      send("governor",{id:num,reserve:Number(value("reserve")),kind:value("kind"),quota:Number(value("quota")),floor:Number(value("floor"))});
+    case "appoint": {
+      const value = (key: string) =>
+        (el("auto-" + key) as HTMLInputElement).value;
+      send("governor", {
+        id: num,
+        reserve: Number(value("reserve")),
+        kind: value("kind"),
+        quota: Number(value("quota")),
+        floor: Number(value("floor")),
+      });
       break;
     }
     case "dismissGov":
-      send("governor",{id:num,enabled:false});
+      send("governor", { id: num, enabled: false });
       break;
     case "sortYards":
-      commandView.descending=commandView.sort===n&&!commandView.descending;
-      commandView.sort=n;
+      commandView.descending =
+        commandView.sort === n && !commandView.descending;
+      commandView.sort = n;
       panel();
       break;
     case "inspectYard":
-      commandView.port=num;
+      commandView.port = num;
       panel();
-      if(innerWidth<=740)document.querySelector(".commandQueues")?.previousElementSibling?.scrollIntoView({block:"start"});
+      if (innerWidth <= 740)
+        document
+          .querySelector(".commandQueues")
+          ?.previousElementSibling?.scrollIntoView({ block: "start" });
       break;
     case "supplyMap":
-      table.supply=modal==="admiralty"||!table.supply;
-      table.ledger=false;
-      modal="";
-      if(table.supply)overview(g,i);
+      table.supply = modal === "admiralty" || !table.supply;
+      table.ledger = false;
+      modal = "";
+      if (table.supply) overview(g, i);
       render();
       break;
     case "openYard":
-      show("island",num);
-      portTab="shipyard";
+      show("island", num);
+      portTab = "shipyard";
       panel();
       break;
     case "port":
@@ -1352,7 +1490,7 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "repeatDrill":
-      if(drill)launch(drill,location.host);
+      if (drill) launch(drill, location.host);
       break;
     case "configure":
       toMainMenu();
@@ -1426,7 +1564,7 @@ document.addEventListener("click", (e) => {
     case "priority":
     case "rush":
     case "cancelJob":
-      send(act,{id:num,target:Number(k)});
+      send(act, { id: num, target: Number(k) });
       break;
     case "enlist":
       send("recruit", { id: num, course: k });
@@ -1732,7 +1870,10 @@ window.onkeydown = (e) => {
     return;
   }
   if (!g) return;
-  if(g.practice&&e.key==="Escape"){toMainMenu();return;}
+  if (g.practice && e.key === "Escape") {
+    toMainMenu();
+    return;
+  }
   if (g.duel?.live) {
     const key = e.key.toLowerCase();
     if (key === "a") selectAll(g.duel.live);
@@ -1862,7 +2003,7 @@ function frame(time: number) {
   requestAnimationFrame(frame);
 }
 function launch(msg: Record<string, unknown>, address: string) {
-  drill=msg.type==="exercise"?msg:undefined;
+  drill = msg.type === "exercise" ? msg : undefined;
   closeMenu();
   const loading = el("loading");
   loading.textContent = "Charting waters…";
@@ -1873,7 +2014,7 @@ function launch(msg: Record<string, unknown>, address: string) {
   assets.then(() => connect(msg));
 }
 function toMainMenu() {
-  drill=undefined;
+  drill = undefined;
   battleMusic(false);
   if (socket) {
     socket.onclose = null;

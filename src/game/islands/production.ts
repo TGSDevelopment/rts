@@ -27,9 +27,9 @@ import {
   recruitment,
 } from "./colony.js";
 
-import {tier} from "../fleet/research.js";
-import {focusOf} from "./strategy.js";
-import {ironFor} from "./economy.js";
+import { tier } from "../fleet/research.js";
+import { focusOf } from "./strategy.js";
+import { ironFor } from "./economy.js";
 export const capacity = 5;
 export const hullWork: Record<Kind, number> = {
   scout: 16,
@@ -42,20 +42,33 @@ export const hullWork: Record<Kind, number> = {
 export const workFor = (list: Kind[]) =>
   list.reduce((n, k) => n + hullWork[k], 0);
 export const schools = {
-  pressed: { name: "Pressed sailors", work: 8, cost: 0.5, tier: 0, strength: 0 },
+  pressed: {
+    name: "Pressed sailors",
+    work: 8,
+    cost: 0.5,
+    tier: 0,
+    strength: 0,
+  },
   veteran: { name: "Veteran sailors", work: 40, cost: 2, tier: 1, strength: 0 },
   marine: { name: "Marines", work: 32, cost: 1.5, tier: 2, strength: 2 },
   elite: { name: "Elite marines", work: 48, cost: 2, tier: 3, strength: 3 },
 } as const;
 export function tuition(o: Port, course: Course) {
   const r = recruitment(o);
-  return { ...schools[course], crew: r.crew, gold: Math.ceil(r.gold * schools[course].cost) };
+  return {
+    ...schools[course],
+    crew: r.crew,
+    gold: Math.ceil(r.gold * schools[course].cost),
+  };
 }
-const strength = (j: Project) => j.course ? schools[j.course].strength * j.crew : 0;
+const strength = (j: Project) =>
+  j.course ? schools[j.course].strength * j.crew : 0;
 export const landingForce = (p: Player) => p.crew + (p.landing ?? 0);
 export const projectName = (job: Project) =>
-  job.course ? job.crew + " " + schools[job.course].name.toLowerCase() :
-  job.kinds?.map((k) => specs[k].name).join(" + ") ?? job.crew + " sailors";
+  job.course
+    ? job.crew + " " + schools[job.course].name.toLowerCase()
+    : (job.kinds?.map((k) => specs[k].name).join(" + ") ??
+      job.crew + " sailors");
 export function network(g: Game, o: Port) {
   const inbound = (o.imports ?? []).filter(
     (d) => g.turn - d.turn < 5 && d.cargo > 0,
@@ -95,7 +108,14 @@ export function productivity(g: Game, o: Port) {
   const pace = { standard: 1, fast: 2, epic: 0.75, marathon: 0.5 }[
     g.rules?.pace ?? "standard"
   ];
-  const advances={yard:2*tier(g.players[o.owner],"engineering")+(o.level===2&&g.players[o.owner].research?.doctrine==="line"?4:0),training:3*tier(g.players[o.owner],"military")};
+  const advances = {
+    yard:
+      2 * tier(g.players[o.owner], "engineering") +
+      (o.level === 2 && g.players[o.owner].research?.doctrine === "line"
+        ? 4
+        : 0),
+    training: 3 * tier(g.players[o.owner], "military"),
+  };
   const rate = (facility: number) =>
     o.siege
       ? 0
@@ -111,9 +131,16 @@ export function productivity(g: Game, o: Port) {
     supply,
     labor,
     mood,
-    advances,pace,
-    yard: rate(2 * level(o, "drydock")+(focusOf(o)?.yard??0)+advances.yard),
-    training: rate(3 * level(o, "barracks")+(focusOf(o)?.training??0)+advances.training),
+    advances,
+    pace,
+    yard: rate(
+      2 * level(o, "drydock") + (focusOf(o)?.yard ?? 0) + advances.yard,
+    ),
+    training: rate(
+      3 * level(o, "barracks") +
+        (focusOf(o)?.training ?? 0) +
+        advances.training,
+    ),
   };
 }
 export type Lane = "yard" | "training";
@@ -137,11 +164,12 @@ function put(
   if ((o[lane]?.length ?? 0) >= capacity) throw Error("Queue full.");
   if (p.gold < order.gold || p.wood < order.wood)
     throw Error("Insufficient gold or timber.");
-  if(p.accounts){
-    const iron=ironFor(p,order.kinds??[]);
-    if(p.accounts.iron<iron)throw Error("Insufficient iron. Buy a shipment at the Admiralty.");
-    order.iron=iron;
-    p.accounts.iron-=iron;
+  if (p.accounts) {
+    const iron = ironFor(p, order.kinds ?? []);
+    if (p.accounts.iron < iron)
+      throw Error("Insufficient iron. Buy a shipment at the Admiralty.");
+    order.iron = iron;
+    p.accounts.iron -= iron;
   }
   p.gold -= order.gold;
   p.wood -= order.wood;
@@ -164,14 +192,26 @@ export function build(
   put(g, o, "yard", { ...cost, kinds, fleet, work: workFor(kinds) });
 }
 export function train(g: Game, o: Port, course?: Course) {
-  if (course !== undefined && (typeof course !== "string" || !Object.hasOwn(schools,course)))
+  if (
+    course !== undefined &&
+    (typeof course !== "string" || !Object.hasOwn(schools, course))
+  )
     throw Error("Unknown training course.");
-  const r = course ? tuition(o,course) : { ...recruitment(o), work: 20, tier: 0 };
-  if (level(o,"barracks") < r.tier) throw Error("Upgrade the barracks first.");
-  if (course === "pressed" && (o.happy ?? 60) < 40) throw Error("The settlement is too unhappy for a press gang.");
+  const r = course
+    ? tuition(o, course)
+    : { ...recruitment(o), work: 20, tier: 0 };
+  if (level(o, "barracks") < r.tier) throw Error("Upgrade the barracks first.");
+  if (course === "pressed" && (o.happy ?? 60) < 40)
+    throw Error("The settlement is too unhappy for a press gang.");
   if ((o.pop ?? 0) < r.crew + 10)
     throw Error("Too few settlers to recruit. Let the population grow.");
-  put(g, o, "training", { course, crew: r.crew, gold: r.gold, wood: 0, work: r.work });
+  put(g, o, "training", {
+    course,
+    crew: r.crew,
+    gold: r.gold,
+    wood: 0,
+    work: r.work,
+  });
   if (course === "pressed") o.happy = (o.happy ?? 60) - 15;
   o.pop! -= r.crew;
   o.drafted = g.turn;
@@ -180,7 +220,7 @@ export function refund(j: Project) {
   const remaining = (j.work - j.progress) / j.work;
   return {
     gold: Math.floor(j.gold * remaining),
-    iron:Math.floor((j.iron??0)*remaining),
+    iron: Math.floor((j.iron ?? 0) * remaining),
     wood: Math.floor(j.wood * remaining),
   };
 }
@@ -216,7 +256,7 @@ export function manage(g: Game, o: Port, id: number, action: string) {
   const cost = refund(job);
   p.gold += cost.gold;
   p.wood += cost.wood;
-  if(p.accounts)p.accounts.iron+=cost.iron;
+  if (p.accounts) p.accounts.iron += cost.iron;
   if (!job.kinds) o.pop! += job.crew;
 }
 export function captureYard(o: Port) {
@@ -273,7 +313,12 @@ export function produce(g: Game, o: Port, report: (message: string) => void) {
         p.crew += job.crew;
         if (job.course === "veteran") p.veterans = (p.veterans ?? 0) + job.crew;
       }
-      report(o.name + " trained " + projectName(job) + (troops ? " for " + troops + " landing strength." : "."));
+      report(
+        o.name +
+          " trained " +
+          projectName(job) +
+          (troops ? " for " + troops + " landing strength." : "."),
+      );
     } else {
       if (waiting(g, o, job)) continue;
       const dest = destination(g, o, job);
@@ -289,7 +334,7 @@ export function produce(g: Game, o: Port, report: (message: string) => void) {
       const ship =
         dest ?? launch(g, o.owner, berth(g, o)!, first, undefined, others);
       if (experienced) {
-        const bonus = Math.floor(60 * experienced / job.crew);
+        const bonus = Math.floor((60 * experienced) / job.crew);
         for (const h of ship.members.slice(-job.kinds.length)) h.xp += bonus;
       }
       report(
@@ -367,7 +412,12 @@ export function govern(g: Game, o: Port, report: (text: string) => void) {
     train(g, o);
     report(o.name + " · Governor enrolled " + r.crew + " sailors.");
   }
-  if (needShip && p.gold >= floor + cost.gold && p.wood >= cost.wood&&(!p.accounts||p.accounts.iron>=ironFor(p,[kind]))) {
+  if (
+    needShip &&
+    p.gold >= floor + cost.gold &&
+    p.wood >= cost.wood &&
+    (!p.accounts || p.accounts.iron >= ironFor(p, [kind]))
+  ) {
     build(g, o, kind);
     report(o.name + " · Governor ordered a " + specs[kind].name + ".");
   }

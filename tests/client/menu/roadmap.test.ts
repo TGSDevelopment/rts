@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archive, entries, latest, signature, when } from "../../../src/client/menu/roadmap.js";
+import {
+  archive,
+  entries,
+  latest,
+  signature,
+  when,
+} from "../../../src/client/menu/roadmap.js";
 
 test("roadmap entries are complete and in voyage order", () => {
   assert.equal(new Set(entries.map((e) => e.id)).size, entries.length);

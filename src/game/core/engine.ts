@@ -11,7 +11,9 @@ import { commandRegistry } from "../fleet/captains.js";
 import { startSalvo, playSalvo } from "../combat/salvo.js";
 import { recordBattle, rewards, sampleOdds } from "../combat/reports.js";
 import {
-  tradeGold,specialties,roleDelay,
+  tradeGold,
+  specialties,
+  roleDelay,
   branches,
   battery,
   shoreDamage,
@@ -44,7 +46,6 @@ import {
   type Fleet,
   type Port,
   type Order,
-
   type Hull,
   stats,
   maxHull,
@@ -55,7 +56,6 @@ import {
   has,
   warship,
   LIMIT,
-
   approach,
   at,
   create as make,
@@ -74,7 +74,6 @@ import {
   odds,
   paths,
   ports,
-
   rating,
   specs,
   vessel,
@@ -97,21 +96,59 @@ import {
   workOrder,
   works,
 } from "../islands/colony.js";
-import {build,train,captureYard,produce,manage,appoint,govern,landingForce} from "../islands/production.js";
-import {peaceful,negotiations,dividend,expire} from "../diplomacy/diplomacy.js";
-import {rivalry, equipRival, aidRival} from "../ai/rivals.js";
-import {closeBooks,purchase,payPowder,powderFor} from "../islands/economy.js";
-import {respond,dispatchTurn} from "../diplomacy/dispatches.js";
-import {begin,adopt,bombardment,founding,commerce,studyTurn} from "../fleet/research.js";
-import {settings, campaignWinner} from "./campaign.js";
-export function create(seed: number, humans: number[], custom?:unknown) {
-  const rules=settings(custom);
-  const g = make(seed, humans,{normal:5,sparse:6,dense:4}[rules.density]);
-  g.rules=rules;
-  const factor={normal:1,scarce:.75,rich:1.5}[rules.resources];
-  for(const p of g.players){
-    if(rules.economy==="advanced")p.accounts={iron:Math.floor(36*factor),powder:Math.floor(18*factor),arrears:0,history:[]};
-    p.gold=Math.floor(p.gold*factor);p.wood=Math.floor(p.wood*factor);p.crew=Math.floor(p.crew*factor);
+import {
+  build,
+  train,
+  captureYard,
+  produce,
+  manage,
+  appoint,
+  govern,
+  landingForce,
+} from "../islands/production.js";
+import {
+  peaceful,
+  negotiations,
+  dividend,
+  expire,
+} from "../diplomacy/diplomacy.js";
+import { rivalry, equipRival, aidRival } from "../ai/rivals.js";
+import {
+  closeBooks,
+  purchase,
+  payPowder,
+  powderFor,
+} from "../islands/economy.js";
+import { respond, dispatchTurn } from "../diplomacy/dispatches.js";
+import {
+  begin,
+  adopt,
+  bombardment,
+  founding,
+  commerce,
+  studyTurn,
+} from "../fleet/research.js";
+import { settings, campaignWinner } from "./campaign.js";
+export function create(seed: number, humans: number[], custom?: unknown) {
+  const rules = settings(custom);
+  const g = make(
+    seed,
+    humans,
+    { normal: 5, sparse: 6, dense: 4 }[rules.density],
+  );
+  g.rules = rules;
+  const factor = { normal: 1, scarce: 0.75, rich: 1.5 }[rules.resources];
+  for (const p of g.players) {
+    if (rules.economy === "advanced")
+      p.accounts = {
+        iron: Math.floor(36 * factor),
+        powder: Math.floor(18 * factor),
+        arrears: 0,
+        history: [],
+      };
+    p.gold = Math.floor(p.gold * factor);
+    p.wood = Math.floor(p.wood * factor);
+    p.crew = Math.floor(p.crew * factor);
   }
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
   forecast(g);
@@ -232,7 +269,7 @@ function organize(g: Game, s: Fleet, a: Order) {
     return;
   }
   requireRule(s.members.length < LIMIT, "Five ships per fleet.");
-  build(g,port,a.kind!,[],s.id);
+  build(g, port, a.kind!, [], s.id);
 }
 function requireRule(
   ok: unknown,
@@ -257,7 +294,8 @@ function spend(g: Game, i: number, gold: number, wood = 0, crew = 0) {
   if (p.veterans) p.veterans = Math.min(p.veterans, p.crew);
 }
 function deployLanding(g: Game, i: number, cost: number) {
-  const p = g.players[i], troops = Math.min(p.landing ?? 0, cost);
+  const p = g.players[i],
+    troops = Math.min(p.landing ?? 0, cost);
   spend(g, i, 0, 0, cost - troops);
   if (troops) p.landing! -= troops;
 }
@@ -289,7 +327,7 @@ function checkWin(g: Game) {
   const alive = g.players
     .map((_, i) => i)
     .filter((i) => ports(g, i).length || fleet(g, i).length);
-  g.winner = campaignWinner(g,alive);
+  g.winner = campaignWinner(g, alive);
 }
 function claim(g: Game, s: Fleet, o: Port) {
   requireRule(
@@ -305,7 +343,8 @@ function claim(g: Game, s: Fleet, o: Port) {
     spend(g, s.owner, 120, 35, 10);
     o.owner = s.owner;
     o.level = 1;
-    o.stock = (s.honors?.includes("colony") ? 65 : 40)+founding(g.players[s.owner]);
+    o.stock =
+      (s.honors?.includes("colony") ? 65 : 40) + founding(g.players[s.owner]);
     settle(o, g.turn);
     if (s.voyage?.kind === "colony" && !s.voyage.count)
       advance(s, "colony", o.p);
@@ -314,7 +353,7 @@ function claim(g: Game, s: Fleet, o: Port) {
     checkWin(g);
     return;
   }
-  requireRule(!peaceful(g,s.owner,o.owner),"A treaty protects this port.");
+  requireRule(!peaceful(g, s.owner, o.owner), "A treaty protects this port.");
   requireRule(!o.siege, "A landing party is already ashore.");
   requireRule(!defended(g, o), "Sink the defending ships first.");
   const crew = captureCrew(o);
@@ -545,28 +584,35 @@ export function order(g: Game, i: number, a: Order) {
     }
     return;
   }
-  if(["treaty","ratify","refuse"].includes(a.type))return negotiations(g,i,a,(msg,...owners)=>log(g,msg,...owners));
-  if(a.type==="iron"||a.type==="powder")return purchase(g,i,a.type);
-  if(a.type==="respond"){
-    requireRule(typeof a.enabled==="boolean");
-    return respond(g,i,a.id!,a.enabled);
+  if (["treaty", "ratify", "refuse"].includes(a.type))
+    return negotiations(g, i, a, (msg, ...owners) => log(g, msg, ...owners));
+  if (a.type === "iron" || a.type === "powder") return purchase(g, i, a.type);
+  if (a.type === "respond") {
+    requireRule(typeof a.enabled === "boolean");
+    return respond(g, i, a.id!, a.enabled);
   }
-  if(a.type==="study")return begin(p,a.study);
-  if(a.type==="doctrine")return adopt(p,a.doctrine);
-  if(a.type==="specialize"){
-    const key=a.specialty;
-    requireRule(o&&o.owner===i&&!o.siege);
-    requireRule(key&&Object.hasOwn(specialties,key)&&key!==o.specialty,"Choose a different specialization.");
-    requireRule(!roleDelay(g,o),"This port is still adapting to its last specialization.");
-    spend(g,i,120,35);
-    o.specialty=key;
-    o.redesigned=g.turn;
-    log(g,o.name+" became a "+specialties[key].name+".",i);
+  if (a.type === "study") return begin(p, a.study);
+  if (a.type === "doctrine") return adopt(p, a.doctrine);
+  if (a.type === "specialize") {
+    const key = a.specialty;
+    requireRule(o && o.owner === i && !o.siege);
+    requireRule(
+      key && Object.hasOwn(specialties, key) && key !== o.specialty,
+      "Choose a different specialization.",
+    );
+    requireRule(
+      !roleDelay(g, o),
+      "This port is still adapting to its last specialization.",
+    );
+    spend(g, i, 120, 35);
+    o.specialty = key;
+    o.redesigned = g.turn;
+    log(g, o.name + " became a " + specialties[key].name + ".", i);
     return;
   }
-  if(a.type==="governor"){
-    requireRule(o&&o.owner===i&&!o.siege);
-    return appoint(o,a);
+  if (a.type === "governor") {
+    requireRule(o && o.owner === i && !o.siege);
+    return appoint(o, a);
   }
   if (a.type === "defense") {
     requireRule(o && o.owner === i);
@@ -588,12 +634,23 @@ export function order(g: Game, i: number, a: Order) {
         advance(v, "colony");
     return;
   }
-  if (["build", "upgrade", "recruit", "improve","priority","rush","cancelJob"].includes(a.type)) {
+  if (
+    [
+      "build",
+      "upgrade",
+      "recruit",
+      "improve",
+      "priority",
+      "rush",
+      "cancelJob",
+    ].includes(a.type)
+  ) {
     requireRule(o && o.owner === i);
     requireRule(!o.siege, "The harbor is under siege.");
     settle(o, g.turn);
-    if(a.type==="recruit")train(g,o,a.course);
-    if(["cancelJob","priority","rush"].includes(a.type))manage(g,o,a.target!,a.type);
+    if (a.type === "recruit") train(g, o, a.course);
+    if (["cancelJob", "priority", "rush"].includes(a.type))
+      manage(g, o, a.target!, a.type);
     if (a.type === "improve") {
       const k = a.work!;
       requireRule(
@@ -717,7 +774,8 @@ export function order(g: Game, i: number, a: Order) {
       requireRule(
         dest &&
           dest.owner >= 0 &&
-          dest.owner !== i && !peaceful(g,i,dest.owner) &&
+          dest.owner !== i &&
+          !peaceful(g, i, dest.owner) &&
           dist(s.p, dest.p) <= 2 &&
           s.mp > 0 &&
           warship(s),
@@ -730,10 +788,10 @@ export function order(g: Game, i: number, a: Order) {
         !guns.silent && s.food >= k.burn,
         "Guns already silent or stores depleted.",
       );
-      payPowder(p,s);
+      payPowder(p, s);
       s.mp = 0;
       s.food -= k.burn;
-      const damage=k.power+bombardment(p);
+      const damage = k.power + bombardment(p);
       dest.breach = (dest.breach ?? 0) + damage;
       if (dest.breach >= guns.max) {
         dest.silenced = g.turn + 1;
@@ -759,14 +817,19 @@ export function order(g: Game, i: number, a: Order) {
     case "attack": {
       const clear = visible(g, i);
       requireRule(
-        t && t.owner !== i && !peaceful(g,i,t.owner) && s.mp > 0 && s.food > 0 && clear.has(t.p),
+        t &&
+          t.owner !== i &&
+          !peaceful(g, i, t.owner) &&
+          s.mp > 0 &&
+          s.food > 0 &&
+          clear.has(t.p),
       );
       const path = approach(g, s, t.p, clear);
       requireRule(
         path && sailingCost(g, s.p, path) < s.mp,
         "Keep one movement point to attack.",
       );
-      payPowder(p,s);
+      payPowder(p, s);
       move(g, s, path);
       s.mp = 0;
       encounter(g, s, guard(g, t));
@@ -823,14 +886,22 @@ function trade(g: Game, s: Fleet) {
     move(g, s, [next]);
   }
   if (dist(s.p, dest.p) === 1) {
-    const gold = tradeGold(s, r.from, r.to)+commerce(g.players[s.owner],r.cargo,escorting)+dividend(g,s.owner,r.cargo);
+    const gold =
+      tradeGold(s, r.from, r.to) +
+      commerce(g.players[s.owner], r.cargo, escorting) +
+      dividend(g, s.owner, r.cargo);
     g.players[s.owner].gold += gold;
     if (r.cargo > 0) {
-      advance(s,"trade");
-      const p=g.players[s.owner];
-      p.delivered=(p.delivered??0)+r.cargo;
+      advance(s, "trade");
+      const p = g.players[s.owner];
+      p.delivered = (p.delivered ?? 0) + r.cargo;
     }
-    if(r.cargo>0)(dest.imports??=[]).push({turn:g.turn,from:r.from,cargo:r.cargo});
+    if (r.cargo > 0)
+      (dest.imports ??= []).push({
+        turn: g.turn,
+        from: r.from,
+        cargo: r.cargo,
+      });
     dest.stock += r.cargo;
     log(
       g,
@@ -862,11 +933,19 @@ function bot(g: Game, i: number) {
   if (!bases.length && !fleet(g, i).length) return;
   const policy = rivalry(g);
   equipRival(g, i, bases);
-  const unassigned=bases.find(o=>!o.specialty);
-  if(g.turn>=5&&unassigned&&pl.gold>=420&&pl.wood>=100){
-    spend(g,i,120,35);
-    unassigned.specialty=({timber:"timber",silver:"market",orchard:"farms",reef:"fortress",cove:"arsenal"} as const)[unassigned.site??"cove"];
-    unassigned.redesigned=g.turn;
+  const unassigned = bases.find((o) => !o.specialty);
+  if (g.turn >= 5 && unassigned && pl.gold >= 420 && pl.wood >= 100) {
+    spend(g, i, 120, 35);
+    unassigned.specialty = (
+      {
+        timber: "timber",
+        silver: "market",
+        orchard: "farms",
+        reef: "fortress",
+        cove: "arsenal",
+      } as const
+    )[unassigned.site ?? "cove"];
+    unassigned.redesigned = g.turn;
   }
   // Invest surplus in one island improvement a turn, keeping a war chest.
   const plan = bases
@@ -899,14 +978,22 @@ function bot(g: Game, i: number) {
     o.works![k] = level(o, k) + 1;
   }
   for (const s of fleet(g, i)) {
-    if (!s.mp || s.route || s.escort || besieging(g,s) || g.winner !== undefined) continue;
+    if (
+      !s.mp ||
+      s.route ||
+      s.escort ||
+      besieging(g, s) ||
+      g.winner !== undefined
+    )
+      continue;
     const nearest = <T extends { p: number }>(values: T[]) =>
       values.sort((a, b) => dist(a.p, s.p) - dist(b.p, s.p))[0];
     const rescue = nearest([...threatened]);
     if (rescue && warship(s) && dist(rescue.p, s.p) === 1) continue;
     if (has(s, "supply")) {
-      if (s.members.length === 1 && bases.length) aidRival(g,s);
-      if (!s.shuttle) for (const v of fleet(g, i)) if (dist(s.p, v.p) === 1) refuel(v, s);
+      if (s.members.length === 1 && bases.length) aidRival(g, s);
+      if (!s.shuttle)
+        for (const v of fleet(g, i)) if (dist(s.p, v.p) === 1) refuel(v, s);
       continue;
     }
     if (has(s, "trade")) {
@@ -921,16 +1008,26 @@ function bot(g: Game, i: number) {
     }
     const clear = visible(g, i);
     const enemy = nearest(
-      g.ships.filter((v) => v.owner !== i && !peaceful(g,i,v.owner) && clear.has(v.p) &&
-        (!policy.minOdds || odds(s, guard(g,v)) >= policy.minOdds)),
+      g.ships.filter(
+        (v) =>
+          v.owner !== i &&
+          !peaceful(g, i, v.owner) &&
+          clear.has(v.p) &&
+          (!policy.minOdds || odds(s, guard(g, v)) >= policy.minOdds),
+      ),
     );
     // Once expansion stops, patrol instead of waiting forever off a neutral island.
-    const island = bases.length < policy.settlements
-      ? nearest(g.ports.filter((o) => o.owner < 0 && clear.has(o.p)))
-      : undefined;
+    const island =
+      bases.length < policy.settlements
+        ? nearest(g.ports.filter((o) => o.owner < 0 && clear.has(o.p)))
+        : undefined;
     const home = nearest([...bases]);
     const reserve = home
-      ? Math.max(5, dist(home.p, s.p) + (g.rules?.goal === "navy" ? 2 : stats(s).speed * 2))
+      ? Math.max(
+          5,
+          dist(home.p, s.p) +
+            (g.rules?.goal === "navy" ? 2 : stats(s).speed * 2),
+        )
       : 5;
     // Raiders can start across the ocean from home. If the return trip
     // is impossible, look for a local foothold instead of stranding them.
@@ -940,7 +1037,13 @@ function bot(g: Game, i: number) {
       s.food < stats(s).burn * reserve;
     const invasion = nearest(
       g.ports.filter((o) => {
-        if (o.owner < 0 || o.owner === i || peaceful(g,i,o.owner)|| o.siege || !clear.has(o.p))
+        if (
+          o.owner < 0 ||
+          o.owner === i ||
+          peaceful(g, i, o.owner) ||
+          o.siege ||
+          !clear.has(o.p)
+        )
           return false;
         const guns = battery(o, g.turn);
         return (
@@ -954,7 +1057,8 @@ function bot(g: Game, i: number) {
       }),
     );
     // Don't abandon a clear landing to chase a distant sighting.
-    const hunting = enemy && dist(enemy.p, s.p) <= (invasion ? 3 : policy.pursuit);
+    const hunting =
+      enemy && dist(enemy.p, s.p) <= (invasion ? 3 : policy.pursuit);
     const relieving =
       rescue &&
       dist(rescue.p, s.p) <= stats(s).speed * 2 &&
@@ -975,8 +1079,12 @@ function bot(g: Game, i: number) {
       );
       let leg: number[] = [];
       for (const [q, path] of paths(g, s, canMove(s), clear))
-        if (dist(q, waypoint) < dist(leg.at(-1) ?? s.p, waypoint) &&
-          (!home || path.length + dist(q, home.p) <= Math.floor(s.food / stats(s).burn))) leg = path;
+        if (
+          dist(q, waypoint) < dist(leg.at(-1) ?? s.p, waypoint) &&
+          (!home ||
+            path.length + dist(q, home.p) <= Math.floor(s.food / stats(s).burn))
+        )
+          leg = path;
       move(g, s, leg);
       continue;
     }
@@ -986,14 +1094,15 @@ function bot(g: Game, i: number) {
     move(g, s, best);
     if (!s.mp || dist(target.p, s.p) !== 1 || resupply || relieving) continue;
     if (hunting && s.food) {
-      if(pl.accounts&&pl.accounts.powder<powderFor(s))continue;
-      payPowder(pl,s);
+      if (pl.accounts && pl.accounts.powder < powderFor(s)) continue;
+      payPowder(pl, s);
       s.mp = 0;
       g.queue.push([s.id, guard(g, enemy).id]);
     } else if (target === invasion) {
       if (s.food >= siegeStores(invasion)) claim(g, s, invasion);
     } else if (
-      island && !hunting &&
+      island &&
+      !hunting &&
       g.turn % policy.expansion === 0 &&
       pl.gold >= 120 &&
       pl.wood >= 35 &&
@@ -1032,7 +1141,12 @@ function nextEncounter(g: Game) {
     const guns = battery(o, g.turn);
     if (guns.silent) continue;
     const enemy = g.ships
-      .filter((s) => s.owner !== o.owner && !peaceful(g,s.owner,o.owner)&& dist(s.p, o.p) <= guns.range)
+      .filter(
+        (s) =>
+          s.owner !== o.owner &&
+          !peaceful(g, s.owner, o.owner) &&
+          dist(s.p, o.p) <= guns.range,
+      )
       .sort((a, b) => dist(a.p, o.p) - dist(b.p, o.p) || a.id - b.id)[0];
     if (enemy) {
       const hit = shoreDamage(enemy, guns.damage);
@@ -1053,22 +1167,24 @@ function nextEncounter(g: Game) {
     (s.history ??= []).push(sample(s, g.turn));
     if (s.history.length > 29) s.history.shift();
   }
-  for(const o of g.ports)if(o.owner>=0)produce(g,o,message=>log(g,message,o.owner));
-  g.players.forEach((_,i)=>studyTurn(g,i,msg=>log(g,msg,i)));
+  for (const o of g.ports)
+    if (o.owner >= 0) produce(g, o, (message) => log(g, message, o.owner));
+  g.players.forEach((_, i) => studyTurn(g, i, (msg) => log(g, msg, i)));
   g.turn++;
   for (const p of g.players) p.done = false;
   season(g);
-  g.players.forEach((_,i)=>closeBooks(g,i));
+  g.players.forEach((_, i) => closeBooks(g, i));
   for (const s of g.ships) {
     const dock = openPorts(g, s.owner).find((o) => dist(s.p, o.p) === 1);
     if (dock) refuel(s, dock);
     s.mp = stats(s).speed;
   }
   resolveSieges(g);
-  expire(g,(msg,...owners)=>log(g,msg,...owners));
-  for(const o of g.ports)if(o.governor)govern(g,o,msg=>log(g,msg,o.owner));
+  expire(g, (msg, ...owners) => log(g, msg, ...owners));
+  for (const o of g.ports)
+    if (o.governor) govern(g, o, (msg) => log(g, msg, o.owner));
   forecast(g);
-  g.players.forEach((_,i)=>dispatchTurn(g,i));
+  g.players.forEach((_, i) => dispatchTurn(g, i));
   // A fleet which used its last move can launch with the new turn's allowance.
   for (const s of [...g.ships])
     if (s.restock && !s.shuttle) dispatch(g, s, move);
@@ -1078,9 +1194,9 @@ function encounter(g: Game, a: Fleet, b: Fleet) {
   g.duel = { ids: [a.id, b.id], fast: [], deadline: Date.now() + 45000 };
 }
 function award(g: Game, w: Fleet, l: Fleet, manual: boolean) {
-  const { gold, food, xp } = rewards(w, manual,g.players[w.owner]);
+  const { gold, food, xp } = rewards(w, manual, g.players[w.owner]);
   advance(w, "hunt");
-  g.players[w.owner].victories=(g.players[w.owner].victories??0)+1;
+  g.players[w.owner].victories = (g.players[w.owner].victories ?? 0) + 1;
   for (const h of w.members) {
     h.xp += xp;
     (h.service ??= emptyService()).wins++;
@@ -1154,7 +1270,10 @@ function duelOrder(g: Game, i: number, a: Order) {
     }
     requireRule(a.type === "manual");
     d.live = deploy(d.ids.map((id) => vessel(g, id)!));
-    if(g.practice){d.live.wind=g.practice.wind??d.live.wind;d.live.fog=g.practice.fog;}
+    if (g.practice) {
+      d.live.wind = g.practice.wind ?? d.live.wind;
+      d.live.fog = g.practice.fog;
+    }
     return;
   }
   command(d.live, side, a);
@@ -1185,7 +1304,7 @@ export function tick(g: Game, dt: number) {
   const ships = d.ids.map((id) => vessel(g, id)!);
   if (!d.live) {
     if (
-      (d.deadline>0 && Date.now() >= d.deadline) ||
+      (d.deadline > 0 && Date.now() >= d.deadline) ||
       ships.every((s) => !g.players[s.owner].human || d.fast.includes(s.owner))
     ) {
       quick(g, ships[0], ships[1]);

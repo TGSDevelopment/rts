@@ -9,7 +9,13 @@ import {
 } from "../../../game/core/world.js";
 import { button, esc, hint, rowItem } from "../ui.js";
 import { detached } from "../../../game/fleet/automation.js";
-import { coordinate, placement, reefs, squares, type Salvo } from "../../../game/combat/salvo.js";
+import {
+  coordinate,
+  placement,
+  reefs,
+  squares,
+  type Salvo,
+} from "../../../game/combat/salvo.js";
 
 export function automation(g: Game, s: Fleet) {
   const away = detached(g, s),
@@ -28,7 +34,7 @@ export function automation(g: Game, s: Fleet) {
     html +=
       rowItem(
         "Explore automatically",
-        `<button class="exploreSwitch${s.explore?" chosen":""}" role="switch" aria-label="Automatic exploration" aria-checked="${!!s.explore}" data-act="explore">${s.explore?"On":"Off"}</button>`,
+        `<button class="exploreSwitch${s.explore ? " chosen" : ""}" role="switch" aria-label="Automatic exploration" aria-checked="${!!s.explore}" data-act="explore">${s.explore ? "On" : "Off"}</button>`,
       ) +
       hint(
         "Use remaining moves at turn end to chart new waters. Pause near enemies and keep enough stores to return.",
@@ -103,7 +109,12 @@ export const plot = { slot: 0, vertical: false, flare: false, home: false };
 export function resetPlot() {
   Object.assign(plot, { slot: 0, vertical: false, flare: false, home: false });
 }
-export function fogSalvo(b: Salvo, side: number, enemy: Fleet,practice=false) {
+export function fogSalvo(
+  b: Salvo,
+  side: number,
+  enemy: Fleet,
+  practice = false,
+) {
   const me = b.boards[side],
     other = b.boards[1 - side];
   const setup = b.turn === -1,
@@ -236,7 +247,7 @@ export function fogSalvo(b: Salvo, side: number, enemy: Fleet,practice=false) {
         : "✹ Hit &nbsp; • Miss &nbsp; ✕ Sunk &nbsp; ▲ Reef &nbsp; · &nbsp; A flare costs one shot.") +
       "</p>";
   return `<div class="veil"><article role="dialog" aria-label="Fog Salvo" class="salvo ${setup ? "setup" : plot.home ? "showHome" : "showTarget"}">
-  <div class="salvoTop"><div><small>Fog Salvo · ${setup ? "Deployment" : "Round " + b.round}</small><h2>${status}</h2></div><div id="deadline"></div>${practice?button("mainMenu","Exit practice"):""}</div>
+  <div class="salvoTop"><div><small>Fog Salvo · ${setup ? "Deployment" : "Round " + b.round}</small><h2>${status}</h2></div><div id="deadline"></div>${practice ? button("mainMenu", "Exit practice") : ""}</div>
   <div class="charts">${grid(true)}${setup ? "" : grid(false)}</div>
   <div class="salvoTools">${controls}</div>
   <small>${b.first === side ? "You fire" : "They fire"} first · ${me.ships.filter((h) => h.end).length} vs ${enemy.members.length - me.shots.filter((s) => s.sunk).length} afloat · 3+ ships get a third shot</small>

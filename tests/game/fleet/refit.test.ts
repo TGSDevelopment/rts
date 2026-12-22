@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { create, order, tick, upgradeSave } from "../../../src/game/core/engine.js";
+import {
+  create,
+  order,
+  tick,
+  upgradeSave,
+} from "../../../src/game/core/engine.js";
 import {
   type Tech,
   shipRank,

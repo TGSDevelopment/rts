@@ -1,18 +1,13 @@
 // Title screen shown on a tab's first load and from the in-game menu.
 // It never talks to the server itself: every choice ends in launch(message, host).
-import {hall, honors} from "./honors.js";
-import {exerciseMenu, refreshExercise} from "./exercise.js";
-import {soundSettings} from "../audio/audio.js";
-import {options as settingsList,settings} from "../../game/core/campaign.js";
+import { hall, honors } from "./honors.js";
+import { exerciseMenu, refreshExercise } from "./exercise.js";
+import { soundSettings } from "../audio/audio.js";
+import { options as settingsList, settings } from "../../game/core/campaign.js";
 import { factions } from "../../game/core/world.js";
 import { esc, help, icon } from "../ui/ui.js";
 import { table } from "../render/table.js";
-import {
-  entries,
-  latest,
-  renderAtlas,
-  signature,
-} from "./roadmap.js";
+import { entries, latest, renderAtlas, signature } from "./roadmap.js";
 
 export type MenuSave = {
   host: string;
@@ -83,7 +78,8 @@ const store = {
     } catch {}
   },
 };
-export const captainName = () => store.get("blackwake-name") || "Captain Morgan";
+export const captainName = () =>
+  store.get("blackwake-name") || "Captain Morgan";
 // Roadmap entries as of the last visit, so new or changed ones can be flagged.
 // Returns null before the first visit, when nothing counts as news yet.
 const SEEN = "blackwake-roadmap-seen";
@@ -160,7 +156,7 @@ export function menuError(error: string) {
 
 export function openSetup() {
   go("new");
-  root().querySelector(".campaignOptions")?.setAttribute("open","");
+  root().querySelector(".campaignOptions")?.setAttribute("open", "");
 }
 function go(next: View) {
   view = next;
@@ -208,9 +204,14 @@ function choose(act: string) {
     case "scene":
       show(n, true);
       return;
-    case "exercise":{
-      const setup=root().querySelector<HTMLFormElement>('form[data-submit="exercise"]')!;
-      options.launch({type:"exercise",...Object.fromEntries(new FormData(setup))},here);
+    case "exercise": {
+      const setup = root().querySelector<HTMLFormElement>(
+        'form[data-submit="exercise"]',
+      )!;
+      options.launch(
+        { type: "exercise", ...Object.fromEntries(new FormData(setup)) },
+        here,
+      );
       return;
     }
     case "replay": {
@@ -221,12 +222,24 @@ function choose(act: string) {
       return;
     }
     case "solo":
-      if(form.seed && (!/^\d{1,10}$/.test(form.seed)||Number(form.seed)>4294967295)){
-        notice="Enter a map seed between 0 and 4294967295 or leave it blank.";
+      if (
+        form.seed &&
+        (!/^\d{1,10}$/.test(form.seed) || Number(form.seed) > 4294967295)
+      ) {
+        notice = "Enter a map seed between 0 and 4294967295 or leave it blank.";
         draw();
         return;
       }
-      options.launch({type:"solo",seat:n,name:captainName(),rules:settings(form),seed:form.seed?Number(form.seed):undefined},here);
+      options.launch(
+        {
+          type: "solo",
+          seat: n,
+          name: captainName(),
+          rules: settings(form),
+          seed: form.seed ? Number(form.seed) : undefined,
+        },
+        here,
+      );
       return;
     case "continue":
     case "resume": {
@@ -279,9 +292,18 @@ function choose(act: string) {
   }
 }
 
-const menuMark: Record<string,string> = {
-  continue:"next",new:"fleet",load:"log",simulator:"sword",honors:"crown",
-  host:"ports",join:"multi",roadmap:"routes",settings:"settings",help:"help",signin:"hp"
+const menuMark: Record<string, string> = {
+  continue: "next",
+  new: "fleet",
+  load: "log",
+  simulator: "sword",
+  honors: "crown",
+  host: "ports",
+  join: "multi",
+  roadmap: "routes",
+  settings: "settings",
+  help: "help",
+  signin: "hp",
 };
 const item = (act: string, label: string, note = "", disabled = false) =>
   `<button class="item" data-menu="${act}"${disabled ? " disabled" : ""}>${icon(menuMark[act])}<span>${label}</span>${note ? "<small>" + note + "</small>" : ""}</button>`;
@@ -295,17 +317,40 @@ const remote =
   "<p>This browser edition plays solo against computer captains. To sail with friends, download the source and run <b>npm run host</b>. The README explains how.</p>";
 
 function rulesSummary() {
-  const r=settings(form);
-  return [settingsList.difficulty[r.difficulty],settingsList.goal[r.goal],r.economy === "advanced" ? "Advanced economy" : "Standard economy"].join(" · ");
+  const r = settings(form);
+  return [
+    settingsList.difficulty[r.difficulty],
+    settingsList.goal[r.goal],
+    r.economy === "advanced" ? "Advanced economy" : "Standard economy",
+  ].join(" · ");
 }
-function campaignOptions(){
- const labels={difficulty:"Rival difficulty",economy:"Economy",events:"Story events",goal:"Victory",pace:"Production pace",density:"Island density",weather:"Storms",resources:"Starting reserves"};
- const chosen=settings(form);
- const controls=(Object.keys(labels) as (keyof typeof labels)[]).map(key=>
-   `<label>${labels[key]}<select name="${key}">${Object.entries(settingsList[key]).map(([id,label])=>`<option value="${id}" ${chosen[key]===id?"selected":""}>${label}</option>`).join("")}</select></label>`
- ).join("");
- return `<details class="campaignOptions" ${notice?"open":""}><summary>Campaign rules &amp; map seed<span class="ruleSummary">${rulesSummary()}</span></summary>${controls}
- ${field("seed","Map seed",form.seed??"",'placeholder="Random" inputmode="numeric" maxlength="10"')}
+function campaignOptions() {
+  const labels = {
+    difficulty: "Rival difficulty",
+    economy: "Economy",
+    events: "Story events",
+    goal: "Victory",
+    pace: "Production pace",
+    density: "Island density",
+    weather: "Storms",
+    resources: "Starting reserves",
+  };
+  const chosen = settings(form);
+  const controls = (Object.keys(labels) as (keyof typeof labels)[])
+    .map(
+      (key) =>
+        `<label>${labels[key]}<select name="${key}">${Object.entries(
+          settingsList[key],
+        )
+          .map(
+            ([id, label]) =>
+              `<option value="${id}" ${chosen[key] === id ? "selected" : ""}>${label}</option>`,
+          )
+          .join("")}</select></label>`,
+    )
+    .join("");
+  return `<details class="campaignOptions" ${notice ? "open" : ""}><summary>Campaign rules &amp; map seed<span class="ruleSummary">${rulesSummary()}</span></summary>${controls}
+ ${field("seed", "Map seed", form.seed ?? "", 'placeholder="Random" inputmode="numeric" maxlength="10"')}
  <p>Cadet rivals expand slowly. Admirals found ports more often, field larger fleets and avoid poor odds. All captains start with the same reserves. Production pace affects ships and crew. Eliminate every rival to win under any rule.</p></details>`;
 }
 function roadmapNote() {
@@ -352,8 +397,8 @@ function draw() {
           : "") +
         item("new", "New campaign") +
         item("load", "Load campaign") +
-        item("simulator","Battle simulator")+
-        item("honors","Hall of Fame")+
+        item("simulator", "Battle simulator") +
+        item("honors", "Hall of Fame") +
         '</div><div class="list">' +
         item("host", "Host a match") +
         item("join", "Join a match") +
@@ -361,20 +406,30 @@ function draw() {
         item("roadmap", "Roadmap & news", roadmapNote()) +
         item("settings", "Settings") +
         item("help", "How to play") +
-        item("signin", "Sign in", "Captain accounts arrive in a later update", true) +
+        item(
+          "signin",
+          "Sign in",
+          "Captain accounts arrive in a later update",
+          true,
+        ) +
         "</div>";
       break;
     case "honors":
       body = hall();
       break;
     case "simulator":
-      body=exerciseMenu(form);
+      body = exerciseMenu(form);
       break;
     case "new":
       body =
         "<h2>New campaign</h2><p>Set the rules, then choose a faction to sail. Computer captains take the remaining seats.</p>" +
-        field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
-        campaignOptions()+
+        field(
+          "name",
+          "Captain name",
+          name,
+          'maxlength="20" autocomplete="nickname"',
+        ) +
+        campaignOptions() +
         '<div class="choices">' +
         factions
           .map(
@@ -397,8 +452,12 @@ function draw() {
                 (v, j) =>
                   `<button class="pick" data-menu="resume-${j}">${pennant(v.seat)}<span>${factions[v.seat].name}<small>${
                     (v.turn ? "Turn " + v.turn : "Lobby") +
-                    (v.private ? ", private match " + esc(v.code) : ", solo campaign") +
-                    (!options.offline && v.host !== location.host ? " on " + esc(v.host) : "")
+                    (v.private
+                      ? ", private match " + esc(v.code)
+                      : ", solo campaign") +
+                    (!options.offline && v.host !== location.host
+                      ? " on " + esc(v.host)
+                      : "")
                   }</small></span></button>`,
               )
               .join("") +
@@ -413,8 +472,18 @@ function draw() {
           ? remote
           : "<p>Open a private lobby for up to four captains. Share this server\u2019s address, the match code and the password. Empty seats become computer captains when you start.</p>" +
             '<form data-submit="submit-host">' +
-            field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
-            field("password", "Match password", form.password ?? "", 'type="password" maxlength="100" placeholder="At least 6 characters" autocomplete="new-password"') +
+            field(
+              "name",
+              "Captain name",
+              name,
+              'maxlength="20" autocomplete="nickname"',
+            ) +
+            field(
+              "password",
+              "Match password",
+              form.password ?? "",
+              'type="password" maxlength="100" placeholder="At least 6 characters" autocomplete="new-password"',
+            ) +
             '<button class="gold wide">Create match</button></form>');
       break;
     case "join":
@@ -424,10 +493,30 @@ function draw() {
           ? remote
           : "<p>Ask your host for their address, match code and password.</p>" +
             '<form data-submit="submit-join">' +
-            field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
-            field("address", "Host address", form.address ?? location.host, 'spellcheck="false"') +
-            field("code", "Match code", form.code ?? "", 'maxlength="6" placeholder="6 characters" spellcheck="false" autocapitalize="characters"') +
-            field("password", "Match password", form.password ?? "", 'type="password" maxlength="100"') +
+            field(
+              "name",
+              "Captain name",
+              name,
+              'maxlength="20" autocomplete="nickname"',
+            ) +
+            field(
+              "address",
+              "Host address",
+              form.address ?? location.host,
+              'spellcheck="false"',
+            ) +
+            field(
+              "code",
+              "Match code",
+              form.code ?? "",
+              'maxlength="6" placeholder="6 characters" spellcheck="false" autocapitalize="characters"',
+            ) +
+            field(
+              "password",
+              "Match password",
+              form.password ?? "",
+              'type="password" maxlength="100"',
+            ) +
             '<button class="gold wide">Join match</button></form>');
       break;
     case "settings": {
@@ -435,7 +524,12 @@ function draw() {
       body =
         "<h2>Settings</h2><p>Changes save in this browser right away.</p>" +
         soundSettings() +
-        field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
+        field(
+          "name",
+          "Captain name",
+          name,
+          'maxlength="20" autocomplete="nickname"',
+        ) +
         '<div class="setting">Campaign map opens on<div class="segments">' +
         choice("map-sea", "Open sea", !table.active) +
         choice("map-chart", "Captain\u2019s chart", table.active) +
@@ -461,7 +555,7 @@ function draw() {
     "</div>";
   deck.classList.toggle("sub", view !== "main");
   const changed = deck.getAttribute("data-view") !== view;
-  deck.setAttribute("data-view",view);
+  deck.setAttribute("data-view", view);
   if (changed) deck.scrollTop = 0;
   if (view === "simulator") refreshExercise(deck.querySelector("form")!);
   root().querySelector(".edition")!.textContent = options.offline

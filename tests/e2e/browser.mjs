@@ -29,79 +29,108 @@ function click(page, act) {
   return page.click('[data-act="' + act + '"]');
 }
 try {
-  const drill=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const drill = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
   drill.setDefaultTimeout(7000);
-  drill.on("pageerror",e=>errors.push(e));
+  drill.on("pageerror", (e) => errors.push(e));
   await drill.goto(url);
   await drill.tap('[data-menu="simulator"]');
   const preview = drill.locator(".matchup > div").first();
   assert.match(await preview.innerText(), /52 power/);
-  await drill.selectOption('[name="hull00"]',"line");
-  const power = async () => Number((await preview.innerText()).match(/(\d+) power/)[1]);
+  await drill.selectOption('[name="hull00"]', "line");
+  const power = async () =>
+    Number((await preview.innerText()).match(/(\d+) power/)[1]);
   const baseline = await power();
   assert.ok(baseline > 52);
-  await drill.selectOption('[name="officer0"]',"nelson");
-  assert.equal(await power(),baseline+5);
+  await drill.selectOption('[name="officer0"]', "nelson");
+  assert.equal(await power(), baseline + 5);
   await drill.getByText(/faster reload/).waitFor();
   await drill.tap('form[data-submit="exercise"] button');
-  await click(drill,"fast");
+  await click(drill, "fast");
   await drill.locator(".debrief").waitFor();
-  await click(drill,"dismissReport");
-  await click(drill,"repeatDrill");
-  await click(drill,"manual");
+  await click(drill, "dismissReport");
+  await click(drill, "repeatDrill");
+  await click(drill, "manual");
   await drill.locator(".battleBar").waitFor();
-  await click(drill,"mainMenu");
+  await click(drill, "mainMenu");
   await drill.locator('[data-menu="simulator"]').waitFor();
-  assert.deepEqual(await drill.evaluate(()=>[localStorage.getItem("blackwake-saves"),localStorage.getItem("blackwake-local-index"),sessionStorage.getItem("seat")]),[null,null,null]);
-  assert.equal(await drill.evaluate(()=>localStorage.getItem("blackwake-honors")),null);
+  assert.deepEqual(
+    await drill.evaluate(() => [
+      localStorage.getItem("blackwake-saves"),
+      localStorage.getItem("blackwake-local-index"),
+      sessionStorage.getItem("seat"),
+    ]),
+    [null, null, null],
+  );
+  assert.equal(
+    await drill.evaluate(() => localStorage.getItem("blackwake-honors")),
+    null,
+  );
   await drill.close();
 
   // Exercise the Pages transport with a completed local campaign, including seed zero.
-  const history = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const history = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
   history.setDefaultTimeout(7000);
-  history.on("pageerror",e=>errors.push(e));
-  await history.route(url,async route=>{
-    const response=await route.fetch();
-    await route.fulfill({response,body:(await response.text()).replace("<html ", "<html data-offline ")});
+  history.on("pageerror", (e) => errors.push(e));
+  await history.route(url, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace("<html ", "<html data-offline "),
+    });
   });
   await history.goto(url);
-  const choose = name=>history.tap('[data-menu="'+name+'"]');
+  const choose = (name) => history.tap('[data-menu="' + name + '"]');
   await choose("new");
   await history.tap(".campaignOptions summary");
-  await history.fill('[name="seed"]',"0");
-  await history.selectOption('[name="pace"]',"epic");
-  await history.selectOption('[name="difficulty"]',"hard");
+  await history.fill('[name="seed"]', "0");
+  await history.selectOption('[name="pace"]', "epic");
+  await history.selectOption('[name="difficulty"]', "hard");
   await choose("solo-2");
   await history.waitForSelector('[data-act="multi"]');
-  await history.evaluate(()=>{
-    const key="blackwake-local-"+JSON.parse(sessionStorage.seat).code;
-    const saved=JSON.parse(localStorage.getItem(key));
-    saved.game.winner=2;
-    saved.game.turn=31;
-    localStorage.setItem(key,JSON.stringify(saved));
+  await history.evaluate(() => {
+    const key = "blackwake-local-" + JSON.parse(sessionStorage.seat).code;
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved.game.winner = 2;
+    saved.game.turn = 31;
+    localStorage.setItem(key, JSON.stringify(saved));
   });
   await history.reload();
   await history.locator(".recordStats").waitFor();
   await history.reload();
-  await click(history,"mainMenu");
+  await click(history, "mainMenu");
   await choose("honors");
   await history.getByText(/Fastest win on turn 31/).waitFor();
-  assert.equal(await history.locator(".honor").count(),1);
+  assert.equal(await history.locator(".honor").count(), 1);
   await choose("replay-0");
-  assert.equal(await history.inputValue('[name="seed"]'),"0");
-  assert.equal(await history.inputValue('[name="pace"]'),"epic");
-  assert.equal(await history.inputValue('[name="difficulty"]'),"hard");
+  assert.equal(await history.inputValue('[name="seed"]'), "0");
+  assert.equal(await history.inputValue('[name="pace"]'), "epic");
+  assert.equal(await history.inputValue('[name="difficulty"]'), "hard");
   await choose("solo-1");
   await history.waitForSelector('[data-act="multi"]');
-  assert.deepEqual(await history.evaluate(()=>{
-    const game=JSON.parse(localStorage.getItem("blackwake-local-"+JSON.parse(sessionStorage.seat).code)).game;
-    return [game.seed,game.turn,game.players[1].human,game.rules.pace];
-  }),[0,1,true,"epic"]);
-  await click(history,"menu");
-  await click(history,"new");
-  await click(history,"configure");
+  assert.deepEqual(
+    await history.evaluate(() => {
+      const game = JSON.parse(
+        localStorage.getItem(
+          "blackwake-local-" + JSON.parse(sessionStorage.seat).code,
+        ),
+      ).game;
+      return [game.seed, game.turn, game.players[1].human, game.rules.pace];
+    }),
+    [0, 1, true, "epic"],
+  );
+  await click(history, "menu");
+  await click(history, "new");
+  await click(history, "configure");
   await history.locator(".campaignOptions[open]").waitFor();
-  assert.equal(await history.inputValue('[name="difficulty"]'),"hard");
+  assert.equal(await history.inputValue('[name="difficulty"]'), "hard");
   await history.close();
   const gallery = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -132,48 +161,57 @@ try {
   }
   await gallery.tap('[data-menu="new"]');
   await gallery.tap(".campaignOptions summary");
-  await gallery.selectOption('[name="goal"]',"trade");
-  await gallery.selectOption('[name="economy"]',"advanced");
-  await gallery.selectOption('[name="pace"]',"fast");
-  await gallery.fill('[name="seed"]',"12345");
-  await gallery.locator(".ruleSummary").filter({hasText:"Deliver 1,000 stores"}).waitFor();
+  await gallery.selectOption('[name="goal"]', "trade");
+  await gallery.selectOption('[name="economy"]', "advanced");
+  await gallery.selectOption('[name="pace"]', "fast");
+  await gallery.fill('[name="seed"]', "12345");
+  await gallery
+    .locator(".ruleSummary")
+    .filter({ hasText: "Deliver 1,000 stores" })
+    .waitFor();
   await gallery.tap('[data-menu="solo-0"]');
-  await click(gallery,"menu");
+  await click(gallery, "menu");
   await gallery.getByText(/Production Fast/).waitFor();
   await gallery.tap('article [data-act="factions"]');
-  await gallery.getByRole("heading",{name:"Deliver 1,000 stores"}).waitFor();
-  assert.equal(await gallery.locator(".standingRow progress").count(),4);
-  assert.equal(await gallery.locator("#hud").evaluate(h=>h.inert),true);
-  await click(gallery,"close");
-  await click(gallery,"ports");
-  await click(gallery,"admiralty");
+  await gallery
+    .getByRole("heading", { name: "Deliver 1,000 stores" })
+    .waitFor();
+  assert.equal(await gallery.locator(".standingRow progress").count(), 4);
+  assert.equal(await gallery.locator("#hud").evaluate((h) => h.inert), true);
+  await click(gallery, "close");
+  await click(gallery, "ports");
+  await click(gallery, "admiralty");
   await gallery.tap(".treasury summary");
-  assert.equal(await gallery.locator(".budgetLines > span").count(),5);
-  await click(gallery,"iron");
+  assert.equal(await gallery.locator(".budgetLines > span").count(), 5);
+  await click(gallery, "iron");
   await gallery.getByText(/46 iron/).waitFor();
   await gallery.tap(".ordersForm summary");
-  await gallery.fill("#auto-reserve","72");
-  await gallery.selectOption("#auto-kind","scout");
+  await gallery.fill("#auto-reserve", "72");
+  await gallery.selectOption("#auto-kind", "scout");
   await gallery.tap(".courses summary");
   assert.ok(await gallery.locator('[data-act$="-elite"]').isDisabled());
   await gallery.tap('[data-act$="-pressed"]');
-  await gallery.getByText("20 pressed sailors", {exact:true}).waitFor();
-  assert.equal(await gallery.locator("details[open][data-section]").count(),3);
-  assert.equal(await gallery.inputValue("#auto-reserve"),"72");
-  assert.equal(await gallery.inputValue("#auto-kind"),"scout");
-  await click(gallery,"close");
-  await click(gallery,"menu");
-  await click(gallery,"diplomacy");
-  await click(gallery,"commercial-1");
+  await gallery.getByText("20 pressed sailors", { exact: true }).waitFor();
+  assert.equal(await gallery.locator("details[open][data-section]").count(), 3);
+  assert.equal(await gallery.inputValue("#auto-reserve"), "72");
+  assert.equal(await gallery.inputValue("#auto-kind"), "scout");
+  await click(gallery, "close");
+  await click(gallery, "menu");
+  await click(gallery, "diplomacy");
+  await click(gallery, "commercial-1");
   await gallery.getByText("Peace through turn 6").waitFor();
   await gallery.locator(".ratified").getByText("6 turns remaining").waitFor();
-  await click(gallery,"close");
-  await gallery.setViewportSize({width:320,height:640});
-  await click(gallery,"ports");
+  await click(gallery, "close");
+  await gallery.setViewportSize({ width: 320, height: 640 });
+  await click(gallery, "ports");
   await gallery.tap('article [data-act^="port-"]');
-  await click(gallery,"tab-ledger");
+  await click(gallery, "tab-ledger");
   await gallery.tap("article details summary");
-  assert.ok(await gallery.locator("article.port").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  assert.ok(
+    await gallery
+      .locator("article.port")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
   await gallery.close();
 
   // The roadmap opens from the title screen and flags changes since the last visit.
@@ -266,7 +304,9 @@ try {
   // Pinch out then back in: zooms about the fingers, and neither the pinch
   // nor the finger left behind taps or drags the map.
   const camera = () =>
-    phone.evaluate(async () => ({ ...(await import("/client/render/map.js")).camera }));
+    phone.evaluate(async () => ({
+      ...(await import("/client/render/map.js")).camera,
+    }));
   const touch = await phone.context().newCDPSession(phone);
   async function pinch(from, to) {
     const send = (type, gaps) =>
@@ -409,7 +449,12 @@ try {
   await click(admiral, "automation");
   await click(admiral, "explore");
   await admiral.locator('[data-act="explore"].chosen').waitFor();
-  assert.equal(await admiral.getByRole("switch",{name:"Automatic exploration"}).getAttribute("aria-checked"),"true");
+  assert.equal(
+    await admiral
+      .getByRole("switch", { name: "Automatic exploration" })
+      .getAttribute("aria-checked"),
+    "true",
+  );
   await click(admiral, "close");
   const enemy = await admiral.evaluate(async () => {
     const map = await import("/client/render/map.js");
@@ -502,7 +547,9 @@ try {
   await tile(1295);
   await tile(1297);
   await a.getByText("Establish outpost").waitFor();
-  await a.waitForFunction(async () => !(await import("/client/render/map.js")).underway(2));
+  await a.waitForFunction(
+    async () => !(await import("/client/render/map.js")).underway(2),
+  );
   await tile(1298);
   await click(a, "claim-1298");
   await click(a, "ports");
@@ -510,16 +557,16 @@ try {
   await click(a, "upgrade-1298");
   await click(a, "edit-2");
   await click(a, "commission-scout");
-  await a.locator(".job").getByText("Scout sloop",{exact:true}).waitFor();
+  await a.locator(".job").getByText("Scout sloop", { exact: true }).waitFor();
   await a.getByText("1 / 5 ships", { exact: false }).waitFor();
   await a.locator('[data-act^="cancelJob-"]').first().click();
-  await a.locator(".job").waitFor({state:"hidden"});
+  await a.locator(".job").waitFor({ state: "hidden" });
   await click(a, "close");
   await click(a, "ports");
   await click(a, "port-1298");
   await click(a, "tab-improve");
   await a.locator(".portRoles summary").click();
-  await click(a,"specialize-1298-arsenal");
+  await click(a, "specialize-1298-arsenal");
   await a.getByText(/Island specialization · Naval arsenal/).waitFor();
   await click(a, "improve-1298-cottages");
   await a.locator(".work .pips b.on").first().waitFor();
@@ -547,26 +594,29 @@ try {
   ]);
   await click(a, "tab-ledger");
   await a.locator(".chart").first().waitFor();
-  await click(a,"close");
+  await click(a, "close");
   await a.keyboard.press("p");
-  assert.equal(await a.locator(".yardRow").count(),2);
-  await click(a,"research");
-  await click(a,"study-engineering");
+  assert.equal(await a.locator(".yardRow").count(), 2);
+  await click(a, "research");
+  await click(a, "study-engineering");
   await a.locator(".academy progress").waitFor();
-  assert.equal(await a.isDisabled('[data-act="doctrine-line"]'),true);
-  await click(a,"admiralty");
-  await click(a,"sortYards-output");
-  await click(a,"inspectYard-1298");
-  await a.locator(".admiralty .job").getByText("Frigate + Scout sloop").waitFor();
+  assert.equal(await a.isDisabled('[data-act="doctrine-line"]'), true);
+  await click(a, "admiralty");
+  await click(a, "sortYards-output");
+  await click(a, "inspectYard-1298");
+  await a
+    .locator(".admiralty .job")
+    .getByText("Frigate + Scout sloop")
+    .waitFor();
   await a.locator(".ordersForm summary").click();
   await a.locator("#auto-reserve").fill("45");
-  await click(a,"appoint-1298");
+  await click(a, "appoint-1298");
   await a.getByText(/Maintain 45 spare crew/).waitFor();
-  await click(a,"dismissGov-1298");
+  await click(a, "dismissGov-1298");
   await a.getByText(/Production automation off/).waitFor();
-  await click(a,"recruit-1298");
+  await click(a, "recruit-1298");
   await a.locator(".admiralty .job").getByText("20 sailors").waitFor();
-  await click(a,"supplyMap");
+  await click(a, "supplyMap");
   await a.locator(".supplyKey").click();
   await a.keyboard.press("p");
   await click(a, "close");

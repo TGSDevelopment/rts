@@ -1,9 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { create, order, tick, upgradeSave } from "../../../src/game/core/engine.js";
-import { captureCrew, income, siegeStores, yields } from "../../../src/game/islands/colony.js";
+import {
+  create,
+  order,
+  tick,
+  upgradeSave,
+} from "../../../src/game/core/engine.js";
+import {
+  captureCrew,
+  income,
+  siegeStores,
+  yields,
+} from "../../../src/game/islands/colony.js";
 import { perspective } from "../../../src/game/core/sight.js";
-import { type Game, land, ports, stats, sumStock } from "../../../src/game/core/world.js";
+import {
+  type Game,
+  land,
+  ports,
+  stats,
+  sumStock,
+} from "../../../src/game/core/world.js";
 
 function landing(level = 1) {
   const g = create(7, [0, 1, 2, 3]);

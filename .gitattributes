@@ -1,0 +1,8 @@
+# Store and check out text with LF everywhere so formatting checks agree
+# between Windows, macOS and CI.
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.mp3 binary
+*.woff2 binary
+*.zip binary

@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { create, order } from "../../../src/game/core/engine.js";
-import { cell, dist, land, vessel, paths } from "../../../src/game/core/world.js";
+import {
+  cell,
+  dist,
+  land,
+  vessel,
+  paths,
+} from "../../../src/game/core/world.js";
 import { perspective, visible } from "../../../src/game/core/sight.js";
 
 test("separate charts mask hidden positions, private data and orders", () => {

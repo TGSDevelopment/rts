@@ -43,4 +43,7 @@ export function cost(c: Cost, wallet?: Cost) {
     "</span>"
   );
 }
-export const supplyColor=(score:number)=>["#ff8682","#ffb475","#f1d57c","#9cdb91","#58e4c9"][Math.min(4,Math.floor(score/20))];
+export const supplyColor = (score: number) =>
+  ["#ff8682", "#ffb475", "#f1d57c", "#9cdb91", "#58e4c9"][
+    Math.min(4, Math.floor(score / 20))
+  ];

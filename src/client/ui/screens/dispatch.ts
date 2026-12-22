@@ -16,7 +16,7 @@ export function dispatchView(g: Game, i: number) {
  <p>${entry.story}</p>
  <b>${d.funded ? "Report due on turn " + d.due : "Choose before turn " + d.due}</b>
  <div class="terms"><div><strong>Conditions</strong><p>${entry.condition} ${d.funded ? "Checked on turn " + d.due + "." : "Checked three turns after funding."}</p></div><div><strong>Reward</strong><p>${entry.reward}.</p></div></div>
- ${o.siege ? "<p>Orders suspended during the siege.</p>" : !d.funded && p.gold<entry.cost ? "<p>Funding requires "+(entry.cost-p.gold)+" more gold.</p>" : ""}
+ ${o.siege ? "<p>Orders suspended during the siege.</p>" : !d.funded && p.gold < entry.cost ? "<p>Funding requires " + (entry.cost - p.gold) + " more gold.</p>" : ""}
  ${
    d.funded
      ? `<p>${ready(o, d) ? "Requirement currently met" : "Requirement outstanding"}</p>`

@@ -212,11 +212,12 @@ function screened(b: Arena, u: Fighter, target: Fighter) {
     );
   });
 }
-export const firingRange=(b:Arena,u:Fighter)=>reach(u)*(b.fog?.65:1);
+export const firingRange = (b: Arena, u: Fighter) =>
+  reach(u) * (b.fog ? 0.65 : 1);
 function broadside(b: Arena, n: number, target: Fighter) {
   const u = b.units[n],
     range = distance(u, target);
-  if (range > firingRange(b,u) || u.hold) return false;
+  if (range > firingRange(b, u) || u.hold) return false;
   const bearing = Math.atan2(target.y - u.y, target.x - u.x);
   if (Math.abs(Math.cos(bearing - u.heading)) > 0.61) return false;
   const port = Math.sin(bearing - u.heading) < 0;
@@ -224,7 +225,8 @@ function broadside(b: Arena, n: number, target: Fighter) {
     return false;
   // Fire down the length of the enemy deck for a raking bonus.
   const rake = Math.cos(bearing - target.heading);
-  const falloff = 1 - 0.48 * clamp((range / firingRange(b,u) - 0.62) / 0.38, 0, 1);
+  const falloff =
+    1 - 0.48 * clamp((range / firingRange(b, u) - 0.62) / 0.38, 0, 1);
   const bonus = (rake > 0.83 ? 2 : rake < -0.83 ? 1.4 : 1) * falloff;
   const duration = 0.26 + range / 360;
   (u.service ??= emptyService()).shots++;
@@ -267,7 +269,7 @@ export function simulate(
     let dst: Pos | undefined = u.course[0],
       face: number | undefined = u.face;
     if (ai || u.target !== undefined) {
-      if (range > firingRange(b,u) * 0.72) dst = target;
+      if (range > firingRange(b, u) * 0.72) dst = target;
       else if (screened(b, u, target)) {
         // Clear a friendly line of fire before turning to engage.
         const flank = u.y > 360 ? -1 : 1;

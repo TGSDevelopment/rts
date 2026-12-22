@@ -28,12 +28,12 @@ import { button, icon } from "../ui/ui.js";
 import { amount } from "../ui/widgets/resources.js";
 import { rank, yields } from "../../game/islands/colony.js";
 
-import {peaceful,dividend} from "../../game/diplomacy/diplomacy.js";
-import {commerce} from "../../game/fleet/research.js";
-import {network} from "../../game/islands/production.js";
+import { peaceful, dividend } from "../../game/diplomacy/diplomacy.js";
+import { commerce } from "../../game/fleet/research.js";
+import { network } from "../../game/islands/production.js";
 
 export const table = {
-  supply:false,
+  supply: false,
   active: localStorage.getItem("blackwake-map") !== "sea",
   ledger: false,
   showLanes: true,
@@ -431,7 +431,9 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
   const ships = fleet(g, i),
     bases = ports(g, i),
     routes = ships.filter((s) => s.route);
-  const enemies = g.ships.filter((s) => s.owner !== i&&!peaceful(g,i,s.owner));
+  const enemies = g.ships.filter(
+    (s) => s.owner !== i && !peaceful(g, i, s.owner),
+  );
   const risks = routes.map((v) => {
     const r = v.route!,
       escort = guard(g, v);
@@ -450,7 +452,12 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
       land(g, r.from)!.name + " → " + land(g, r.to)!.name,
       r.cargo +
         " cargo · " +
-        amount("gold", tradeGold(v, r.from, r.to)+commerce(g.players[i],r.cargo,escort!==v)+dividend(g,i,r.cargo)) +
+        amount(
+          "gold",
+          tradeGold(v, r.from, r.to) +
+            commerce(g.players[i], r.cargo, escort !== v) +
+            dividend(g, i, r.cargo),
+        ) +
         " · " +
         note,
       blockaded(g, r) || risk || escort === v,
@@ -460,7 +467,10 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
     '<section id="ledger">' +
     button("ledger", icon("close"), "dismiss", "Close ledger") +
     "<h2>Quartermaster</h2>" +
-    '<div class="quarterTools">'+button("admiralty","Admiralty")+button("supplyMap","Supply map",table.supply?"chosen":"")+"</div>"+
+    '<div class="quarterTools">' +
+    button("admiralty", "Admiralty") +
+    button("supplyMap", "Supply map", table.supply ? "chosen" : "") +
+    "</div>" +
     ((g.storms?.length ?? 0)
       ? "<h3>Weather · select to locate</h3>" +
         g
@@ -553,7 +563,9 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
             " · Lv " +
             rank(o) +
             " · " +
-            amount("food", o.stock)+" · Supply "+network(g,o).score,
+            amount("food", o.stock) +
+            " · Supply " +
+            network(g, o).score,
           (() => {
             if (o.siege)
               return (

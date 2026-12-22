@@ -2,8 +2,8 @@ import { type Game, ports } from "./world.js";
 
 export const options = {
   difficulty: { easy: "Cadet", normal: "Captain", hard: "Admiral" },
-  economy:{standard:"Standard",advanced:"Iron, powder & wages"},
-  events:{on:"Enabled",off:"Disabled"},
+  economy: { standard: "Standard", advanced: "Iron, powder & wages" },
+  events: { on: "Enabled", off: "Disabled" },
   goal: {
     ports: "Hold 8 ports",
     empire: "Hold 16 ports",
@@ -33,8 +33,8 @@ export const options = {
 export type Rules = { [K in keyof typeof options]: keyof (typeof options)[K] };
 export const defaults: Rules = {
   difficulty: "normal",
-  economy:"standard",
-  events:"on",
+  economy: "standard",
+  events: "on",
   goal: "ports",
   pace: "standard",
   weather: "normal",

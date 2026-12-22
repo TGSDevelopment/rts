@@ -11,7 +11,11 @@ import {
   rough,
 } from "../../../src/game/core/world.js";
 import { perspective } from "../../../src/game/core/sight.js";
-import { forecast, stormRisk, weatherDamage } from "../../../src/game/environment/weather.js";
+import {
+  forecast,
+  stormRisk,
+  weatherDamage,
+} from "../../../src/game/environment/weather.js";
 
 function waters() {
   const g = create(39, [0, 1, 2, 3]);

@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { create, order } from "../../../src/game/core/engine.js";
-import { cell, near, land, at, ports, specs } from "../../../src/game/core/world.js";
+import {
+  cell,
+  near,
+  land,
+  at,
+  ports,
+  specs,
+} from "../../../src/game/core/world.js";
 import { perspective } from "../../../src/game/core/sight.js";
 import {
   captureCrew,
@@ -63,12 +70,12 @@ test("recruiting draws settlers, taverns help and forts resist capture", () => {
   order(g, 0, { type: "recruit", id: home.p });
   assert.equal(home.pop, 60);
   assert.equal(g.players[0].crew, 120);
-  assert.equal(home.training?.[0].crew,20);
+  assert.equal(home.training?.[0].crew, 20);
   order(g, 0, { type: "improve", id: home.p, work: "tavern" });
   order(g, 0, { type: "recruit", id: home.p });
   assert.equal(home.pop, 35);
   assert.equal(g.players[0].crew, 120);
-  assert.equal(home.training?.[1].crew,25);
+  assert.equal(home.training?.[1].crew, 25);
   order(g, 0, { type: "recruit", id: home.p });
   assert.equal(home.pop, 10);
   assert.throws(() => order(g, 0, { type: "recruit", id: home.p }), /settlers/);

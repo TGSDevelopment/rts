@@ -1,7 +1,12 @@
 import { warning } from "../../game/environment/weather.js";
 import { officers } from "../../game/fleet/captains.js";
 import { fortifications, scene } from "./screens/admiralty.js";
-import { charters, battery, site, progress as objective } from "../../game/islands/strategy.js";
+import {
+  charters,
+  battery,
+  site,
+  progress as objective,
+} from "../../game/islands/strategy.js";
 import {
   dossier,
   badge,
@@ -10,11 +15,16 @@ import {
   type Inspector,
 } from "./screens/fleet.js";
 import { shipRank } from "../../game/fleet/refit.js";
-import {peaceful} from "../../game/diplomacy/diplomacy.js";
-import {bombardment} from "../../game/fleet/research.js";
-import {budget,ironFor,powderFor} from "../../game/islands/economy.js";
-import {workshop,roles} from "./screens/workshop.js";
-import {capacity as queueLimit,estimate,hullWork,landingForce} from "../../game/islands/production.js";
+import { peaceful } from "../../game/diplomacy/diplomacy.js";
+import { bombardment } from "../../game/fleet/research.js";
+import { budget, ironFor, powderFor } from "../../game/islands/economy.js";
+import { workshop, roles } from "./screens/workshop.js";
+import {
+  capacity as queueLimit,
+  estimate,
+  hullWork,
+  landingForce,
+} from "../../game/islands/production.js";
 import { harbor, type Draft, newDraft } from "./screens/harbor.js";
 import { amount, cost, type Resource } from "./widgets/resources.js";
 import {
@@ -82,7 +92,8 @@ export const esc = (s: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const shapes: Record<string, string> = {
-  settings: '<path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+  settings:
+    '<path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
   music:
     '<path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="18" cy="15" rx="3" ry="2.6"/>',
   search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
@@ -164,7 +175,12 @@ export function header(g: Game, i: number, name: string, code: string) {
   ]
     .map((v, j) => {
       const label = ["Gold", "Timber", "Stores", "Crew"][j],
-        gain = [p.accounts?budget(g,i).net:inc.gold, inc.wood, inc.food, 0][j];
+        gain = [
+          p.accounts ? budget(g, i).net : inc.gold,
+          inc.wood,
+          inc.food,
+          0,
+        ][j];
       return (
         '<div class="resource" title="' +
         label +
@@ -209,7 +225,9 @@ export function header(g: Game, i: number, name: string, code: string) {
             "<span>" +
             ["Fleets", "Ports", "Trade", "Log"][j] +
             "</span>",
-          k==="log"&&p.dispatch&&!p.dispatch.funded?"tool dispatchAlert":"tool",
+          k === "log" && p.dispatch && !p.dispatch.funded
+            ? "tool dispatchAlert"
+            : "tool",
           ["Fleets", "Ports", "Trade routes", "Captain’s log"][j],
         ),
       )
@@ -322,7 +340,12 @@ export function shipCard(g: Game, i: number, s: Fleet) {
         if (v.route && guard(g, v) === v && dist(s.p, v.p) === 1)
           actions.push(button("escort-" + v.id, "Escort " + v.name));
       for (const o of g.ports)
-        if (o.owner !== i && !peaceful(g,i,o.owner) && !o.seen && dist(s.p, o.p) <= (o.owner < 0 ? 1 : 2))
+        if (
+          o.owner !== i &&
+          !peaceful(g, i, o.owner) &&
+          !o.seen &&
+          dist(s.p, o.p) <= (o.owner < 0 ? 1 : 2)
+        )
           actions.push(
             button(
               "island-" + o.p,
@@ -457,7 +480,7 @@ function organize(g: Game, i: number, s: Fleet) {
             ),
           )
           .join("");
-    out += workshop(g,dock,"yard")+"<h3>Commission into fleet</h3>";
+    out += workshop(g, dock, "yard") + "<h3>Commission into fleet</h3>";
     for (const kind of designs) {
       if (!canBuild(dock, kind)) continue;
       const v = specs[kind];
@@ -469,7 +492,12 @@ function organize(g: Game, i: number, s: Fleet) {
           v.power +
           " power · " +
           stats({ members: [...s.members, hull(kind)] }).speed +
-          " moves after · "+estimate(g,dock,"yard",hullWork[kind])+(g.players[i].accounts?" · "+ironFor(g.players[i],[kind])+" iron":"")+"</small>",
+          " moves after · " +
+          estimate(g, dock, "yard", hullWork[kind]) +
+          (g.players[i].accounts
+            ? " · " + ironFor(g.players[i], [kind]) + " iron"
+            : "") +
+          "</small>",
         button("commission-" + kind, cost(buildCost(i, [kind]), g.players[i])),
       );
     }
@@ -613,7 +641,7 @@ function portScreen(g: Game, i: number, o: Port, tab: PortTab, draft: Draft) {
   if (tab === "defense") str += fortifications(g, o);
   if (tab === "overview")
     str += hint(site(o).name + " · " + site(o).effect) + overview(g, i, o);
-  if (tab === "improve") str += roles(g,o)+improvements(g, i, o);
+  if (tab === "improve") str += roles(g, o) + improvements(g, i, o);
   if (tab === "shipyard") str += harbor(g, i, o, draft);
   if (tab === "ledger") str += analytics(g, o);
   return str;
@@ -622,7 +650,9 @@ function overview(g: Game, i: number, o: Port) {
   const y = yields(o),
     e = efficiency(o),
     pop = o.pop ?? 0,
-    enemies = g.ships.some((s) => s.owner !== i && !peaceful(g,i,s.owner)&&dist(s.p, o.p) <= 3);
+    enemies = g.ships.some(
+      (s) => s.owner !== i && !peaceful(g, i, s.owner) && dist(s.p, o.p) <= 3,
+    );
   const alerts: string[] = [];
   if (pop / housing(o) > 0.85)
     alerts.push("Overcrowded. Build cottages to house more settlers.");
@@ -701,7 +731,7 @@ function overview(g: Game, i: number, o: Port) {
     str += hint(
       "No fleets alongside. Bring ships beside the island to repair and refit.",
     );
-  str += workshop(g,o,"training")+"<h3>Orders</h3>";
+  str += workshop(g, o, "training") + "<h3>Orders</h3>";
   const short = pop < r.crew + 10;
   str += rowItem(
     "Train " +
@@ -709,14 +739,19 @@ function overview(g: Game, i: number, o: Port) {
       "<small>" +
       (short
         ? "Needs " + (r.crew + 10) + " settlers"
-        : estimate(g,o,"training",20)+" · Uses settlers and briefly lowers happiness") +
+        : estimate(g, o, "training", 20) +
+          " · Uses settlers and briefly lowers happiness") +
       "</small>",
     button(
       "recruit-" + o.p,
       amount("gold", r.gold, g.players[i].gold < r.gold),
       "",
       "",
-      short || (o.training?.length??0)>=queueLimit || g.players[i].done || !!g.paused || g.players[i].gold < r.gold,
+      short ||
+        (o.training?.length ?? 0) >= queueLimit ||
+        g.players[i].done ||
+        !!g.paused ||
+        g.players[i].gold < r.gold,
     ),
   );
   if (o.level === 1)
@@ -760,7 +795,7 @@ function improvements(g: Game, i: number, o: Port) {
           )
           .join("");
         return (
-          `<div class="work"><div class="workHead">${k==="barracks"?'<i class="barracksIcon">'+icon("sword")+"</i>":`<i style="background-position:${((j % 4) * 100) / 3}% ${j < 4 ? 0 : 100}%"></i>`}<div><strong>${works[k].name}</strong><span class="pips" aria-label="Level ${n} of 3">` +
+          `<div class="work"><div class="workHead">${k === "barracks" ? '<i class="barracksIcon">' + icon("sword") + "</i>" : `<i style="background-position:${((j % 4) * 100) / 3}% ${j < 4 ? 0 : 100}%"></i>`}<div><strong>${works[k].name}</strong><span class="pips" aria-label="Level ${n} of 3">` +
           pips +
           "</span></div></div><p>" +
           works[k].about +
@@ -993,7 +1028,11 @@ function siegePanel(g: Game, i: number, o: Port, support?: Fleet) {
       );
       html += button(
         "assault-" + o.p,
-        "Storm the walls · " + assaultCost + " of " + landingForce(g.players[i]) + " strength",
+        "Storm the walls · " +
+          assaultCost +
+          " of " +
+          landingForce(g.players[i]) +
+          " strength",
         "gold wide",
         "",
         locked || !siege.progress || landingForce(g.players[i]) < assaultCost,
@@ -1073,14 +1112,21 @@ export function islandPanel(
         (level(o, "fort") ? " · Fort level " + level(o, "fort") : "")) +
     "</center>" +
     hint(site(o).name + " · " + site(o).effect);
-  if(peaceful(g,i,o.owner))return str+hint("Protected by treaty.")+button("diplomacy","Diplomacy","wide");
+  if (peaceful(g, i, o.owner))
+    return (
+      str +
+      hint("Protected by treaty.") +
+      button("diplomacy", "Diplomacy", "wide")
+    );
   {
     str += hint(
       empty
         ? "Establish an outpost for " +
             cost({ gold: 120, wood: 35, crew: 10 }, g.players[i])
         : "Land " +
-            captureCrew(o) + " of " + landingForce(g.players[i]) +
+            captureCrew(o) +
+            " of " +
+            landingForce(g.players[i]) +
             " landing strength after clearing the defending ships. Hold a fleet here for " +
             siegeGoal(o) +
             " advances at " +
@@ -1120,14 +1166,19 @@ export function islandPanel(
       const k = stats(s);
       str += hint(
         "Bombard for " +
-          (k.power+bombardment(g.players[i])) +
+          (k.power + bombardment(g.players[i])) +
           " battery damage. Costs all remaining moves and " +
           amount("food", k.burn) +
           ". Deplete the battery to silence it through next turn.",
       );
       str +=
         s.food >= k.burn
-          ? button("bombard-" + o.p, "Bombard coast"+(g.players[i].accounts?" · "+powderFor(s)+" powder":""), "wide")
+          ? button(
+              "bombard-" + o.p,
+              "Bombard coast" +
+                (g.players[i].accounts ? " · " + powderFor(s) + " powder" : ""),
+              "wide",
+            )
           : hint("Insufficient supplies to bombard.");
     }
     if (ready && dist(s.p, o.p) === 1) {

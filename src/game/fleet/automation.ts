@@ -1,4 +1,4 @@
-import {peaceful} from "../diplomacy/diplomacy.js";
+import { peaceful } from "../diplomacy/diplomacy.js";
 import {
   type Fleet,
   type Game,
@@ -264,7 +264,10 @@ function explore(g: Game, s: Fleet, move: Move) {
   }
   const clear = visible(g, s.owner),
     known = new Set([...(g.charts?.[s.owner]?.known ?? []), ...clear]);
-  const danger = g.ships.filter((v) => v.owner !== s.owner && !peaceful(g,s.owner,v.owner) && clear.has(v.p));
+  const danger = g.ships.filter(
+    (v) =>
+      v.owner !== s.owner && !peaceful(g, s.owner, v.owner) && clear.has(v.p),
+  );
   if (danger.some((v) => dist(s.p, v.p) <= 3)) {
     s.autoNote = "Exploration paused · enemy nearby";
     return;
@@ -282,7 +285,7 @@ function explore(g: Game, s: Fleet, move: Move) {
   for (const [p, d] of home)
     for (const q of near(p))
       if (known.has(q) && !blocked.has(q) && !home.has(q)) home.set(q, d + 1);
-  const reach = paths(g, s, Math.min(range, 32), known,true);
+  const reach = paths(g, s, Math.min(range, 32), known, true);
   const r = radius(s);
   let best: number[] = [],
     score = -Infinity;

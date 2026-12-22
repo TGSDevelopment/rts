@@ -46,9 +46,9 @@ test("establish, upgrade, recruit, build and transfer provisions", () => {
   order(g, 0, { type: "upgrade", id: p });
   order(g, 0, { type: "recruit", id: p });
   order(g, 0, { type: "build", id: p, kind: "frigate" });
-  assert.equal(g.players[0].crew,110);
-  for(let n=0;ports(g,0)[1].yard?.length && n<12;n++)
-    for(let i=0;i<4;i++)order(g,i,{type:"end"});
+  assert.equal(g.players[0].crew, 110);
+  for (let n = 0; ports(g, 0)[1].yard?.length && n < 12; n++)
+    for (let i = 0; i < 4; i++) order(g, i, { type: "end" });
   assert.equal(g.players[0].crew, 75);
   const ship = g.ships.at(-1)!;
   assert.equal(ship.members[0].kind, "frigate");
@@ -128,7 +128,7 @@ test("AI campaigns resolve queued decisions without overlapping ships", () => {
   }
 });
 test("Fleet composition requires a port and conserves hulls, stores and experience", () => {
-  const g = create(3, [0,1,2,3]),
+  const g = create(3, [0, 1, 2, 3]),
     s = g.ships[0],
     o = g.ports[0],
     merchant = g.ships[3];
@@ -140,9 +140,9 @@ test("Fleet composition requires a port and conserves hulls, stores and experien
   assert.equal(dist(s.p, o.p), 1);
   const before = stats(s);
   command("commission");
-  assert.equal(stats(s).power,before.power);
-  for(let n=0;o.yard?.length && n<12;n++)
-    for(let i=0;i<4;i++)order(g,i,{type:"end"});
+  assert.equal(stats(s).power, before.power);
+  for (let n = 0; o.yard?.length && n < 12; n++)
+    for (let i = 0; i < 4; i++) order(g, i, { type: "end" });
   assert.equal(stats(s).speed, before.speed - 1);
   assert.equal(stats(s).power, before.power + 36);
   s.members[3].xp = 60;

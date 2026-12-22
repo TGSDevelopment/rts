@@ -60,14 +60,22 @@ export function battery(o: Port, turn: number) {
   const gun = coastalLevel(o, "guns"),
     barrier = coastalLevel(o, "chains"),
     reef = o.site === "reef";
-  const max = (o.level === 2 ? 40 : 22) + 10 * barrier + (reef ? 12 : 0)+(focusOf(o)?.strength??0);
+  const max =
+    (o.level === 2 ? 40 : 22) +
+    10 * barrier +
+    (reef ? 12 : 0) +
+    (focusOf(o)?.strength ?? 0);
   const silent = (o.silenced ?? -1) >= turn;
   return {
     max,
     strength: silent ? 0 : Math.max(0, max - (o.breach ?? 0)),
     silent,
     range: gun >= 2 ? 2 : 1,
-    damage: (o.level === 2 ? 18 : 8) + 6 * gun + (reef ? 8 : 0)+(focusOf(o)?.guns??0),
+    damage:
+      (o.level === 2 ? 18 : 8) +
+      6 * gun +
+      (reef ? 8 : 0) +
+      (focusOf(o)?.guns ?? 0),
     recovery: 4 + 3 * coastalLevel(o, "signal"),
   };
 }
@@ -166,22 +174,46 @@ export function advance(s: Fleet, k: Charter, p?: number) {
 export const voyageUnlock = (s: Fleet) =>
   s.voyage && s.voyage.count >= charters[s.voyage.kind].goal;
 
-type Focus={name:string;gold?:number;wood?:number;food?:number;yard?:number;training?:number;guns?:number;strength?:number;morale?:number};
-export const specialties={
- arsenal:{name:"Naval arsenal",yard:6,wood:-3},
- market:{name:"Commercial port",gold:16,training:-3},
- garrison:{name:"Military garrison",training:6,food:-5},
- farms:{name:"Agricultural colony",food:16,wood:-2},
- timber:{name:"Timber colony",wood:8,food:-4},
- fortress:{name:"Fortress island",strength:20,guns:6,gold:-8},
- haven:{name:"Pirate haven",gold:10,training:3,morale:-15},
- capital:{name:"Administrative center",morale:18,gold:6,yard:-3},
-} satisfies Record<string,Focus>;
-export type Specialty=keyof typeof specialties;
-export const focusOf=(o:Port):Focus|undefined=>o.specialty&&specialties[o.specialty];
-export const roleDelay=(g:Game,o:Port)=>Math.max(0,(o.redesigned??-8)+8-g.turn);
-export function roleEffects(k:Specialty){
- const labels={gold:"gold",wood:"timber",food:"stores",yard:"shipbuilding",training:"training",strength:"battery strength",guns:"coastal damage",morale:"morale"};
- const role:Focus=specialties[k];
- return (Object.keys(labels) as (keyof typeof labels)[]).filter(key=>role[key]).map(key=>(role[key]!>0?"+":"")+role[key]+" "+labels[key]).join(" · ");
+type Focus = {
+  name: string;
+  gold?: number;
+  wood?: number;
+  food?: number;
+  yard?: number;
+  training?: number;
+  guns?: number;
+  strength?: number;
+  morale?: number;
+};
+export const specialties = {
+  arsenal: { name: "Naval arsenal", yard: 6, wood: -3 },
+  market: { name: "Commercial port", gold: 16, training: -3 },
+  garrison: { name: "Military garrison", training: 6, food: -5 },
+  farms: { name: "Agricultural colony", food: 16, wood: -2 },
+  timber: { name: "Timber colony", wood: 8, food: -4 },
+  fortress: { name: "Fortress island", strength: 20, guns: 6, gold: -8 },
+  haven: { name: "Pirate haven", gold: 10, training: 3, morale: -15 },
+  capital: { name: "Administrative center", morale: 18, gold: 6, yard: -3 },
+} satisfies Record<string, Focus>;
+export type Specialty = keyof typeof specialties;
+export const focusOf = (o: Port): Focus | undefined =>
+  o.specialty && specialties[o.specialty];
+export const roleDelay = (g: Game, o: Port) =>
+  Math.max(0, (o.redesigned ?? -8) + 8 - g.turn);
+export function roleEffects(k: Specialty) {
+  const labels = {
+    gold: "gold",
+    wood: "timber",
+    food: "stores",
+    yard: "shipbuilding",
+    training: "training",
+    strength: "battery strength",
+    guns: "coastal damage",
+    morale: "morale",
+  };
+  const role: Focus = specialties[k];
+  return (Object.keys(labels) as (keyof typeof labels)[])
+    .filter((key) => role[key])
+    .map((key) => (role[key]! > 0 ? "+" : "") + role[key] + " " + labels[key])
+    .join(" · ");
 }

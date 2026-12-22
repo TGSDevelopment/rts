@@ -1,4 +1,9 @@
-import { type Arena, type Pos, type Formation, maxHull } from "../../game/core/world.js";
+import {
+  type Arena,
+  type Pos,
+  type Formation,
+  maxHull,
+} from "../../game/core/world.js";
 export const view = { scale: 1, x: 600, y: 360, zoom: 1, frameY: 0 };
 export const helm = {
   selected: [] as number[],

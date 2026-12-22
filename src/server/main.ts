@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { WebSocketServer, WebSocket } from "ws";
-import {chooseSeed} from "../game/core/campaign.js";
+import { chooseSeed } from "../game/core/campaign.js";
 import { order, tick, create, upgradeSave } from "../game/core/engine.js";
 import type { Game } from "../game/core/world.js";
 import { pathToFileURL } from "node:url";
@@ -79,7 +79,10 @@ export function server(save = true) {
           code: r.code,
           host: r.host,
           private: !!r.hash,
-          finishedSeed: !r.hash && r.game?.winner !== undefined && !r.game.practice ? r.game.seed : undefined,
+          finishedSeed:
+            !r.hash && r.game?.winner !== undefined && !r.game.practice
+              ? r.game.seed
+              : undefined,
           seats,
           seat: c.seat,
           key: r.seats[c.seat]?.key,
@@ -172,7 +175,12 @@ export function server(save = true) {
             host: i,
           };
           r.seats[i] = seat;
-          if (solo) r.game = create(chooseSeed(a.seed,randomBytes(4).readUInt32LE()),[i],a.rules);
+          if (solo)
+            r.game = create(
+              chooseSeed(a.seed, randomBytes(4).readUInt32LE()),
+              [i],
+              a.rules,
+            );
           rooms.set(code, r);
           attach(c, r, i);
           return;

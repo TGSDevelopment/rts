@@ -1,7 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { create, order, tick, upgradeSave } from "../../../src/game/core/engine.js";
-import { cell, launch, dist, stats, type Game, canMove } from "../../../src/game/core/world.js";
+import {
+  create,
+  order,
+  tick,
+  upgradeSave,
+} from "../../../src/game/core/engine.js";
+import {
+  cell,
+  launch,
+  dist,
+  stats,
+  type Game,
+  canMove,
+} from "../../../src/game/core/world.js";
 import { perspective } from "../../../src/game/core/sight.js";
 import { detached } from "../../../src/game/fleet/automation.js";
 

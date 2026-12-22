@@ -1,19 +1,37 @@
 import { objective, standings } from "../../../game/core/campaign.js";
 import { type Game, factions } from "../../../game/core/world.js";
-import { treaty, occupied, treatyCost } from "../../../game/diplomacy/diplomacy.js";
+import {
+  treaty,
+  occupied,
+  treatyCost,
+} from "../../../game/diplomacy/diplomacy.js";
 
 export function ranking(g: Game, seat: number) {
-  const {note, target, key} = objective(g);
+  const { note, target, key } = objective(g);
   const scores = standings(g);
   const highest = Math.max(1, ...scores);
-  const unit = {ports:"ports",empire:"ports",trade:"stores delivered",navy:"naval victories",score:"points"}[key];
-  return `<p>${note} Eliminate all opponents to win under any rule.</p>` +
-    factions.map((f,i)=>({f,i,value:scores[i]})).sort((a,b)=>b.value-a.value).map(({f,i,value})=>
-      `<section class="standingRow" style="--flag:${f.color}">
-        <div><strong>${f.name}${i===seat?" · You":""}</strong><b>${value}${target?" / "+target:" pts"}</b></div>
-        <progress value="${value}" max="${Math.max(target,highest)}" aria-label="${f.name} · ${unit}"></progress>
-        <p>${f.perk}</p></section>`
-    ).join("") + '<button class="wide" data-act="diplomacy">Diplomacy</button>';
+  const unit = {
+    ports: "ports",
+    empire: "ports",
+    trade: "stores delivered",
+    navy: "naval victories",
+    score: "points",
+  }[key];
+  return (
+    `<p>${note} Eliminate all opponents to win under any rule.</p>` +
+    factions
+      .map((f, i) => ({ f, i, value: scores[i] }))
+      .sort((a, b) => b.value - a.value)
+      .map(
+        ({ f, i, value }) =>
+          `<section class="standingRow" style="--flag:${f.color}">
+        <div><strong>${f.name}${i === seat ? " · You" : ""}</strong><b>${value}${target ? " / " + target : " pts"}</b></div>
+        <progress value="${value}" max="${Math.max(target, highest)}" aria-label="${f.name} · ${unit}"></progress>
+        <p>${f.perk}</p></section>`,
+      )
+      .join("") +
+    '<button class="wide" data-act="diplomacy">Diplomacy</button>'
+  );
 }
 
 export function diplomacy(g: Game, i: number) {
@@ -33,8 +51,11 @@ export function diplomacy(g: Game, i: number) {
             " gold",
           p.gold < treatyCost(trade),
         );
-      const siege = g.ports.some(o => (o.owner === i && o.siege?.attacker === j) ||
-        (o.owner === j && o.siege?.attacker === i));
+      const siege = g.ports.some(
+        (o) =>
+          (o.owner === i && o.siege?.attacker === j) ||
+          (o.owner === j && o.siege?.attacker === i),
+      );
       const relation = pact ? (pact.trade ? "Trade pact" : "Truce") : "At war";
       const status = pact
         ? (pact.pending
@@ -46,20 +67,31 @@ export function diplomacy(g: Game, i: number) {
           " through turn " +
           (pact.until - 1)
         : "No agreement";
-      return `<section class="treaty${pact && !pact.pending?" ratified":""}" style="--flag:${f.color}">
+      return `<section class="treaty${pact && !pact.pending ? " ratified" : ""}" style="--flag:${f.color}">
       <small>${pact?.pending ? "Proposed · " : ""}${relation}</small><strong>${f.name}</strong>
    <p>${status}</p>
-   ${pact ? `<span class="pactTime">${pact.until-g.turn} turn${pact.until-g.turn===1?"":"s"} ${pact.pending?"to reply":"remaining"}</span>` : ""}
+   ${pact ? `<span class="pactTime">${pact.until - g.turn} turn${pact.until - g.turn === 1 ? "" : "s"} ${pact.pending ? "to reply" : "remaining"}</span>` : ""}
    ${
      pact
        ? pact.pending
          ? (pact.to === i ? act("ratify", "Accept") : "") +
            act("refuse", pact.to === i ? "Decline" : "Withdraw")
          : ""
-       : siege ? "<p>End your siege before negotiating.</p>"
-       : occupied(g, i) || occupied(g, j)
-         ? "<p>" + (occupied(g,i)?"You already have a pact or proposal.":"This faction is in another agreement.") + "</p>"
-         : offer(false) + offer(true) + (p.gold < treatyCost(true) ? "<p>Need " + (treatyCost(true)-p.gold) + " more gold for a trade pact.</p>" : "")
+       : siege
+         ? "<p>End your siege before negotiating.</p>"
+         : occupied(g, i) || occupied(g, j)
+           ? "<p>" +
+             (occupied(g, i)
+               ? "You already have a pact or proposal."
+               : "This faction is in another agreement.") +
+             "</p>"
+           : offer(false) +
+             offer(true) +
+             (p.gold < treatyCost(true)
+               ? "<p>Need " +
+                 (treatyCost(true) - p.gold) +
+                 " more gold for a trade pact.</p>"
+               : "")
    }
   </section>`;
     })
