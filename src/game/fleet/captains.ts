@@ -80,7 +80,7 @@ function cleanName(value: unknown) {
   if (typeof value !== "string") throw Error("Enter a name.");
   const name = value.trim().normalize("NFC").replace(/ +/g, " ");
   // Names are also used in map labels, HTML attributes and journal entries.
-  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'\-]{0,29}$/u.test(name))
+  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .’'-]{0,29}$/u.test(name))
     throw Error(
       "Use 1–30 letters, numbers, spaces, periods, apostrophes or hyphens. Start with a letter or number.",
     );

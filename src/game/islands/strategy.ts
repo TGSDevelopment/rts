@@ -9,7 +9,7 @@ import {
   warship,
 } from "../core/world.js";
 
-export const sites = {
+const sites = {
   cove: { name: "Sheltered cove", effect: "A natural home harbor" },
   timber: { name: "Ironwood forest", effect: "+5 timber per turn" },
   orchard: { name: "Fruit groves", effect: "+12 stores per turn" },

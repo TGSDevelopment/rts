@@ -54,7 +54,7 @@ test("a friendly hull screens a target, opposite batteries reload independently 
   run(1);
   assert.equal(b.shots.length, 2);
   assert.equal(a.reload, reloadTime(a));
-  assert.ok(a.portReload! > 7);
+  assert.ok(a.portReload > 7);
 });
 test("surviving hull fraction can beat superior numbers at time, with ties for the defender", () => {
   const { b, ships, g } = duel();

@@ -95,13 +95,13 @@ test("manual battle lets a defender override fast, rewards victory and rejects s
   assert.throws(() => order(g, 2, { type: "manual" }));
   order(g, 1, { type: "manual" });
   assert.throws(() => order(g, 2, { type: "fire" }));
-  assert.equal(g.duel!.live!.units.length, 6);
+  assert.equal(g.duel.live!.units.length, 6);
   assert.throws(() =>
     order(g, 0, { type: "steer", units: [3], x: 600, y: 240 }),
   );
   order(g, 0, { type: "steer", units: [0], x: 480, y: 240 });
   order(g, 0, { type: "steer", units: [0], x: 710, y: 340, append: true });
-  const group = g.duel!.live!.units;
+  const group = g.duel.live!.units;
   assert.equal(group[0].course.length, 2);
   assert.equal(group[1].course.length, 0);
   group[1].hp = 0;

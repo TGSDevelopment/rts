@@ -2011,7 +2011,7 @@ function launch(msg: Record<string, unknown>, address: string) {
   host = address;
   auto = true;
   pending = true;
-  assets.then(() => connect(msg));
+  void assets.then(() => connect(msg));
 }
 function toMainMenu() {
   drill = undefined;

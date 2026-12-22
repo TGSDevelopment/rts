@@ -17,7 +17,7 @@ import {
 import { journal } from "../core/sight.js";
 import { bonus } from "../fleet/captains.js";
 
-export const sheltered = (g: Game, p: number) =>
+const sheltered = (g: Game, p: number) =>
   g.ports.some((o) => o.level > 0 && dist(o.p, p) === 1);
 export const stormRisk = (g: Game, p: number, h: Hull) =>
   (sheltered(g, p) ? 10 : 40) * bonus(h).risk;

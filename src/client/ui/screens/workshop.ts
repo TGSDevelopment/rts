@@ -79,7 +79,7 @@ export function rememberSections(root: HTMLElement) {
   };
 }
 
-export function projectStatus(g: Game, o: Port, j: Project, rate: number) {
+function projectStatus(g: Game, o: Port, j: Project, rate: number) {
   if (o.siege) return "Suspended";
   return (
     waiting(g, o, j) ||
@@ -257,7 +257,7 @@ export function admiralty(g: Game, i: number) {
      : ""
  }</div>`;
 }
-export function governor(o: Port, locked: boolean) {
+function governor(o: Port, locked: boolean) {
   const policy = o.governor;
   const field = (key: string, label: string, n: number, max: number) =>
     `<label>${label}<input id="auto-${key}" type="number" inputmode="numeric" min="0" max="${max}" value="${n}"></label>`;

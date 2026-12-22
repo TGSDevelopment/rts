@@ -68,7 +68,7 @@ test("a siege locks the landing fleet, saves progress and awards the full local 
   assert.equal(port.siege?.progress, 3);
   assert.equal(port.owner, 1);
   const p = save.players[0],
-    held = port.siege!,
+    held = port.siege,
     y = yields(port),
     inc = income(save, 0);
   const gold = p.gold + inc.gold + held.gold + y.gold;
@@ -135,7 +135,7 @@ test("a barricade buys an advance, and relief, withdrawal and starvation return 
     assert.equal(o.siege?.goal, 3);
     assert.throws(() => order(g, 1, { type: "rally", id: o.p }));
     end(g);
-    const held = { ...o.siege! },
+    const held = { ...o.siege },
       balance = g.players[1].gold;
     if (how === "withdraw") {
       assert.throws(() => order(g, 1, { type: "withdraw", id: o.p }));

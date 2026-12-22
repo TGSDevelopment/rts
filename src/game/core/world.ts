@@ -298,7 +298,7 @@ export type Fighter = Pos &
     vx: number;
     vy: number;
   };
-export type Shot = Pos & {
+type Shot = Pos & {
   from: number;
   time: number;
   duration: number;
@@ -376,7 +376,7 @@ export type Order = {
 export const cell = (x: number, y: number) => x + y * W;
 export const col = (p: number) => p % W,
   row = (p: number) => Math.floor(p / W);
-export const axis = (p: number) => col(p) - Math.floor(row(p) / 2);
+const axis = (p: number) => col(p) - Math.floor(row(p) / 2);
 export function dist(p: number, q: number) {
   const a = axis(p) - axis(q),
     b = row(p) - row(q);

@@ -1,0 +1,4 @@
+# Mechanical commits that `git blame` should skip:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Format code with Prettier and store text files with LF line endings
+ccf2c46391f097172279ca5d311de56049493582

@@ -8,22 +8,41 @@
     "build": "npm run clean && tsc",
     "start": "npm run build && node dist/src/server/main.js",
     "host": "npm run build && node dist/src/server/main.js --lan",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run deadcode && npm run duplicates && npm run test:coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "lint:prune": "eslint . --prune-suppressions",
+    "typecheck": "tsc -p . --noEmit && tsc -p src/game && tsc -p src/client && tsc -p src/server",
+    "deadcode": "knip",
+    "duplicates": "jscpd src",
     "test": "npm run build && node --test \"dist/tests/**/*.test.js\"",
+    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include=\"dist/src/game/**\" --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=93 \"dist/tests/**/*.test.js\"",
     "test:browser": "npm run build && node tests/e2e/browser.mjs",
     "test:audio": "npm run build && node tests/e2e/audio.mjs",
+    "test:e2e": "npm run test:browser && node tests/e2e/audio.mjs",
     "pages": "npm run build && node scripts/pages.mjs"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.2.0",
     "@fontsource/inter": "^5.2.0",
-    "peerjs": "1.5.5",
     "ws": "^8.20.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.19.17",
     "@types/ws": "^8.18.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
     "playwright": "1.62.1",
     "prettier": "^3.6.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

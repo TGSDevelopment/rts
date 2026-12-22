@@ -1,0 +1,7 @@
+{
+  // The shared simulation runs in Node and in the browser, so it gets neither
+  // the DOM nor Node types. `npm run typecheck` fails if it reaches for either.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "lib": ["ES2022"], "types": [] },
+  "include": ["."]
+}

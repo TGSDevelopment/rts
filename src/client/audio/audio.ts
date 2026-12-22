@@ -1,5 +1,5 @@
 // Audio belongs to the local player, never to the campaign save or server.
-export const songs = [
+const songs = [
   ["black-nag", "The Black Nag"],
   ["drunken-sailor", "Drunken Sailor"],
   ["greensleeves", "Greensleeves"],

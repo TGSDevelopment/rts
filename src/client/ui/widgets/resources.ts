@@ -36,7 +36,7 @@ export function cost(c: Cost, wallet?: Cost) {
     (["gold", "wood", "crew"] as const)
       .map((k) =>
         c[k] !== undefined
-          ? amount(k, c[k], !!wallet && (wallet[k] ?? 0) < c[k]!)
+          ? amount(k, c[k], !!wallet && (wallet[k] ?? 0) < c[k])
           : "",
       )
       .join("") +

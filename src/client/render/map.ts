@@ -90,6 +90,7 @@ export function overview(g: Game, i: number) {
   camera.y = b.y;
   camera.zoom = b.z;
 }
+/** @public Browser tests call this from the page to read camera state. */
 export function screen(p: number) {
   const a = world(p);
   return {
@@ -514,7 +515,9 @@ function island(o: Port, t: number) {
   ctx.restore();
 }
 function squadron(g: Game, v: Fleet, active: boolean, t: number) {
-  let { x, y, angle, moving } = position(v, t);
+  const at = position(v, t);
+  const { angle, moving } = at;
+  let { x, y } = at;
   const z = camera.zoom;
   const dock = g.ports.find(
     (o) =>

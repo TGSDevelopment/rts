@@ -1,7 +1,7 @@
 // Retain the original status codes so existing visitors keep their read history.
 import { esc, icon, rose } from "../ui/ui.js";
 
-export type Dig = "unearthed" | "digging" | "buried";
+type Dig = "unearthed" | "digging" | "buried";
 export type Entry = {
   id: string;
   title: string;

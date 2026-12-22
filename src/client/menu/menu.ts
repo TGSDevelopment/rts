@@ -9,7 +9,7 @@ import { esc, help, icon } from "../ui/ui.js";
 import { table } from "../render/table.js";
 import { entries, latest, renderAtlas, signature } from "./roadmap.js";
 
-export type MenuSave = {
+type MenuSave = {
   host: string;
   code: string;
   key: string;
@@ -78,8 +78,7 @@ const store = {
     } catch {}
   },
 };
-export const captainName = () =>
-  store.get("blackwake-name") || "Captain Morgan";
+const captainName = () => store.get("blackwake-name") || "Captain Morgan";
 // Roadmap entries as of the last visit, so new or changed ones can be flagged.
 // Returns null before the first visit, when nothing counts as news yet.
 const SEEN = "blackwake-roadmap-seen";
