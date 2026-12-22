@@ -10,6 +10,7 @@ import {
   type Inspector,
 } from "./fleet.js";
 import { shipRank } from "./refit.js";
+import {budget,ironFor,powderFor} from "./economy.js";
 import {workshop,roles} from "./workshop.js";
 import {capacity as queueLimit,estimate,hullWork} from "./production.js";
 import { harbor, type Draft, newDraft } from "./harbor.js";
@@ -160,7 +161,7 @@ export function header(g: Game, i: number, name: string, code: string) {
   ]
     .map((v, j) => {
       const label = ["Gold", "Timber", "Stores", "Crew"][j],
-        gain = [inc.gold, inc.wood, inc.food, 0][j];
+        gain = [p.accounts?budget(g,i).net:inc.gold, inc.wood, inc.food, 0][j];
       return (
         '<div class="resource" title="' +
         label +
@@ -465,7 +466,7 @@ function organize(g: Game, i: number, s: Fleet) {
           v.power +
           " power · " +
           stats({ members: [...s.members, hull(kind)] }).speed +
-          " moves after · "+estimate(g,dock,"yard",hullWork[kind])+"</small>",
+          " moves after · "+estimate(g,dock,"yard",hullWork[kind])+(g.players[i].accounts?" · "+ironFor(g.players[i],[kind])+" iron":"")+"</small>",
         button("commission-" + kind, cost(buildCost(i, [kind]), g.players[i])),
       );
     }
@@ -1122,7 +1123,7 @@ export function islandPanel(
       );
       str +=
         s.food >= k.burn
-          ? button("bombard-" + o.p, "Bombard coast", "wide")
+          ? button("bombard-" + o.p, "Bombard coast"+(g.players[i].accounts?" · "+powderFor(s)+" powder":""), "wide")
           : hint("Insufficient supplies to bombard.");
     }
     if (ready && dist(s.p, o.p) === 1) {

@@ -9,6 +9,7 @@ import { inspect, fleetBadge, hullName, type FleetPage } from "./fleet.js";
 import { isTech, shipRank, fittings } from "./refit.js";
 import {objective,standings,options as campaignOptions,defaults} from "./campaign.js";
 import {dispatchView} from "./dispatch.js";
+import {powderFor} from "./economy.js";
 import {academy} from "./academy.js";
 import {admiralty,commandView} from "./workshop.js";
 import { newDraft } from "./harbor.js";
@@ -764,7 +765,7 @@ function panel() {
             hint(
               "Engaging spends all remaining movement. Choose real time, Fog Salvo or fast resolution after engaging.",
             ) +
-            button("attackNow-" + enemy.id, "Engage", "gold wide");
+            button("attackNow-" + enemy.id, "Engage"+(g.players[i].accounts?" · "+powderFor(s)+" powder":""), "gold wide");
         }
         break;
       }
@@ -1182,6 +1183,10 @@ document.addEventListener("click", (e) => {
     case "find":
       if (innerWidth < 830) table.ledger = false;
       choose(vessel(g, num), true);
+      break;
+    case "iron":
+    case "powder":
+      send(act);
       break;
     case "fund":
     case "decline":

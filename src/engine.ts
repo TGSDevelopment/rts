@@ -102,6 +102,7 @@ import {
   works,
 } from "./colony.js";
 import {build,train,captureYard,produce,manage,appoint,govern} from "./production.js";
+import {closeBooks,ironFor,purchase,payPowder,powderFor} from "./economy.js";
 import {respond,dispatchTurn} from "./dispatches.js";
 import {begin,adopt,bombardment,founding,commerce,studyTurn} from "./research.js";
 import {settings, campaignWinner} from "./campaign.js";
@@ -111,6 +112,7 @@ export function create(seed: number, humans: number[], custom?:unknown) {
   g.rules=rules;
   const factor={normal:1,scarce:.75,rich:1.5}[rules.resources];
   for(const p of g.players){
+    if(rules.economy==="advanced")p.accounts={iron:Math.floor(36*factor),powder:Math.floor(18*factor),arrears:0,history:[]};
     p.gold=Math.floor(p.gold*factor);p.wood=Math.floor(p.wood*factor);p.crew=Math.floor(p.crew*factor);
   }
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
@@ -538,6 +540,7 @@ export function order(g: Game, i: number, a: Order) {
     }
     return;
   }
+  if(a.type==="iron"||a.type==="powder")return purchase(g,i,a.type);
   if(a.type==="respond"){
     requireRule(typeof a.enabled==="boolean");
     return respond(g,i,a.id!,a.enabled);
@@ -721,6 +724,7 @@ export function order(g: Game, i: number, a: Order) {
         !guns.silent && s.food >= k.burn,
         "Guns already silent or stores depleted.",
       );
+      payPowder(p,s);
       s.mp = 0;
       s.food -= k.burn;
       const damage=k.power+bombardment(p);
@@ -756,6 +760,7 @@ export function order(g: Game, i: number, a: Order) {
         path && sailingCost(g, s.p, path) < s.mp,
         "Keep one movement point to attack.",
       );
+      payPowder(p,s);
       move(g, s, path);
       s.mp = 0;
       encounter(g, s, guard(g, t));
@@ -857,7 +862,8 @@ function bot(g: Game, i: number) {
   }
   if(fleet(g,i).length+ordered<5 && pl.gold>=200 && pl.wood>=40){
     const b=bases.find(o=>!o.yard?.length && berth(g,o)!==undefined);
-    if(b)build(g,b,b.level===2?"brig":"scout");
+    const kind=b?.level===2?"brig":"scout";
+    if(b&&(!pl.accounts||pl.accounts.iron>=ironFor(pl,[kind])))build(g,b,kind);
   }
   const unassigned=bases.find(o=>!o.specialty);
   if(g.turn>=5&&unassigned&&pl.gold>=420&&pl.wood>=100){
@@ -976,6 +982,8 @@ function bot(g: Game, i: number) {
     move(g, s, best);
     if (!s.mp || dist(target.p, s.p) !== 1 || resupply || relieving) continue;
     if (hunting && s.food) {
+      if(pl.accounts&&pl.accounts.powder<powderFor(s))continue;
+      payPowder(pl,s);
       s.mp = 0;
       g.queue.push([s.id, guard(g, enemy).id]);
     } else if (target === invasion) {
@@ -1046,6 +1054,7 @@ function nextEncounter(g: Game) {
   g.turn++;
   for (const p of g.players) p.done = false;
   season(g);
+  g.players.forEach((_,i)=>closeBooks(g,i));
   for (const s of g.ships) {
     const dock = openPorts(g, s.owner).find((o) => dist(s.p, o.p) === 1);
     if (dock) refuel(s, dock);

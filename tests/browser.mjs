@@ -77,6 +77,7 @@ try {
   await gallery.tap('[data-menu="new"]');
   await gallery.tap(".campaignOptions summary");
   await gallery.selectOption('[name="goal"]',"trade");
+  await gallery.selectOption('[name="economy"]',"advanced");
   await gallery.selectOption('[name="pace"]',"fast");
   await gallery.fill('[name="seed"]',"12345");
   await gallery.tap('[data-menu="solo-0"]');
@@ -84,6 +85,12 @@ try {
   await gallery.getByText(/Production Fast/).waitFor();
   await gallery.tap('article [data-act="factions"]');
   await gallery.getByRole("heading",{name:"Deliver 1,000 stores"}).waitFor();
+  await click(gallery,"close");
+  await click(gallery,"ports");
+  await click(gallery,"admiralty");
+  await gallery.tap(".treasury summary");
+  await click(gallery,"iron");
+  await gallery.getByText(/46 iron/).waitFor();
   await gallery.close();
 
   // The roadmap opens from the title screen and flags changes since the last visit.

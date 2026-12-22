@@ -56,6 +56,7 @@ const files: Record<string, string> = {
       "dispatches.js",
       "exercise.js",
       "exerciseMenu.js",
+      "economy.js",
       "workshop.js",
       "roadmap.js",
       "engine.js",

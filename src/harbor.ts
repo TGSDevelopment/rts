@@ -14,6 +14,7 @@ import {
   fleet,
   dist,
 } from "./world.js";
+import {ironFor} from "./economy.js";
 import {workshop} from "./workshop.js";
 import {capacity,estimate,workFor} from "./production.js";
 import { designs, requiredRank, canBuild, buildCost } from "./colony.js";
@@ -220,10 +221,11 @@ export function harbor(g: Game, i: number, o: Port, d: Draft) {
   const list = staged ? d.ships : [k],
     t = stats({ members: list.map(hull) }),
     total = buildCost(i, list);
+  const metal=ironFor(p,list);
   const missing =
     p.gold < total.gold || p.wood < total.wood;
   const blocked = d.launching
-    ? "Queuing…"
+    ? "Queuing…":p.accounts&&p.accounts.iron<metal?"Insufficient iron"
     : list.some((v) => !canBuild(o, v))
       ? "Requires level " + requiredRank[k]
       : (o.yard?.length??0)>=capacity
@@ -251,7 +253,7 @@ export function harbor(g: Game, i: number, o: Port, d: Draft) {
  <div class="addHull">${cost(buildCost(i, [k]), p)}<button data-act="stage" ${locked || d.launching || list.length >= LIMIT ? "disabled" : ""}>${locked ? "Level " + requiredRank[k] + " required" : list.length >= LIMIT ? "Fleet full" : "+ Stage ship"}</button></div></div>
  ${particulars(k)}</div>
  <div class="slip"><div><h3>Fleet staging &nbsp; ${d.ships.length} / ${LIMIT}</h3><div class="slots">${slots}</div></div>
- <div class="projected"><small>${staged ? "Staged fleet" : "Single ship"} · ${t.max} hull</small><strong>${t.power} power &nbsp;·&nbsp; ${t.speed} moves &nbsp;·&nbsp; ${Math.floor(t.cap / t.burn)} hex range</strong><span>${estimate(g,o,"yard",workFor(list))} · ${total.crew} crew needed at launch${p.crew<total.crew?" · Train more crew":""}</span></div>
+ <div class="projected"><small>${staged ? "Staged fleet" : "Single ship"} · ${t.max} hull</small><strong>${t.power} power &nbsp;·&nbsp; ${t.speed} moves &nbsp;·&nbsp; ${Math.floor(t.cap / t.burn)} hex range</strong><span>${estimate(g,o,"yard",workFor(list))}${p.accounts?" · Iron "+metal+" / "+p.accounts.iron:""} · ${total.crew} crew needed at launch${p.crew<total.crew?" · Train more crew":""}</span></div>
  <div class="launch">${cost(total, p)}<button class="gold" data-act="build-${o.p}-${list[0]}" ${blocked ? "disabled" : ""}>${blocked || (staged ? "Queue fleet" : "Queue ship")}</button></div></div>
  ${workshop(g,o,"yard")}
  ${docked.length ? `<div class="moored"><h3>Alongside</h3>${docked.map((s) => `<button data-act="edit-${s.id}">${s.name} · ${s.members.length} / ${LIMIT}</button>`).join("")}</div>` : ""}`;

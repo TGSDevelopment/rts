@@ -194,6 +194,7 @@ export type Census = {
   repaired: number;
 };
 export type Project = {
+  iron?:number;
   id:number;
   progress:number;
   work:number;
@@ -246,6 +247,7 @@ export type Port = {
   history?: Census[];
 };
 export type Player = {
+  accounts?:import("./economy.js").Accounts;
   dispatch?:import("./dispatches.js").Dispatch;
   chronicle?:{turn:number;text:string}[];
   research?:import("./research.js").Research;

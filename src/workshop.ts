@@ -23,6 +23,7 @@ import {
   canBuild,
 } from "./colony.js";
 import {focusOf,specialties,roleEffects,roleDelay,type Specialty} from "./strategy.js";
+import {budget} from "./economy.js";
 import { cost, supplyColor } from "./resources.js";
 
 export function projectStatus(g: Game, o: Port, j: Project, rate: number) {
@@ -61,7 +62,7 @@ export function workshop(g: Game, o: Port, lane: Lane) {
       <div>${job.progress} / ${job.work} work${yard ? " · " + job.crew + " crew at launch" + assigned : ""}</div>
     </div>
     <div>${idx ? action("priority", "Move first") : action("rush", "Overtime", o.overtime === g.turn || job.progress >= job.work || p.gold < 50 || o.stock < 15)}
-    ${action("cancelJob", "Cancel" + (left.gold || left.wood ? " + " + cost(left) : ""))}</div>
+    ${action("cancelJob", "Cancel" + (left.gold || left.wood ? " + " + cost(left)+(left.iron?" + "+left.iron+" iron":"") : ""))}</div>
     </div>`;
     })
     .join("");
@@ -164,7 +165,7 @@ export function admiralty(g: Game, i: number) {
  <h1>The Admiralty</h1><p>${sum("ships")} ${sum("ships") === 1 ? "hull" : "hulls"} ordered &nbsp; · &nbsp; ${sum("crew")} in training &nbsp; · &nbsp; ${g.players[i].crew} crew available</p></div>
  <div class="commandTools"><span>Port income / turn &nbsp; +${sum("gold")} gold · +${sum("timber")} timber</span>
  <button data-act="research">Research &amp; doctrine</button><button data-act="supplyMap">Supply map</button></div>
- <div class="yardSort">${heading}</div>${collection || "<p>Establish an outpost to start production.</p>"}
+ ${treasury(g,i)}<div class="yardSort">${heading}</div>${collection || "<p>Establish an outpost to start production.</p>"}
  ${
    o
      ? `<div class="commandTools"><strong>${o.name}${o.specialty?" · "+specialties[o.specialty].name:""}</strong><button data-act="port-${o.p}">${o.siege ? "Defend" : "Port overview"}</button>
@@ -200,5 +201,17 @@ export function roles(g:Game,o:Port){
  return `<details class="governor portRoles"><summary>Island specialization · ${focusOf(o)?.name??"Unassigned"}</summary>
  <p>Choose one role for 120 gold and 35 timber. It stays with the island after conquest. ${delay?"Available again in "+delay+" turns.":"You can change roles after eight turns."}</p>
  <div>${(Object.keys(specialties) as Specialty[]).map(k=>`<button data-act="specialize-${o.p}-${k}" aria-pressed="${o.specialty===k}" ${delay||o.specialty===k||p.done||g.paused||p.gold<120||p.wood<35?"disabled":""}>${specialties[k].name}<span>${roleEffects(k)}</span></button>`).join("")}</div>
+ </details>`;
+}
+function treasury(g:Game,i:number){
+ const p=g.players[i],a=p.accounts;
+ if(!a)return "";
+ const b=budget(g,i);
+ const locked=p.done||g.paused||p.gold<60||!ports(g,i).some(o=>!o.siege);
+ return `<details class="governor treasury"><summary>Treasury · ${p.gold} gold (${b.net>0?"+":""}${b.net} / turn) · ${a.iron} iron · ${a.powder} powder${a.arrears?" · "+a.arrears+" owed":""}</summary>
+ <p>Port income ${b.dues} gold, before trade or prizes. Expenses ${b.upkeep} gold per turn · Wages ${b.wages} · Officers ${b.officers} · Hull maintenance ${b.maintenance}. Unpaid expenses carry over.</p>
+ <p>Open ports supply +${b.iron} iron and +${b.powder} gunpowder each turn. Drydocks and arsenals produce extra iron. Barracks and fortresses produce extra powder.</p>
+ <div><button data-act="iron" ${locked?"disabled":""}>Buy 10 iron · 60 gold</button><button data-act="powder" ${locked?"disabled":""}>Buy 10 powder · 60 gold</button></div>
+ ${a.history.length?`<div class="accountBook"><table><thead><tr><th>Turn</th><th>Cash</th><th>Upkeep</th><th>Iron</th><th>Powder</th><th>Owed</th></tr></thead><tbody>${a.history.map(row=>`<tr><td>${row.turn}</td><td>${row.gold}</td><td>${row.upkeep}</td><td>${row.iron}</td><td>${row.powder}</td><td>${row.arrears}</td></tr>`).join("")}</tbody></table></div>`:""}
  </details>`;
 }

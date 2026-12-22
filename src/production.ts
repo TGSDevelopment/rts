@@ -27,6 +27,7 @@ import {
 
 import {tier} from "./research.js";
 import {focusOf} from "./strategy.js";
+import {ironFor} from "./economy.js";
 export const capacity = 5;
 export const hullWork: Record<Kind, number> = {
   scout: 16,
@@ -121,6 +122,12 @@ function put(
   if ((o[lane]?.length ?? 0) >= capacity) throw Error("Queue full.");
   if (p.gold < order.gold || p.wood < order.wood)
     throw Error("Insufficient gold or timber.");
+  if(p.accounts){
+    const iron=ironFor(p,order.kinds??[]);
+    if(p.accounts.iron<iron)throw Error("Insufficient iron. Buy a shipment at the Admiralty.");
+    order.iron=iron;
+    p.accounts.iron-=iron;
+  }
   p.gold -= order.gold;
   p.wood -= order.wood;
   const id = (o.lastJob = (o.lastJob ?? 0) + 1);
@@ -153,6 +160,7 @@ export function refund(j: Project) {
   const remaining = (j.work - j.progress) / j.work;
   return {
     gold: Math.floor(j.gold * remaining),
+    iron:Math.floor((j.iron??0)*remaining),
     wood: Math.floor(j.wood * remaining),
   };
 }
@@ -188,6 +196,7 @@ export function manage(g: Game, o: Port, id: number, action: string) {
   const cost = refund(job);
   p.gold += cost.gold;
   p.wood += cost.wood;
+  if(p.accounts)p.accounts.iron+=cost.iron;
   if (!job.kinds) o.pop! += job.crew;
 }
 export function captureYard(o: Port) {
@@ -326,7 +335,7 @@ export function govern(g: Game, o: Port, report: (text: string) => void) {
     train(g, o);
     report(o.name + " · Governor enrolled " + r.crew + " sailors.");
   }
-  if (needShip && p.gold >= floor + cost.gold && p.wood >= cost.wood) {
+  if (needShip && p.gold >= floor + cost.gold && p.wood >= cost.wood&&(!p.accounts||p.accounts.iron>=ironFor(p,[kind]))) {
     build(g, o, kind);
     report(o.name + " · Governor ordered a " + specs[kind].name + ".");
   }

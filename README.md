@@ -201,6 +201,14 @@ From turn 4 and every seven turns thereafter, an open port can send a private di
 
 Disable story events before starting a solo campaign through **Campaign rules & map seed**. Campaigns saved before story events were added keep them off.
 
+## Advanced economy
+
+Choose **Iron, powder & wages** under solo campaign rules. The Admiralty’s Treasury displays the last 30 balances and sells 10 iron or powder for 60 gold with an open supplier. Standard rules and older saves have no upkeep or strategic resource requirements.
+
+Iron is paid when ordering hulls. Attacking or bombarding uses one powder per ship, two for each frigate and three for each ship of the line. Defense costs no powder. Each open outpost supplies 1 iron and each base 2. Each drydock tier adds 1, an arsenal adds 2. Each open port also supplies 1 powder, each barracks tier adds 1 and a fortress adds 2.
+
+Wages cost one gold per 30 assigned crew rounded up. Posted officers cost two gold each. Maintenance costs one per ship, two per frigate and four per ship of the line. Expenses settle after port income. Any unpaid balance carries over. The top bar forecasts net recurring income before trade, prizes and outstanding debt.
+
 ## Research and naval doctrine
 
 Choose **Research & doctrine** in the Admiralty. Each of six fields has two levels. Spend 85 gold and 30 research for the first level or 180 gold and 70 research for the second. One open port provides 5 research a turn, and each of the first three open naval bases adds 2. A siege of your last port pauses study. Administration increases output. Other subjects improve shipbuilding, training, trade, bombardment or supplies.

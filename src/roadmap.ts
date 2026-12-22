@@ -332,6 +332,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "advanced-economy",
+    title: "Iron, powder and wages",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Turn on the advanced economy when starting a solo campaign to manage a naval budget.",
+    notes: [
+      "Budget iron for new hulls and powder for attacks. Improve drydocks and barracks for steady production.",
+      "Track wages, maintenance and arrears in the Admiralty’s Treasury. Buy emergency supplies from an open port.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",
