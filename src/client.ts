@@ -320,18 +320,11 @@ function connect(first?: object) {
     battleMusic(!!g?.duel);
     if (previous && g) playCues(campaignCues(previous, g, i));
     if (g && previous && modal === "island" && draft.launching) {
-      const built = fleet(g, i).find(
-        (v) => !vessel(previous, v.id) && dist(v.p, target) === 1,
-      );
-      if (built) {
-        draft.launching = false;
-        draft.ships = [];
-        toast(
-          built.name +
-            " launched · " +
-            built.members.length +
-            (built.members.length === 1 ? " ship" : " ships"),
-        );
+      const port=land(g,target);
+      if(port?.lastJob!==land(previous,target)?.lastJob){
+        draft.launching=false;
+        draft.ships=[];
+        toast("Shipyard order placed at "+port!.name);
       }
     }
     const current = selected();
@@ -1330,6 +1323,11 @@ document.addEventListener("click", (e) => {
     case "assault":
     case "rally":
       send(act, { id: num });
+      break;
+    case "priority":
+    case "rush":
+    case "cancelJob":
+      send(act,{id:num,target:Number(k)});
       break;
     case "recruit":
     case "upgrade":

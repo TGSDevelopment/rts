@@ -1,0 +1,254 @@
+import {
+  type Game,
+  type Port,
+  type Project,
+  type Kind,
+  LIMIT,
+  dist,
+  hull,
+  launch,
+  register,
+  specs,
+  stats,
+  vessel,
+} from "./world.js";
+import {
+  berth,
+  buildCost,
+  canBuild,
+  efficiency,
+  level,
+  rank,
+  recruitment,
+} from "./colony.js";
+
+export const capacity = 5;
+export const hullWork: Record<Kind, number> = {
+  scout: 16,
+  trade: 24,
+  supply: 30,
+  brig: 36,
+  frigate: 70,
+  line: 120,
+};
+export const workFor = (list: Kind[]) =>
+  list.reduce((n, k) => n + hullWork[k], 0);
+export const projectName = (job: Project) =>
+  job.kinds?.map((k) => specs[k].name).join(" + ") ?? job.crew + " sailors";
+export function network(g: Game, o: Port) {
+  const inbound = (o.imports ?? []).filter(
+    (d) => g.turn - d.turn < 5 && d.cargo > 0,
+  );
+  const partners = new Set(inbound.map((d) => d.from)).size;
+  const cargo = inbound.reduce((n, d) => n + d.cargo, 0);
+  // A self-sufficient port can reach Stable on its own. Empty routes give nothing.
+  const reserve = Math.min(50, Math.floor(o.stock / 2));
+  const score = o.siege
+    ? 0
+    : reserve +
+      Math.min(30, Math.floor(cargo * 0.6)) +
+      Math.min(20, partners * 10);
+  const band = Math.min(4, Math.floor(score / 20));
+  return {
+    score,
+    partners,
+    cargo,
+    reserve,
+    bonus: [-4, -2, 0, 2, 4][band],
+    label: o.siege
+      ? "Under siege"
+      : [
+          "Isolated",
+          "Undersupplied",
+          "Stable",
+          "Well supplied",
+          "Commercial hub",
+        ][band],
+  };
+}
+export function productivity(g: Game, o: Port) {
+  const base = 8 + 2 * rank(o),
+    supply = network(g, o);
+  const labor = Math.round(30 * (1 - efficiency(o).workforce));
+  const mood = (o.happy ?? 60) < 40 ? 15 : 0;
+  const rate = (facility: number) =>
+    o.siege
+      ? 0
+      : Math.max(
+          1,
+          Math.round(
+            ((base + supply.bonus + facility) * (100 - labor - mood)) / 100,
+          ),
+        );
+  return {
+    base,
+    supply,
+    labor,
+    mood,
+    yard: rate(2 * level(o, "drydock")),
+    training: rate(3 * level(o, "barracks")),
+  };
+}
+export type Lane = "yard" | "training";
+export function estimate(g: Game, o: Port, lane: Lane, work: number) {
+  const rate = productivity(g, o)[lane];
+  if (!rate) return "Suspended";
+  const turns = (o[lane] ?? []).reduce(
+    (t, j) => t + Math.max(1, Math.ceil((j.work - j.progress) / rate)),
+    Math.ceil(work / rate),
+  );
+  return "~" + turns + (turns === 1 ? " turn" : " turns");
+}
+function put(
+  g: Game,
+  o: Port,
+  lane: Lane,
+  order: Omit<Project, "id" | "progress">,
+) {
+  const p = g.players[o.owner];
+  if (o.siege) throw Error("The harbor is under siege.");
+  if ((o[lane]?.length ?? 0) >= capacity) throw Error("Queue full.");
+  if (p.gold < order.gold || p.wood < order.wood)
+    throw Error("Insufficient gold or timber.");
+  p.gold -= order.gold;
+  p.wood -= order.wood;
+  const id = (o.lastJob = (o.lastJob ?? 0) + 1);
+  (o[lane] ??= []).push({ ...order, id, progress: 0 });
+}
+export function build(
+  g: Game,
+  o: Port,
+  k: Kind,
+  escorts: Kind[] = [],
+  fleet?: number,
+) {
+  if (!Array.isArray(escorts) || escorts.length >= LIMIT)
+    throw Error("Five ships per fleet.");
+  const kinds = [k, ...escorts];
+  if (!kinds.every((v) => canBuild(o, v)))
+    throw Error("This port cannot build that design yet.");
+  const cost = buildCost(o.owner, kinds);
+  put(g, o, "yard", { ...cost, kinds, fleet, work: workFor(kinds) });
+}
+export function train(g: Game, o: Port) {
+  const r = recruitment(o);
+  if ((o.pop ?? 0) < r.crew + 10)
+    throw Error("Too few settlers to recruit. Let the population grow.");
+  put(g, o, "training", { ...r, wood: 0, work: 20 });
+  o.pop! -= r.crew;
+  o.drafted = g.turn;
+}
+export function refund(j: Project) {
+  const remaining = (j.work - j.progress) / j.work;
+  return {
+    gold: Math.floor(j.gold * remaining),
+    wood: Math.floor(j.wood * remaining),
+  };
+}
+export function manage(g: Game, o: Port, id: number, action: string) {
+  const p = g.players[o.owner];
+  const lane = o.yard?.some((j) => j.id === id) ? "yard" : "training";
+  const list = o[lane] ?? [],
+    idx = list.findIndex((j) => j.id === id),
+    job = list[idx];
+  if (!job) throw Error("This order has already left the queue.");
+  if (action === "rush") {
+    if (
+      idx !== 0 ||
+      job.progress >= job.work ||
+      o.overtime === g.turn ||
+      p.gold < 50 ||
+      o.stock < 15
+    )
+      throw Error(
+        "Overtime requires 50 gold and 15 stores, once per port per turn.",
+      );
+    p.gold -= 50;
+    o.stock -= 15;
+    o.overtime = g.turn;
+    job.progress = Math.min(job.work, job.progress + productivity(g, o)[lane]);
+    return;
+  }
+  list.splice(idx, 1);
+  if (action === "priority") {
+    list.unshift(job);
+    return;
+  }
+  const cost = refund(job);
+  p.gold += cost.gold;
+  p.wood += cost.wood;
+  if (!job.kinds) o.pop! += job.crew;
+}
+export function captureYard(o: Port) {
+  // Trainees return to the local population. Hulls lose a quarter of completed work.
+  for (const j of o.training ?? []) o.pop! += j.crew;
+  for (const j of o.yard ?? []) {
+    j.progress = Math.floor(j.progress * 0.75);
+    delete j.fleet;
+  }
+  delete o.training;
+  delete o.imports;
+}
+function destination(g: Game, o: Port, j: Project) {
+  const s = vessel(g, j.fleet);
+  return s &&
+    s.owner === o.owner &&
+    dist(s.p, o.p) === 1 &&
+    s.members.length < LIMIT &&
+    !s.route &&
+    !s.escort &&
+    !s.shuttle &&
+    !s.restock &&
+    !s.explore &&
+    !g.ships.some((v) => v.shuttle?.target === s.id) &&
+    !g.ports.some((v) => v.siege?.fleet === s.id)
+    ? s
+    : undefined;
+}
+export function waiting(g: Game, o: Port, j: Project) {
+  if (!j.kinds || j.progress < j.work) return "";
+  const short = j.crew - g.players[o.owner].crew;
+  if (short > 0) return "Needs " + short + " more crew";
+  if (!destination(g, o, j) && berth(g, o) === undefined)
+    return "Clear a berth";
+  return "";
+}
+export function produce(g: Game, o: Port, report: (message: string) => void) {
+  if (o.imports) o.imports = o.imports.filter((d) => g.turn - d.turn < 5);
+  if (o.siege) return;
+  const rate = productivity(g, o),
+    p = g.players[o.owner];
+  // Training resolves first, so a graduating class can man a hull this turn.
+  for (const lane of ["training", "yard"] as const) {
+    const list = o[lane],
+      job = list?.[0];
+    if (!list || !job) continue;
+    job.progress = Math.min(job.work, job.progress + rate[lane]);
+    if (job.progress < job.work) continue;
+    if (!job.kinds) {
+      p.crew += job.crew;
+      report(o.name + " trained " + job.crew + " sailors.");
+    } else {
+      if (waiting(g, o, job)) continue;
+      const dest = destination(g, o, job);
+      const [first, ...others] = job.kinds;
+      p.crew -= job.crew;
+      if (dest) {
+        dest.members.push(register(g, hull(first)));
+        dest.food += specs[first].cap;
+        dest.mp = Math.min(dest.mp, stats(dest).speed);
+      }
+      const ship =
+        dest ?? launch(g, o.owner, berth(g, o)!, first, undefined, others);
+      report(
+        o.name +
+          " commissioned " +
+          projectName(job) +
+          " into " +
+          ship.name +
+          ".",
+      );
+    }
+    list.shift();
+  }
+}

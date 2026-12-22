@@ -62,11 +62,13 @@ test("recruiting draws settlers, taverns help and forts resist capture", () => {
     home = ports(g, 0)[0];
   order(g, 0, { type: "recruit", id: home.p });
   assert.equal(home.pop, 60);
-  assert.equal(g.players[0].crew, 140);
+  assert.equal(g.players[0].crew, 120);
+  assert.equal(home.training?.[0].crew,20);
   order(g, 0, { type: "improve", id: home.p, work: "tavern" });
   order(g, 0, { type: "recruit", id: home.p });
   assert.equal(home.pop, 35);
-  assert.equal(g.players[0].crew, 165);
+  assert.equal(g.players[0].crew, 120);
+  assert.equal(home.training?.[1].crew,25);
   order(g, 0, { type: "recruit", id: home.p });
   assert.equal(home.pop, 10);
   assert.throws(() => order(g, 0, { type: "recruit", id: home.p }), /settlers/);

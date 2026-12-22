@@ -241,6 +241,18 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "production",
+    title: "The working harbor",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Build ships and train crews over several turns, with separate queues at every port.",
+    notes: [
+      "Queue a ship or staged fleet in Harbor. Crew are drawn at launch, so you can train them in Overview while the hulls take shape.",
+      "Improve drydocks and barracks, keep settlers happy and bring in cargo to speed up both queues.",
+      "Use overtime, reprioritize orders or cancel to recover unused materials. A siege freezes work and the victor takes over damaged projects.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

@@ -391,11 +391,10 @@ try {
   await click(a, "upgrade-1298");
   await click(a, "edit-2");
   await click(a, "commission-scout");
-  await a.getByText("2 / 5 ships", { exact: false }).waitFor();
-  await click(a, "detach-1");
+  await a.locator(".job").getByText("Scout sloop",{exact:true}).waitFor();
   await a.getByText("1 / 5 ships", { exact: false }).waitFor();
-  await a.locator('[data-act^="merge-"]').first().click();
-  await a.getByText("2 / 5 ships", { exact: false }).waitFor();
+  await a.locator('[data-act^="cancelJob-"]').first().click();
+  await a.locator(".job").waitFor({state:"hidden"});
   await click(a, "close");
   await click(a, "ports");
   await click(a, "port-1298");

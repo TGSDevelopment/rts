@@ -175,6 +175,7 @@ export type Work =
   | "sawmill"
   | "drydock"
   | "tavern"
+  | "barracks"
   | "fort"
   | "cottages"
   | "lighthouse";
@@ -192,7 +193,23 @@ export type Census = {
   stock: number;
   repaired: number;
 };
+export type Project = {
+  id:number;
+  progress:number;
+  work:number;
+  gold:number;
+  wood:number;
+  crew:number;
+  // A training order has no hulls. Commissions remember the preferred fleet.
+  kinds?:Kind[];
+  fleet?:number;
+};
 export type Port = {
+  yard?:Project[];
+  training?:Project[];
+  lastJob?:number;
+  overtime?:number;
+  imports?:{turn:number;from:number;cargo:number}[];
   seen?: number;
   // Only the public rank is shared with other captains.
   reportedRank?: number;

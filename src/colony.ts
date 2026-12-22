@@ -48,6 +48,11 @@ export const works: Record<
     wood: 45,
     about: "Patches docked hulls every turn",
   },
+  barracks: {
+    name:"Barracks",
+    gold:95,wood:35,
+    about:"Drills recruits while the shipyard builds hulls",
+  },
   tavern: {
     name: "Tavern",
     gold: 60,
@@ -83,6 +88,7 @@ export const workOrder: Work[] = [
   "fort",
   "cottages",
   "lighthouse",
+  "barracks",
 ];
 export const level = (o: Port, k: Work) => o.works?.[k] ?? 0;
 // Port rank is derived from existing improvements, including old saves.
@@ -161,7 +167,9 @@ export function effect(
     market: "+" + mark("gold", 6 * n) + ", +" + 3 * n + " happiness",
     plantation: "+" + mark("food", 5 * n),
     sawmill: "+" + mark("wood", 3 * n),
+    barracks: "+"+3*n+" training work per turn",
     drydock:
+      "+"+2*n+" shipbuilding work, "+
       repairRate(n) +
       " hull per ship each turn, repairs " +
       20 * n +

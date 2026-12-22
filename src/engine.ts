@@ -44,7 +44,7 @@ import {
   type Fleet,
   type Port,
   type Order,
-  type Kind,
+
   type Hull,
   stats,
   maxHull,
@@ -55,7 +55,7 @@ import {
   has,
   warship,
   LIMIT,
-  hull,
+
   approach,
   at,
   create as make,
@@ -74,7 +74,7 @@ import {
   odds,
   paths,
   ports,
-  price,
+
   rating,
   specs,
   vessel,
@@ -87,9 +87,9 @@ import {
   siegeStores,
   assaultCost,
   rallyCost,
-  canBuild,
+
   berth,
-  buildCost,
+
   facade,
   level,
   maxLevel,
@@ -101,6 +101,7 @@ import {
   workOrder,
   works,
 } from "./colony.js";
+import {build,train,captureYard,produce,manage} from "./production.js";
 export function create(seed: number, humans: number[]) {
   const g = make(seed, humans);
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
@@ -221,13 +222,8 @@ function organize(g: Game, s: Fleet, a: Order) {
     g.ships = g.ships.filter((v) => v !== other);
     return;
   }
-  const k = a.kind!;
   requireRule(s.members.length < LIMIT, "Five ships per fleet.");
-  requireRule(canBuild(port, k), "This port cannot build that design yet.");
-  spend(g, s.owner, price(s.owner, k), specs[k].wood, specs[k].crew);
-  s.members.push(register(g, hull(k)));
-  s.food += specs[k].cap;
-  s.mp = Math.min(s.mp, stats(s).speed);
+  build(g,port,a.kind!,[],s.id);
 }
 function requireRule(
   ok: unknown,
@@ -395,6 +391,7 @@ function finishSiege(g: Game, o: Port, reason?: string) {
       log(g, v.name + " lost its route through " + o.name + ".", prior);
     }
   }
+  captureYard(o);
   o.owner = siege.attacker;
   if (level(o, "fort")) o.works!.fort! -= 1;
   o.taken = g.turn;
@@ -465,32 +462,6 @@ function resolveSieges(g: Game) {
       }
     }
   }
-}
-function build(g: Game, i: number, o: Port, k: Kind, escorts: Kind[] = []) {
-  requireRule(
-    Array.isArray(escorts) && escorts.length < LIMIT,
-    "Five ships per fleet.",
-  );
-  const kinds = [k, ...escorts];
-  requireRule(
-    kinds.every((v) => canBuild(o, v)),
-    "This port cannot build that design yet.",
-  );
-  const p = berth(g, o);
-  requireRule(p !== undefined, "Clear a berth first.");
-  const cost = buildCost(i, kinds);
-  spend(g, i, cost.gold, cost.wood, cost.crew);
-  const ship = launch(g, i, p, k, undefined, escorts);
-  log(
-    g,
-    ship.name +
-      " launched at " +
-      o.name +
-      " · " +
-      kinds.map((k) => specs[k].name).join(", ") +
-      ".",
-    i,
-  );
 }
 function refuel(s: Fleet, source: Port | Fleet) {
   const stock =
@@ -578,21 +549,12 @@ export function order(g: Game, i: number, a: Order) {
         advance(v, "colony");
     return;
   }
-  if (["build", "upgrade", "recruit", "improve"].includes(a.type)) {
+  if (["build", "upgrade", "recruit", "improve","priority","rush","cancelJob"].includes(a.type)) {
     requireRule(o && o.owner === i);
     requireRule(!o.siege, "The harbor is under siege.");
     settle(o, g.turn);
-    if (a.type === "recruit") {
-      const r = recruitment(o);
-      requireRule(
-        o.pop! >= r.crew + 10,
-        "Too few settlers to recruit. Let the population grow.",
-      );
-      spend(g, i, r.gold);
-      p.crew += r.crew;
-      o.pop! -= r.crew;
-      o.drafted = g.turn;
-    }
+    if(a.type==="recruit")train(g,o);
+    if(["cancelJob","priority","rush"].includes(a.type))manage(g,o,a.target!,a.type);
     if (a.type === "improve") {
       const k = a.work!;
       requireRule(
@@ -614,7 +576,7 @@ export function order(g: Game, i: number, a: Order) {
       spend(g, i, 200, 65);
       o.level = 2;
     }
-    if (a.type === "build") build(g, i, o, a.kind!, a.escorts);
+    if (a.type === "build") build(g, o, a.kind!, a.escorts);
     return;
   }
   requireRule(s && s.owner === i, "Select your ship.");
@@ -822,6 +784,7 @@ function trade(g: Game, s: Fleet) {
     const gold = tradeGold(s, r.from, r.to);
     g.players[s.owner].gold += gold;
     if (r.cargo > 0) advance(s, "trade");
+    if(r.cargo>0)(dest.imports??=[]).push({turn:g.turn,from:r.from,cargo:r.cargo});
     dest.stock += r.cargo;
     log(
       g,
@@ -851,22 +814,15 @@ function bot(g: Game, i: number) {
   for (const o of threatened)
     if (!o.siege!.rallied && o.stock >= rallyCost && !relief(g, o)) rally(g, o);
   if (!bases.length && !fleet(g, i).length) return;
-  if (
-    bases.length &&
-    fleet(g, i).length < 5 &&
-    pl.gold >= 200 &&
-    pl.wood >= 40
-  ) {
-    if (pl.crew < 30) {
-      pl.crew += 20;
-      pl.gold -= 45;
-    }
-    const b = bases.find((o) =>
-      near(o.p).some((p) => !land(g, p) && !at(g, p)),
-    );
-    const kind = b?.level === 2 ? "brig" : "scout";
-    if (b && pl.crew >= specs[kind].crew && pl.gold >= price(i, kind))
-      build(g, i, b, kind);
+  const ordered=ports(g,i).reduce((n,o)=>n+(o.yard?.length??0),0);
+  const needed=ports(g,i).reduce((n,o)=>n+(o.yard?.[0]?.crew??0),0);
+  if(pl.crew<Math.max(30,needed)){
+    const barracks=bases.find(o=>!o.training?.length && (o.pop??0)>=recruitment(o).crew+10);
+    if(barracks && pl.gold>=recruitment(barracks).gold)train(g,barracks);
+  }
+  if(fleet(g,i).length+ordered<5 && pl.gold>=200 && pl.wood>=40){
+    const b=bases.find(o=>!o.yard?.length && berth(g,o)!==undefined);
+    if(b)build(g,b,b.level===2?"brig":"scout");
   }
   // Invest surplus in one island improvement a turn, keeping a war chest.
   const plan = bases
@@ -1044,6 +1000,7 @@ function nextEncounter(g: Game) {
     (s.history ??= []).push(sample(s, g.turn));
     if (s.history.length > 29) s.history.shift();
   }
+  for(const o of g.ports)if(o.owner>=0)produce(g,o,message=>log(g,message,o.owner));
   g.turn++;
   for (const p of g.players) p.done = false;
   season(g);

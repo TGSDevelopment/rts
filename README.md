@@ -172,7 +172,16 @@ The number on each port shows its development level. Each improvement level coun
 
 Select **Harbor** to inspect each design’s profile, upper deck and starting stats. The illustrations show the layout schematically. The ship fires a single broadside per reload, with damage based on its power and angle of attack. Deck gun symbols show positions and do not fire separately.
 
-Use **Launch ship** to build the selected hull immediately. To build a mixed fleet, choose **Stage ship** for each hull. Select a filled slot to remove it. The launch strip shows the combined cost, hull, power, speed and full range. **Launch fleet** spends the resources once and deploys the staged ships together in one free berth. Switching port tabs keeps the draft. Closing the port discards it without spending anything.
+Use **Queue ship** for a single hull or **Stage ship** to plan a mixed fleet of up to five. **Queue fleet** orders all staged ships as one project. Unsubmitted drafts disappear when the port closes. Each shipyard has five project slots. Gold and timber are paid on ordering. Crew are drawn from the shared reserve on completion. A finished project waits for crew and a free berth. A commission from Organize joins the designated fleet if it is still alongside, free and has room. Otherwise the ship launches separately.
+
+## Shipyards and crew training
+
+In **Overview**, train sailors in parallel with ship construction. Training reserves local settlers immediately and adds crew only upon graduation. Each queue works on its first order and completes at most one per turn. Training finishes before launches. Choose **Move first** to switch projects without losing progress. **Overtime** buys one extra shift for 50 gold and 15 local stores once per port per turn. Launches and graduation still happen at turn end. Cancellation refunds the unworked fraction of gold and timber and returns trainees to the island.
+
+- Scouts require 16 work, merchants 24, supply ships 30, brigs 36, frigates 70 and ships of the line 120. Fleet orders add the individual requirements. A training class takes 20 work.
+- Port levels 1–4 provide 10, 12, 14 and 16 work per turn. Each drydock tier adds 2 shipbuilding work. Each barracks tier adds 3 training work. Labor shortages cut output by up to 30% and happiness below 40 costs 15%.
+- Local stores contribute up to 50 supply points, one per two stores. Over the last five turns, delivered cargo contributes up to 30 points at 0.6 per store and each distinct supplying port contributes 10, up to 20. Every 20 points improves the modifier by 2 work, from −4 through +4. Empty routes earn nothing. Estimates assume current conditions and timely launches.
+- Sieges halt both queues. Capturing a port returns trainees to the population and transfers hull projects with 75% of their progress. Each project loses its old fleet assignment.
 
 ## Islands and coastal defenses
 

@@ -10,6 +10,8 @@ import {
   type Inspector,
 } from "./fleet.js";
 import { shipRank } from "./refit.js";
+import {workshop} from "./workshop.js";
+import {capacity as queueLimit,estimate,hullWork} from "./production.js";
 import { harbor, type Draft, newDraft } from "./harbor.js";
 import { amount, cost, type Resource } from "./resources.js";
 import {
@@ -451,7 +453,7 @@ function organize(g: Game, i: number, s: Fleet) {
             ),
           )
           .join("");
-    out += "<h3>Build into fleet</h3>";
+    out += workshop(g,dock,"yard")+"<h3>Commission into fleet</h3>";
     for (const kind of designs) {
       if (!canBuild(dock, kind)) continue;
       const v = specs[kind];
@@ -463,7 +465,7 @@ function organize(g: Game, i: number, s: Fleet) {
           v.power +
           " power · " +
           stats({ members: [...s.members, hull(kind)] }).speed +
-          " moves after</small>",
+          " moves after · "+estimate(g,dock,"yard",hullWork[kind])+"</small>",
         button("commission-" + kind, cost(buildCost(i, [kind]), g.players[i])),
       );
     }
@@ -695,22 +697,22 @@ function overview(g: Game, i: number, o: Port) {
     str += hint(
       "No fleets alongside. Bring ships beside the island to repair and refit.",
     );
-  str += "<h3>Orders</h3>";
+  str += workshop(g,o,"training")+"<h3>Orders</h3>";
   const short = pop < r.crew + 10;
   str += rowItem(
-    "Recruit " +
+    "Train " +
       amount("crew", r.crew) +
       "<small>" +
       (short
         ? "Needs " + (r.crew + 10) + " settlers"
-        : "Draws from the population · lowers happiness briefly") +
+        : estimate(g,o,"training",20)+" · Uses settlers and briefly lowers happiness") +
       "</small>",
     button(
       "recruit-" + o.p,
       amount("gold", r.gold, g.players[i].gold < r.gold),
       "",
       "",
-      short || g.players[i].done || !!g.paused || g.players[i].gold < r.gold,
+      short || (o.training?.length??0)>=queueLimit || g.players[i].done || !!g.paused || g.players[i].gold < r.gold,
     ),
   );
   if (o.level === 1)
@@ -754,7 +756,7 @@ function improvements(g: Game, i: number, o: Port) {
           )
           .join("");
         return (
-          `<div class="work"><div class="workHead"><i style="background-position:${((j % 4) * 100) / 3}% ${j < 4 ? 0 : 100}%"></i><div><strong>${works[k].name}</strong><span class="pips" aria-label="Level ${n} of 3">` +
+          `<div class="work"><div class="workHead">${k==="barracks"?'<i class="barracksIcon">'+icon("sword")+"</i>":`<i style="background-position:${((j % 4) * 100) / 3}% ${j < 4 ? 0 : 100}%"></i>`}<div><strong>${works[k].name}</strong><span class="pips" aria-label="Level ${n} of 3">` +
           pips +
           "</span></div></div><p>" +
           works[k].about +
@@ -1152,8 +1154,8 @@ export const help = `
 <h3>Sail & settle</h3>
 <p>Select a ship and click a dotted hex. Try Windrunner near Palm Key. Move alongside an island with a scout or warship, save one movement and click the island. Recruit and build by selecting a friendly port. A base doubles income and unlocks warships.</p>
 <h3>Island economy</h3>
-<p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, taverns, forts, cottages and lighthouses. Each lighthouse level extends port sight by one hex. Each building can reach improvement level 1 at an outpost or 3 at a base. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
-<h3>Harbor</h3><p>Two improvements unlock brigantines at an outpost. A naval base unlocks frigates immediately. Four improvement levels at a base unlock ships of the line. Inspect a design’s profile or deck plan, then launch one ship or stage up to five to launch together. One fleet takes one berth. Closing the port discards any unbuilt drafts.</p>
+<p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, barracks, taverns, forts, cottages and lighthouses. Each lighthouse level extends port sight by one hex. Each building can reach improvement level 1 at an outpost or 3 at a base. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
+<h3>Harbor</h3><p>Two improvements unlock brigantines at an outpost. A naval base unlocks frigates immediately. Four improvement levels at a base unlock ships of the line. Inspect a design’s profile or deck plan, then queue a single ship or stage up to five to launch together. Train crew from Overview while ships are built. Drydocks speed construction and barracks speed training. Regular deliveries help both. A finished ship waits for crew and a berth. One fleet takes one berth. Closing the port discards any unbuilt drafts.</p>
 <h3>Coastal defenses</h3><p>Outposts begin with light guns. Open Defenses to strengthen batteries, block landings and extend sight. A base supports a third tier. Clear nearby defenders, then bombard from up to two hexes to prevent return fire, or storm the port at a cost in hull.</p>
 <h3>Land sieges</h3><p>Land crew from an adjacent scout or warship. The fleet stays offshore and feeds the camp. Outposts need two advances and bases three, plus one per fort level. End turns to advance, or commit extra crew after the first turn to storm the walls. Trade and dock services stop. Run out of stores or lose the supporting fleet and the landing fails.</p>
 <p>Defenders can use port stores to raise a barricade once. Finish a turn with a friendly warship or scout alongside the island to break the siege. The victor gets all stored supplies, gold and timber. Occupation cuts every route to that port.</p>
