@@ -17,6 +17,7 @@
     "typecheck": "tsc -p . --noEmit && tsc -p src/game && tsc -p src/client && tsc -p src/server",
     "deadcode": "knip",
     "duplicates": "jscpd src",
+    "debt": "node scripts/debt.mjs",
     "test": "npm run build && node --test \"dist/tests/**/*.test.js\"",
     "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include=\"dist/src/game/**\" --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=93 \"dist/tests/**/*.test.js\"",
     "test:browser": "npm run build && node tests/e2e/browser.mjs",

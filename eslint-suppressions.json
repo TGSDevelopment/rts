@@ -238,6 +238,9 @@
     },
     "complexity": {
       "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 2
     }
   },
   "src/game/combat/tactics.ts": {
@@ -252,6 +255,9 @@
     },
     "max-params": {
       "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 2
     }
   },
   "src/game/core/engine.ts": {
@@ -269,6 +275,9 @@
     },
     "max-lines-per-function": {
       "count": 3
+    },
+    "no-restricted-properties": {
+      "count": 8
     }
   },
   "src/game/core/sight.ts": {

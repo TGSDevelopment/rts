@@ -27,6 +27,8 @@ const noBrowserLibs = [
 export default tseslint.config(
   {
     ignores: [
+      ".claude/",
+      ".worktrees/",
       "dist/",
       "site/",
       "coverage/",
@@ -91,6 +93,21 @@ export default tseslint.config(
   {
     files: ["src/game/**"],
     rules: {
+      // The simulation must replay identically from a seed and a list of
+      // orders, so it takes randomness and time from its inputs.
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Math",
+          property: "random",
+          message: "Use rng(seed) from core/world.ts.",
+        },
+        {
+          object: "Date",
+          property: "now",
+          message: "Take the time as a parameter.",
+        },
+      ],
       "no-restricted-imports": forbid(
         noClient,
         noServer,

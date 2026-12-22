@@ -6,3 +6,7 @@ dist/
 .npm/
 saves/
 site/
+
+# Agent and local worktrees
+.claude/worktrees/
+.worktrees/
