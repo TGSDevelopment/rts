@@ -1,0 +1,107 @@
+import {
+  type Game,
+  type Kind,
+  type Fleet,
+  type Duel,
+  stats,
+  odds,
+} from "./world.js";
+export type OddsPoint = [seconds: number, chance: number];
+export type ShipOutcome = {
+  kind: Kind;
+  serial?: number;
+  start: number;
+  end: number;
+  shots: number;
+  hits: number;
+  damage: number;
+  lostAt?: number;
+};
+export type BattleReport = {
+  id: number;
+  turn: number;
+  manual: boolean;
+  seconds: number;
+  winner: number;
+  sides: { name: string; owner: number; ships: ShipOutcome[] }[];
+  track: OddsPoint[];
+  loot: { gold: number; food: number; xp: number };
+};
+export const rewards = (w: Fleet, manual: boolean) => ({
+  gold: (manual ? 150 : 75) + (w.owner === 0 ? 25 : 0),
+  food: manual ? 35 : 15,
+  xp: (manual ? 40 : 20) + (w.honors?.includes("hunt") ? 10 : 0),
+});
+export function sampleOdds(d: Duel, ships: Fleet[], final = false) {
+  const b = d.live!;
+  const time = Math.round((150 - Math.max(0, b.time)) * 100) / 100;
+  const track = (d.track ??= [[0, odds(ships[0], ships[1])]]);
+  if (!final && Math.floor(time) <= Math.floor(track.at(-1)![0])) return;
+  const current = ships.map((s, side) => ({
+    ...s,
+    members: b.units.filter((u) => u.side === side && u.hp > 0),
+  }));
+  const chance = odds(current[0], current[1]);
+  if (track.at(-1)![0] === time) track.at(-1)![1] = chance;
+  else track.push([time, chance]);
+}
+// Snapshot both manifests before removing casualties and awarding experience.
+// A quick resolution has no simulated salvos, so it has no tactical timeline.
+export function recordBattle(
+  g: Game,
+  ships: Fleet[],
+  winner: number,
+  quickHP?: number[],
+) {
+  if (!ships.some((s) => g.players[s.owner].human)) return;
+  const d = g.duel!,
+    b = d.live;
+  const report: BattleReport = {
+    id: ships[1 - winner].id,
+    turn: g.turn,
+    manual: !!b,
+    winner,
+    seconds: b ? Math.round((150 - Math.max(0, b.time)) * 100) / 100 : 0,
+    track: d.track ?? [[0, odds(ships[0], ships[1])]],
+    loot: rewards(ships[winner], !!b),
+    sides: ships.map((s, j) => ({
+      owner: s.owner,
+      name: s.name,
+      ships: s.members.map((h, slot) => {
+        const u = b?.units.find((v) => v.side === j && v.slot === slot);
+        return {
+          kind: h.kind,
+          serial: h.serial,
+          start: h.hp,
+          end: u?.hp ?? (j === winner ? quickHP![slot] : 0),
+          shots: u?.service?.shots ?? 0,
+          hits: u?.service?.hits ?? 0,
+          damage: u?.service?.damage ?? 0,
+          lostAt:
+            !u || u.hp || u.sankAt === undefined
+              ? undefined
+              : Math.max(0, 150 - u.sankAt),
+        };
+      }),
+    })),
+  };
+  const w = ships[winner];
+  if (!g.ports.some((o) => o.owner === w.owner)) {
+    const survivors = w.members.filter(
+      (_, slot) => report.sides[winner].ships[slot].end > 0,
+    );
+    report.loot.food = Math.min(
+      report.loot.food,
+      Math.max(0, stats({ members: survivors }).cap - w.food),
+    );
+  }
+  (g.reports ??= []).unshift(report);
+  // Keep a private five-battle archive per participant.
+  const counts = g.players.map(() => 0);
+  g.reports = g.reports.filter((r) => {
+    let keep = false;
+    for (const side of r.sides)
+      if (g.players[side.owner].human && ++counts[side.owner] <= 5) keep = true;
+    return keep;
+  });
+}

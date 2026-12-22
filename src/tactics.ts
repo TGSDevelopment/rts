@@ -1,3 +1,4 @@
+import { battleRepair } from "./refit.js";
 import {
   type Arena,
   type Fighter,
@@ -5,7 +6,8 @@ import {
   type Order,
   type Player,
   type Pos,
-  specs,
+  maxHull,
+  emptyService,
   reach,
   reloadTime,
   turnRate,
@@ -24,7 +26,11 @@ const diff = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export function deploy(fleets: Fleet[]): Arena {
   const units = fleets.flatMap((s, side) =>
     s.members.map((h, slot) => ({
-      ...h,
+      kind: h.kind,
+      hp: h.hp,
+      xp: h.xp,
+      tech: h.tech,
+      service: emptyService(),
       side,
       slot,
       x: side ? 995 : 205,
@@ -138,9 +144,9 @@ export function command(b: Arena, side: number, a: Order) {
   }
   if (a.type === "heal") {
     for (const u of group)
-      if (u.heal && u.hp < specs[u.kind].hp) {
+      if (u.heal && u.hp < maxHull(u)) {
         u.heal = false;
-        u.hp = Math.min(specs[u.kind].hp, u.hp + 30);
+        u.hp = Math.min(maxHull(u), u.hp + battleRepair(u));
       }
     return;
   }
@@ -158,10 +164,10 @@ function sail(
     ? Math.atan2(destination.y - u.y, destination.x - u.x)
     : (face ?? u.heading);
   const delta = diff(direction - u.heading);
-  const turn = dt * turnRate(u.kind);
+  const turn = dt * turnRate(u);
   u.heading = diff(u.heading + clamp(delta, -turn, turn));
   const speed =
-    sailingSpeed(u.kind) * (loaded ? 1 : 0.6) * (u.boost > 11 ? 1.75 : 1);
+    sailingSpeed(u) * (loaded ? 1 : 0.6) * (u.boost > 11 ? 1.75 : 1);
   const wanted = destination
     ? Math.min(speed, distance(u, destination) * 2.7) *
       Math.max(0, Math.cos(delta))
@@ -182,6 +188,7 @@ function broadside(b: Arena, n: number, target: Fighter) {
   const rake = Math.cos(bearing - target.heading);
   const bonus = rake > 0.83 ? 1.8 : rake < -0.83 ? 1.4 : 1;
   const duration = 0.32 + range / 470;
+  (u.service ??= emptyService()).shots++;
   b.shots.push({
     from: n,
     start: { x: u.x, y: u.y },
@@ -191,7 +198,7 @@ function broadside(b: Arena, n: number, target: Fighter) {
     time: duration,
     duration,
   });
-  u.reload = reloadTime(u.kind);
+  u.reload = reloadTime(u);
   return true;
 }
 export function simulate(
@@ -224,7 +231,7 @@ export function simulate(
         face = bearing - (dir * Math.PI) / 2;
       }
     }
-    if (ai && u.heal && u.hp < specs[u.kind].hp * 0.38) {
+    if (ai && u.heal && u.hp < maxHull(u) * 0.38) {
       u.heal = false;
       u.hp += 20;
     }
@@ -255,6 +262,9 @@ export function simulate(
       )
       .sort((a, c) => distance(a, shot) - distance(c, shot))[0];
     if (hit) {
+      const record = (b.units[shot.from].service ??= emptyService());
+      record.hits++;
+      record.damage += Math.min(hit.hp, shot.damage);
       hit.hp = Math.max(0, hit.hp - shot.damage);
       if (!hit.hp) hit.sankAt = b.time;
     }

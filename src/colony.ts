@@ -1,3 +1,5 @@
+import { coastalLevel, branches, site } from "./strategy.js";
+import { extraRepairs } from "./refit.js";
 import {
   type Game,
   type Port,
@@ -11,6 +13,7 @@ import {
   dist,
   ports,
   specs,
+  maxHull,
 } from "./world.js";
 
 // Island economy shared by the server simulation and the browser port screen.
@@ -109,7 +112,8 @@ export const rankNames = [
 export const outpostGoal = 2,
   baseGoal = 4;
 export const investment = (o: Port) =>
-  workOrder.reduce((n, k) => n + level(o, k), 0);
+  workOrder.reduce((n, k) => n + level(o, k), 0) +
+  branches.reduce((n, k) => n + coastalLevel(o, k), 0);
 export function rank(o: Port) {
   if (o.reportedRank !== undefined) return o.reportedRank;
   if (o.level === 2) return investment(o) >= baseGoal ? 4 : 3;
@@ -132,7 +136,7 @@ export function buildCost(i: number, kinds: Kind[]) {
   );
 }
 export const portSight = (o: Port) =>
-  (o.level === 2 ? 4 : 3) + level(o, "lighthouse");
+  (o.level === 2 ? 4 : 3) + level(o, "lighthouse") + coastalLevel(o, "signal");
 // Outposts can build one level of each improvement. Bases can reach three.
 export const maxLevel = (o: Port) => (o.level === 2 ? 3 : 1);
 export const workCost = (o: Port, k: Work) => {
@@ -197,7 +201,8 @@ export const recruitment = (o: Port) => {
   const n = level(o, "tavern");
   return { gold: 45 - 5 * n, crew: 20 + 5 * n };
 };
-export const captureCrew = (o: Port) => 15 + 10 * level(o, "fort");
+export const captureCrew = (o: Port) =>
+  15 + 10 * level(o, "fort") + 5 * coastalLevel(o, "chains");
 
 export type Factor = [label: string, value: number];
 const sum = (f: Factor[]) => f.reduce((n, [, v]) => n + v, 0);
@@ -267,6 +272,9 @@ export function yields(o: Port) {
       ["Plantation", 5 * level(o, "plantation")],
     ],
   };
+  if (o.site === "silver") parts.gold.push([site(o).name, 14]);
+  if (o.site === "timber") parts.wood.push([site(o).name, 5]);
+  if (o.site === "orchard") parts.food.push([site(o).name, 12]);
   if (o.owner === 2 && o.level === 2) parts.wood.push(["Faction bonus", 2]);
   return {
     eff,
@@ -337,7 +345,7 @@ export function season(g: Game) {
     const rate = repairRate(level(dock, "drydock"));
     let mended = 0;
     for (const h of s.members) {
-      const next = Math.min(specs[h.kind].hp, h.hp + rate);
+      const next = Math.min(maxHull(h), h.hp + rate + extraRepairs(h));
       mended += next - h.hp;
       h.hp = next;
     }
@@ -379,6 +387,10 @@ export function facade(o: Port, seen?: number): Port {
     level: o.level,
     stock: 0,
     reportedRank: rank(o),
+    site: o.site,
+    coast: o.coast ? { ...o.coast } : undefined,
+    breach: o.breach,
+    silenced: o.silenced,
     art: o.art,
     ...(fort ? { works: { fort } } : {}),
     ...(seen !== undefined ? { seen } : {}),

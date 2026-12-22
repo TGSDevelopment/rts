@@ -1,9 +1,9 @@
+import { sightRange } from "./refit.js";
 import {
   type Game,
   type Fleet,
   type Port,
   dist,
-  has,
   cell,
   col,
   row,
@@ -14,7 +14,9 @@ import {
 } from "./world.js";
 import { facade, portSight } from "./colony.js";
 
-export const radius = (s: Fleet) => (has(s, "scout") ? 5 : 3);
+export const radius = (s: Fleet) =>
+  Math.max(...s.members.map(sightRange)) +
+  (s.honors?.includes("survey") ? 1 : 0);
 function scan(tiles: Set<number>, p: number, r: number) {
   for (let y = Math.max(0, row(p) - r); y <= Math.min(H - 1, row(p) + r); y++)
     for (
@@ -28,8 +30,7 @@ function scan(tiles: Set<number>, p: number, r: number) {
 }
 export function visible(g: Game, i: number) {
   const tiles = new Set<number>();
-  for (const o of g.ports)
-    if (o.owner === i) scan(tiles, o.p, portSight(o));
+  for (const o of g.ports) if (o.owner === i) scan(tiles, o.p, portSight(o));
   for (const v of g.ships) if (v.owner === i) scan(tiles, v.p, radius(v));
   return tiles;
 }
@@ -90,7 +91,12 @@ export function perspective(g: Game, i: number): Game {
           id: v.id,
           owner: v.owner,
           name: v.name,
-          members: v.members,
+          members: v.members.map(({ kind, hp, xp, tech }) => ({
+            kind,
+            hp,
+            xp,
+            tech,
+          })),
           p: v.p,
           steps: v.steps,
           trail,
@@ -104,7 +110,17 @@ export function perspective(g: Game, i: number): Game {
       counts: g.players.map((_, j) => ports(g, j).length),
     },
     log: memory.journal,
-    duel: battle,
+    duel: battle
+      ? {
+          ids: battle.ids,
+          fast: battle.fast,
+          deadline: battle.deadline,
+          live: battle.live,
+        }
+      : undefined,
+    reports: g.reports
+      ?.filter((r) => r.sides.some((side) => side.owner === i))
+      .slice(0, 5),
     paused: !!g.duel && !battle,
     result: g.result?.audience?.includes(i) ? g.result : undefined,
   };

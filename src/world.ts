@@ -1,3 +1,6 @@
+import type { BattleReport, OddsPoint } from "./reports.js";
+import type { Coast, Site, Voyage, Charter } from "./strategy.js";
+import { type Tech, fitted } from "./refit.js";
 export const W = 80,
   H = 56;
 export const factions = [
@@ -96,7 +99,44 @@ export const specs = {
 };
 export type Kind = keyof typeof specs;
 export type Pos = { x: number; y: number };
-export type Hull = { kind: Kind; hp: number; xp: number };
+export type Hull = {
+  kind: Kind;
+  hp: number;
+  xp: number;
+  serial?: number;
+  tech?: Tech[];
+  service?: Service;
+};
+export type Service = {
+  sailed: number;
+  wins: number;
+  shots: number;
+  hits: number;
+  damage: number;
+};
+export const emptyService = (): Service => ({
+  sailed: 0,
+  wins: 0,
+  shots: 0,
+  hits: 0,
+  damage: 0,
+});
+export const register = (g: Game, h: Hull) => {
+  if (h.serial === undefined) h.serial = g.registry = (g.registry ?? 0) + 1;
+  return h;
+};
+export type FleetSample = {
+  turn: number;
+  hp: number;
+  max: number;
+  food: number;
+  cap: number;
+  power: number;
+};
+export function sample(s: Fleet, turn: number): FleetSample {
+  const { hp, max, power, cap } = stats(s);
+  return { turn, hp, max, power, cap, food: s.food };
+}
 export const LIMIT = 5;
 export const hull = (kind: Kind): Hull => ({ kind, hp: specs[kind].hp, xp: 0 });
 export type Fleet = {
@@ -107,6 +147,9 @@ export type Fleet = {
   members: Hull[];
   mp: number;
   food: number;
+  history?: FleetSample[];
+  voyage?: Voyage;
+  honors?: Charter[];
   steps: number;
   trail: number[];
   route?: { from: number; to: number; cargo: number };
@@ -145,6 +188,10 @@ export type Port = {
   level: number;
   stock: number;
   art: number;
+  site?: Site;
+  coast?: Partial<Record<Coast, number>>;
+  breach?: number;
+  silenced?: number;
   // Colony state. Only the owner receives these; rivals see the fort alone.
   works?: Partial<Record<Work, number>>;
   pop?: number;
@@ -166,6 +213,7 @@ export type Duel = {
   fast: number[];
   deadline: number;
   live?: Arena;
+  track?: OddsPoint[];
 };
 export type Formation = "line" | "column" | "wedge" | "preserve";
 export type Fighter = Pos &
@@ -204,6 +252,8 @@ type Survey = {
   journal: string[];
 };
 export type Game = {
+  reports?: BattleReport[];
+  registry?: number;
   charts?: Record<number, Survey>;
   sight?: { known: number[]; clear: number[]; counts: number[] };
   paused?: boolean;
@@ -227,6 +277,10 @@ export type Order = {
   kind?: Kind;
   escorts?: Kind[];
   work?: Work;
+  coast?: Coast;
+  charter?: Charter;
+  tech?: Tech;
+  serial?: number;
   heading?: number;
   units?: number[];
   formation?: Formation;
@@ -279,33 +333,64 @@ export function stats(s: Pick<Fleet, "members">) {
   for (const h of s.members) {
     const k = specs[h.kind];
     t.hp += h.hp;
-    t.max += k.hp;
+    t.max += maxHull(h);
     t.power += power(h);
     t.crew += k.crew;
     t.burn += k.burn;
-    t.cap += k.cap;
-    t.speed = Math.min(t.speed, k.speed);
+    t.cap += capacity(h);
+    t.speed = Math.min(t.speed, campaignSpeed(h));
   }
   t.speed = Math.max(1, t.speed - s.members.length + 1);
   return t;
 }
+export const maxHull = (h: Hull) =>
+  specs[h.kind].hp +
+  (fitted(h, "frames") ? 12 : 0) +
+  (fitted(h, "bracing") ? 20 : 0) +
+  (fitted(h, "plating") ? 30 : 0);
+export const capacity = (h: Hull) =>
+  specs[h.kind].cap +
+  (fitted(h, "barrels") ? 20 : 0) +
+  (fitted(h, "nets") ? 35 : 0) +
+  (fitted(h, "hold") ? 50 : 0);
+export const campaignSpeed = (h: Hull) =>
+  specs[h.kind].speed + Number(fitted(h, "topsails"));
 export const reach = (h: Hull) =>
-  h.kind === "line"
+  (h.kind === "line"
     ? 375
     : h.kind === "frigate"
       ? 340
       : h.kind === "brig"
         ? 305
-        : 260;
-export const reloadTime = (k: Kind) =>
-  k === "scout" ? 3.4 : k === "frigate" ? 5.6 : k === "line" ? 6.8 : 4.6;
-export const sailingSpeed = (k: Kind) =>
-  specs[k].speed * 9 + (k === "frigate" || k === "line" ? 0 : 8);
-export const turnRate = (k: Kind) => specs[k].speed * 0.22 + 0.3;
+        : 260) + (fitted(h, "optics") ? 45 : 0);
+export const reloadTime = (h: Hull) =>
+  ((h.kind === "scout"
+    ? 34
+    : h.kind === "frigate"
+      ? 56
+      : h.kind === "line"
+        ? 68
+        : 46) -
+    (fitted(h, "drill") ? 8 : 0)) /
+  10;
+export const sailingSpeed = (h: Hull) =>
+  specs[h.kind].speed * 9 +
+  (h.kind === "frigate" || h.kind === "line" ? 0 : 8) +
+  (fitted(h, "canvas") ? 6 : 0) +
+  (fitted(h, "royals") ? 9 : 0);
+export const turnRate = (h: Hull) =>
+  specs[h.kind].speed * 0.22 +
+  0.3 +
+  (((fitted(h, "wheel") ? 15 : 0) + (fitted(h, "rudder") ? 20 : 0)) * Math.PI) /
+    180;
 export const volley = (h: Hull, bonus = 1) =>
   Math.round(power(h) * 0.61 * bonus);
 export const power = (h: Hull) =>
-  specs[h.kind].power + Math.min(12, Math.floor(h.xp / 20));
+  specs[h.kind].power +
+  (fitted(h, "carriages") ? 3 : 0) +
+  (fitted(h, "shot") ? 5 : 0) +
+  (fitted(h, "ordnance") ? 7 : 0) +
+  Math.min(12, Math.floor(h.xp / 20));
 export const has = (s: Fleet, k: Kind) => s.members.some((h) => h.kind === k);
 export const warship = (s: Fleet) =>
   s.members.some((h) => h.kind !== "supply" && h.kind !== "trade");
@@ -395,7 +480,7 @@ export function launch(
   escorts: Kind[] = [],
 ) {
   const id = g.next++,
-    members = [kind, ...escorts].map(hull);
+    members = [kind, ...escorts].map((k) => register(g, hull(k)));
   const ship: Fleet = {
     id,
     p,
@@ -445,6 +530,7 @@ export function create(seed: number, humans: number[]): Game {
     queue: [],
     resolving: false,
   };
+  const sites: Site[] = ["timber", "orchard", "reef", "silver"];
   function island(
     p: number,
     name: string,
@@ -452,7 +538,15 @@ export function create(seed: number, humans: number[]): Game {
     level = 0,
     art = random() > 0.48 ? 1 : 2,
   ) {
-    g.ports.push({ p, name, owner, level, stock: level * 90, art });
+    g.ports.push({
+      p,
+      name,
+      owner,
+      level,
+      stock: level * 90,
+      art,
+      site: owner >= 0 ? "cove" : sites[g.ports.length % 4],
+    });
   }
   homes.forEach(([x, y], i) => {
     const b = (dx: number, dy: number) => cell(x + dx, y + dy);
@@ -478,15 +572,6 @@ export function create(seed: number, humans: number[]): Game {
       0,
       1,
     );
-    island(
-      b(5, -2),
-      ["Devil's Reef", "Old Harbor", "North Key", "Red Reef"][i],
-      -1,
-      0,
-      2,
-    );
-    island(b(-5, -4), "Coral Key " + (i + 1), -1, 0, 2);
-    island(b(1, 6), "Dragon's Tooth " + (i + 1), -1, 0, 1);
     launch(
       g,
       i,
@@ -557,11 +642,12 @@ export function create(seed: number, humans: number[]): Game {
       homes.some(
         ([x, y]) => Math.abs(x - col(p)) <= 5 && Math.abs(y - row(p)) <= 4,
       ) ||
-      g.ports.some((o) => dist(o.p, p) < 4)
+      g.ports.some((o) => dist(o.p, p) < 5)
     )
       continue;
     const k = g.ports.length;
     island(p, prefixes[k % 25] + " " + suffixes[Math.floor(k / 25)]);
+    g.ports.at(-1)!.site = sites[Math.floor(random() * sites.length)];
   }
   return g;
 }

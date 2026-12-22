@@ -28,7 +28,7 @@ export const newDraft = (o?: Port): Draft => ({
   deck: false,
   ships: [],
 });
-const design: Record<
+export const design: Record<
   Kind,
   {
     role: string;
@@ -41,7 +41,7 @@ const design: Record<
 > = {
   scout: {
     role: "Reconnaissance",
-    use: "Scouts see five hexes and can claim islands. Use speed to cross an enemy’s stern.",
+    use: "Scouts have five hexes of base sight and can claim islands. Use speed to cross an enemy’s stern.",
     masts: [295],
     guns: 3,
     sail: [152, 154],
@@ -65,7 +65,7 @@ const design: Record<
   },
   brig: {
     role: "Patrol & escort",
-    use: "Screens convoys and captures ports. Faster in combat than a frigate, with a shorter gun range.",
+    use: "Screens convoys and captures ports. Use its speed to get alongside heavier warships.",
     masts: [187, 350],
     guns: 5,
     sail: [292, 199],
@@ -171,7 +171,7 @@ function deckPlan(k: Kind) {
     leader("Mast", d.masts.at(-1)!, 160, true, 278)
   );
 }
-function plate(k: Kind, deck: boolean) {
+export function plate(k: Kind, deck: boolean) {
   return `<div class="blueprint"><div class="plateHead"><small>Plate 0${designs.indexOf(k) + 1}</small><div><button data-act="plan-side" aria-pressed="${!deck}">Profile</button><button data-act="plan-deck" aria-pressed="${deck}">Deck plan</button></div></div>
  <svg viewBox="0 0 600 320" class="diagram" role="img" aria-label="${specs[k].name} ${deck ? "upper deck with helm, cannons, mast and hold" : "profile with sails, stern, bowsprit and gunports"}">${deck ? deckPlan(k) : elevation(k)}</svg>
  <div class="plateFoot"><strong>${specs[k].name}</strong><span>${design[k].role}</span></div></div>`;
@@ -191,9 +191,9 @@ function particulars(k: Kind) {
     ["Gun range", reach(h) + " units"],
     ["Broadside", volley(h) + " damage"],
     ["Stern rake", volley(h, 1.8) + " damage"],
-    ["Reload", reloadTime(k) + " s"],
-    ["Battle speed", sailingSpeed(k) + " units / s"],
-    ["Turn rate", Math.round((turnRate(k) * 180) / Math.PI) + "° / s"],
+    ["Reload", reloadTime(h) + " s"],
+    ["Battle speed", sailingSpeed(h) + " units / s"],
+    ["Turn rate", Math.round((turnRate(h) * 180) / Math.PI) + "° / s"],
   ];
   return (
     '<div class="specs">' +

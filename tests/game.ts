@@ -17,7 +17,7 @@ test("seeded archipelago, four protected starts, legal hex moves", () => {
   const g = create(15, [0]);
   assert.deepEqual(g, create(15, [0]));
   assert.notDeepEqual(g.ports, create(57, [0]).ports);
-  assert.ok(g.ports.length > 150);
+  assert.ok(g.ports.length > 115 && g.ports.length < 150);
   for (let i = 0; i < 4; i++) {
     assert.equal(ports(g, i)[0].level, 2);
     assert.equal(fleet(g, i).length, 5);
