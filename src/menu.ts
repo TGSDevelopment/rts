@@ -1,5 +1,6 @@
 // Title screen shown on a tab's first load and from the in-game menu.
 // It never talks to the server itself: every choice ends in launch(message, host).
+import {soundSettings} from "./audio.js";
 import { factions } from "./world.js";
 import { esc, help } from "./ui.js";
 import { table } from "./table.js";
@@ -384,6 +385,7 @@ function draw() {
       const motion = store.get("blackwake-backdrop") !== "still";
       body =
         "<h2>Settings</h2><p>Changes save in this browser right away.</p>" +
+        soundSettings() +
         field("name", "Captain name", name, 'maxlength="20" autocomplete="nickname"') +
         '<div class="setting">Campaign map opens on<div class="segments">' +
         choice("map-sea", "Open sea", !table.active) +

@@ -1,3 +1,4 @@
+import { initSound, battleMusic, soundSettings } from "./audio.js";
 import { phase } from "./weather.js";
 import { automation, fogSalvo, plot, resetPlot } from "./orders.js";
 import { debrief, reportLink } from "./admiralty.js";
@@ -312,6 +313,7 @@ function connect(first?: object) {
     state = data;
     i = state.seat;
     g = data.game;
+    battleMusic(!!g?.duel);
     if (g && previous && modal === "island" && draft.launching) {
       const built = fleet(g, i).find(
         (v) => !vessel(previous, v.id) && dist(v.p, target) === 1,
@@ -771,6 +773,10 @@ function panel() {
         title = "Captain’s handbook";
         body = help;
         break;
+      case "sound":
+        title = "Audio settings";
+        body = soundSettings() + button("menu", "Back to game menu", "wide");
+        break;
       case "menu":
         title = "Blackwake";
         body =
@@ -785,6 +791,7 @@ function panel() {
           button("factions", "Faction standings", "wide") +
           button("new", "New solo campaign", "wide") +
           button("multi", "Multiplayer", "wide") +
+          button("sound", "Audio settings", "wide") +
           button("help", "How to play", "wide") +
           button("mainMenu", "Return to main menu", "wide");
         break;
@@ -1756,6 +1763,7 @@ function launch(msg: Record<string, unknown>, address: string) {
   assets.then(() => connect(msg));
 }
 function toMainMenu() {
+  battleMusic(false);
   if (socket) {
     socket.onclose = null;
     socket.close();
@@ -1766,6 +1774,7 @@ function toMainMenu() {
   openMenu();
 }
 // A tab's first visit opens the title screen. Reloading the tab resumes its seat.
+initSound();
 initMenu({ offline, saves, launch });
 const resuming = !!sessionStorage.getItem("seat");
 if (!resuming) openMenu();

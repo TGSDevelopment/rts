@@ -45,6 +45,7 @@ const files: Record<string, string> = {
       "charts.js",
       "local.js",
       "menu.js",
+      "audio.js",
       "roadmap.js",
       "engine.js",
       "automation.js",
@@ -79,6 +80,18 @@ const files: Record<string, string> = {
       }),
     ),
   ),
+  ...Object.fromEntries(
+    [
+      "black-nag",
+      "greensleeves",
+      "drunken-sailor",
+      "blow-the-man-down",
+      "narrows",
+    ].map((track) => [
+      "/music/" + track + ".mp3",
+      "public/music/" + track + ".mp3",
+    ]),
+  ),
   "/title.woff2":
     "node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2",
   "/body.woff2":
@@ -91,6 +104,7 @@ const mime: Record<string, string> = {
   png: "image/png",
   webp: "image/webp",
   woff2: "font/woff2",
+  mp3: "audio/mpeg",
 };
 export function server(save = true) {
   if (save) mkdirSync("saves", { recursive: true });
@@ -103,9 +117,10 @@ export function server(save = true) {
     }
     res.writeHead(200, {
       "Content-Type": mime[path.split(".").at(-1)!],
-      "Cache-Control": path.endsWith("png") || path.endsWith("webp")
-        ? "public, max-age=86400"
-        : "no-cache",
+      "Cache-Control":
+        path.endsWith("png") || path.endsWith("webp") || path.endsWith("mp3")
+          ? "public, max-age=86400"
+          : "no-cache",
     });
     res.end(readFileSync(path));
   });

@@ -4660,3 +4660,48 @@ article.salvo.setup { width: min(540px,98vw); }
 @media (min-width:741px) and (max-width:980px) {
   .port.navy .tabs button {gap:4px;padding-inline:3px;font-size:12px;}
 }
+
+/* Local sound settings */
+.soundPanel {
+  border-block: 1px solid var(--rule);
+  padding: 8px 0 14px;
+  margin: 12px 0 18px;
+}
+.soundPanel .soundRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 12px;
+}
+.soundRow output {
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+}
+.soundRow input {
+  grid-column: 1 / -1;
+  height: 30px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #d9ba7e;
+  background: transparent;
+  border: none;
+  touch-action: pan-y;
+}
+.playing {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+}
+.playing small {
+  font-size: 9px;
+  color: var(--brass);
+}
+.playing b {
+  font: 17px/1.5 Georgia, serif;
+}
+.playing button {
+  font-size: 12px;
+  padding: 10px;
+}
