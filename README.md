@@ -60,13 +60,13 @@ The ledger shows movement, hull condition, remaining stores, endurance in hexes,
 ## First voyage
 
 - The starting fleet is selected. Click a dotted hex to sail. Drag to pan, scroll to zoom and click the compass map to jump. The toolbar opens fleets, ports, routes and the log. **F** opens the fleet.
-- For Blackwake, select **Windrunner** below the flagship, move to the water just left of **Palm Key**, then click the island. An outpost requires one movement point, 120 gold, 35 timber and 10 crew. Click a friendly port to recruit, build ships or upgrade. To capture an enemy port, clear its adjacent defenders and bring 15 crew plus 10 for each fort level.
+- For Blackwake, select **Windrunner** below the flagship, move to the water just left of **Palm Key**, then click the island. An outpost requires one movement point, 120 gold, 35 timber and 10 crew. Click a friendly port to recruit, build ships or upgrade. To capture an enemy port, clear its adjacent defenders and bring 15 crew plus 10 per fort level and 5 per harbor barrier level.
 - **Golden Gull** begins next to your cove. Select it, choose **Set trade route**, then pick your new port. Ships shuttle supplies between friendly ports up to 32 hexes apart. Deliveries earn gold. The dashed line shows the planned lane. Ships detour around traffic. Select a neighboring scout, brig or frigate to escort an active merchant. The escort takes incoming attacks first.
 - **Providence** is a supply fleet. Bring it alongside a low ship and select **Supply**. The supplier keeps 10 units in reserve. Adjacent friendly ports replenish ships between turns from local stocks. The supply counter in the header totals the stocks of all your ports.
 
 ## Fleet command
 
-Each token represents one to five ships. Starting flagships and raiding squadrons have two brigantines and a scout. Open **Fleet details** to inspect individual hulls. To try the editor immediately, select Golden Gull at the cove or sail The Black Viper two spaces west. Select **Edit fleet**. You can also open the port and choose any docked fleet.
+Each token represents one to five ships. Starting flagships and raiding squadrons have two brigantines and a scout. Open **Overview** to inspect individual hulls. To try the editor immediately, select Golden Gull at the cove or sail The Black Viper two spaces west. Select **Overview → Organize**. You can also open the port and choose any docked fleet.
 
 - Commission ships directly into your fleet, combine two fleets docked at the same port or detach one hull into a free berth. Cancel merchant and escort orders before reorganizing. The same port level requirements apply to individual commissions and full fleet launches.
 - A fleet takes its slowest ship's movement and loses one hex per additional ship, down to one move per turn. For example, a brigantine moves five hexes, two brigs move four and a five-ship battle fleet moves one. Reorganizing cannot restore spent movement. Fleet power is the sum of individual gun ratings and experience bonuses.
@@ -83,6 +83,36 @@ Each token represents one to five ships. Starting flagships and raiding squadron
 | Supply ship | 6 | 2 | 85 | 18 | 10 |
 | Merchant | 6 | 2 | 40 | 16 | 12 |
 
+## Fleet campaigns
+
+Each fleet can carry one charter across turns. Select a fleet alongside a friendly port and open **Overview → Campaigns**. Golden Gull can take The Spice Run immediately. The chart ledger and selected fleet track progress. Sail back to any friendly harbor to collect 240 gold and 55 timber or give each ship 60 XP.
+
+| Charter | Mission | Permanent fleet honor |
+| --- | --- | --- |
+| Beyond the Soundings | Sail a scout past three different unclaimed islands | One extra hex of sight |
+| A Flag in the Sand | Establish an outpost, then build a coastal defense there | New outposts founded by this fleet start with 25 extra stores |
+| The Spice Run | Make three deliveries with cargo aboard | 20 extra gold per delivery |
+| The Red Pennant | Win two battles with the same fleet | Each future win grants 10 extra XP per survivor |
+
+Each fleet can earn each honor once. Merging fleets combines honors. Newly detached ships form a fresh fleet. Finish or abandon a charter before detaching ships or merging its fleet into another. Losing an unfortified settlement resets its charter objective.
+
+## Ship upgrades and analytics
+
+Select a fleet and open **Overview**. Select any vessel in the ship register to inspect its rig, gun ports, handling, damage, repair strength and installed equipment. The header shows the fleet totals. Each ship has a permanent registry number, including ships of the same class.
+
+**Tech tree** previews each upgrade and its price. To install a fitting, moor alongside a friendly port and stop trading or escorting. Select the ship and fitting, then choose **Install**. Tier I costs 55 gold and 15 timber. Tier II costs 105 gold and 30 timber and permanently locks the other specialization in that branch. Tier III costs 175 gold and 50 timber and requires a naval base.
+
+| Branch | Foundation | First path | Second path |
+| --- | --- | --- | --- |
+| Gunnery | Gun carriages | Heavy shot → Royal guns | Range sights → Gunnery drill |
+| Sailing | New canvas | Topsails → Royal sails | Geared helm → Balanced rudder |
+| Hull | Oak frames | Cross bracing → Iron plating | Caulking → Carpenters |
+| Logistics | Sealed casks | Cargo nets → Deep hold | Navigation → Crow’s nest |
+
+Each installation raises that ship’s rank by one, from 1 to a maximum of 13. A multi-ship fleet shows its highest ship rank. XP continues to grant power separately. Hull reinforcements preserve existing damage. Additional hold capacity starts empty. Extra campaign movement becomes available next turn. Fleet sight uses the longest sight range among its ships.
+
+**Analytics** compares broadside damage per second and shows the fleet’s remaining range. Each ship keeps its distance sailed, victories, manual battle damage and volley accuracy across merges and detachments. Charts use the current fleet and up to 29 previous turn endings. Existing saves start collecting these records when resumed. Rivals can inspect visible equipment and rank. Service records and fleet histories remain private.
+
 ## Harbor and port levels
 
 The number on each port shows its development level. Each improvement level counts once, including upgrades already present in a saved game. Upgrading to a base keeps your improvements and grants at least level 3.
@@ -97,6 +127,22 @@ The number on each port shows its development level. Each improvement level coun
 Select **Harbor** to inspect each design’s profile, upper deck and starting stats. The illustrations show the layout schematically. The ship fires a single broadside per reload, with damage based on its power and angle of attack. Deck gun symbols show positions and do not fire separately.
 
 Use **Launch ship** to build the selected hull immediately. To build a mixed fleet, choose **Stage ship** for each hull. Select a filled slot to remove it. The launch strip shows the combined cost, hull, power, speed and full range. **Launch fleet** spends the resources once and deploys the staged ships together in one free berth. Switching port tabs keeps the draft. Closing the port discards it without spending anything.
+
+## Islands and coastal defenses
+
+New maps have roughly 130 islands across 4,480 hexes. The starting coves have matching opportunities. Farther out, randomly positioned islands sit at least five hexes apart. Ironwood forests produce 5 extra timber, fruit groves 12 extra stores and silver veins 14 extra gold per turn before efficiency. Barrier reefs add 8 shore damage and 12 battery strength. Older saves retain their existing islands and receive basic batteries at occupied ports.
+
+Open **Defenses** to develop three branches. Each tier counts toward port level. Outposts support tiers I and II. Bases support tier III.
+
+| Branch | Benefit per tier |
+| --- | --- |
+| Coastal artillery | 6 more damage. Heavy mortars extend range to two hexes. |
+| Harbor barriers | 10 more battery strength and 5 more crew needed to storm the shore |
+| Signal corps | 1 more hex of sight and 3 more battery points recovered per turn |
+
+An outpost starts at 22 strength and 8 damage. A naval base starts at 40 strength and 18 damage. Active batteries fire once at the nearest hostile fleet in range at turn end and can damage each ship down to one hull point. Storming a defended shore takes another hit. A fleet too damaged to absorb that hit cannot capture the port.
+
+Clear the adjacent defending ships, then approach within two hexes and select **Bombard coast**. A bombardment costs all remaining movement and one hex of supplies. The battery takes damage equal to fleet power. Batteries recover 4 strength per turn unless silenced. At zero strength, the guns stay silent through the following turn, then return at full strength. Land a second fleet immediately or move in next turn.
 
 ## Island economy
 
@@ -128,11 +174,17 @@ Manual combat is a real-time overhead fleet battle. Each side brings the survivi
 | Scroll, middle-drag | Zoom and pan |
 | Hold fire | Toggle automatic gunnery |
 | Full sail | Brief speed boost with a 14-second cooldown |
-| Repair | Restore up to 30 hull once per ship |
+| Repair | Restore up to 30 hull once per ship, or 55 with Carpenters |
 
 Try sending two ships in column across the enemy’s stern and routing a scout around the opposite flank. The arcs along each side show where guns can fire. A stern rake deals 1.8 times damage and a bow rake 1.4 times damage. Ships lead moving targets, so a timely course change can dodge a volley.
 
 A fast win earns 75 gold, 15 supplies and 20 XP. A manual win earns 150 gold, 35 supplies and 40 XP. Additional faction bonuses apply. Every 20 XP adds one power up to a bonus of 12. Each surviving hull gains the XP reward.
+
+### Battle reports
+
+After combat both captains can review the result, remaining hull, losses and victor’s rewards. Manual reports show individual ship damage, accuracy, sinking times and a timeline of estimated win chance. Each second the server recalculates fast-resolution odds from surviving ships, remaining hull, power and supplies. Positioning and tactics can change the outcome. Hover the chart to inspect the estimate. A fast battle records its opening odds and outcome only.
+
+The captain’s log keeps each participant’s five most recent reports. Reports do not pause multiplayer. If another battle is queued, the report button shows the time left to choose a battle mode.
 
 ## Design and tests
 
@@ -140,6 +192,8 @@ TypeScript shares the ship data, coordinates, movement rules and combat types ac
 
 - `src/world.ts` contains factions, fleet data, map generation and hex navigation.
 - `src/engine.ts` implements campaign orders, trading, AI and battle outcomes.
+- `src/strategy.ts` defines island specialties, defenses and fleet charters. `src/reports.ts` records battle snapshots and odds. `src/admiralty.ts` renders these screens.
+- `src/fleet.ts` renders the ship register and tabs. `src/refit.ts` defines the upgrade paths and costs.
 - `src/harbor.ts` renders the catalog, ship plans and staging controls. `src/resources.ts` supplies the inventory icons.
 - `src/colony.ts` simulates island population, mood, production, improvements and dockside repair. The server and browser share it, so the port screen always matches the turn result. `src/charts.ts` draws the port analytics.
 - `src/tactics.ts` simulates individual ships, turning, formations and gunnery. `src/helm.ts` manages selection and the tactical camera.
