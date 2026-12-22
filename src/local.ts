@@ -90,6 +90,7 @@ export class LocalSocket {
       code: r.code,
       host: r.seat,
       private: false,
+      finishedSeed: r.game.winner !== undefined && !r.game.practice ? r.game.seed : undefined,
       seats: [0, 1, 2, 3].map((i) => (i === r.seat ? { name: r.name, online: true } : null)),
       seat: r.seat,
       key: r.key,

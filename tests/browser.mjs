@@ -46,7 +46,49 @@ try {
   await click(drill,"mainMenu");
   await drill.locator('[data-menu="simulator"]').waitFor();
   assert.deepEqual(await drill.evaluate(()=>[localStorage.getItem("blackwake-saves"),localStorage.getItem("blackwake-local-index"),sessionStorage.getItem("seat")]),[null,null,null]);
+  assert.equal(await drill.evaluate(()=>localStorage.getItem("blackwake-honors")),null);
   await drill.close();
+
+  // Exercise the Pages transport with a completed local campaign, including seed zero.
+  const history = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  history.setDefaultTimeout(7000);
+  history.on("pageerror",e=>errors.push(e));
+  await history.route(url,async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,body:(await response.text()).replace("<html ", "<html data-offline ")});
+  });
+  await history.goto(url);
+  const choose = name=>history.tap('[data-menu="'+name+'"]');
+  await choose("new");
+  await history.tap(".campaignOptions summary");
+  await history.fill('[name="seed"]',"0");
+  await history.selectOption('[name="pace"]',"epic");
+  await choose("solo-2");
+  await history.waitForSelector('[data-act="multi"]');
+  await history.evaluate(()=>{
+    const key="blackwake-local-"+JSON.parse(sessionStorage.seat).code;
+    const saved=JSON.parse(localStorage.getItem(key));
+    saved.game.winner=2;
+    saved.game.turn=31;
+    localStorage.setItem(key,JSON.stringify(saved));
+  });
+  await history.reload();
+  await history.locator(".recordStats").waitFor();
+  await history.reload();
+  await click(history,"mainMenu");
+  await choose("honors");
+  await history.getByText(/Fastest win on turn 31/).waitFor();
+  assert.equal(await history.locator(".honor").count(),1);
+  await choose("replay-0");
+  assert.equal(await history.inputValue('[name="seed"]'),"0");
+  assert.equal(await history.inputValue('[name="pace"]'),"epic");
+  await choose("solo-1");
+  await history.waitForSelector('[data-act="multi"]');
+  assert.deepEqual(await history.evaluate(()=>{
+    const game=JSON.parse(localStorage.getItem("blackwake-local-"+JSON.parse(sessionStorage.seat).code)).game;
+    return [game.seed,game.turn,game.players[1].human,game.rules.pace];
+  }),[0,1,true,"epic"]);
+  await history.close();
   const gallery = await browser.newPage({
     viewport: { width: 390, height: 844 },
     isMobile: true,

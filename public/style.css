@@ -4681,3 +4681,10 @@ button.leaveExercise {position:absolute;top:78px;right:10px;background:#0b1b22eb
 .treasury table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;}
 .treasury th,.treasury td {text-align:right;font:12px Inter;padding:6px;border-bottom:1px solid var(--rule);}
 .treasury th {position:sticky;top:0;background:#10262e;color:var(--brass);}
+
+#menu .honor {border-top:1px solid var(--rule);padding:15px 0;}
+#menu .honor h3 {margin:6px 0;font-size:20px;}
+#menu .honor small {color:var(--muted);}
+#menu .honor strong {font-size:14px;color:var(--brass);}
+.recordStats {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;color:var(--ivory);font-size:13px;}
+.recordStats b {font-weight:500;padding:9px;background:#6babc217;border-left:2px solid #c7af7866;}

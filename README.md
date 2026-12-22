@@ -284,6 +284,10 @@ Click one of your ports to open its port screen. Overview and Analytics show pop
 
 Settlers work the port and eat one store per 20 people. They also supply crew, so recruiting shrinks the population and briefly lowers happiness. Efficiency is workforce × mood × garrison. A port short of hands, an unhappy population or a garrison below 30 morale produces less. Overcrowding, empty storehouses, recent conquest and enemy sails nearby lower the mood. Docked ships regain 4 hull per turn, plus 8 for each drydock level. Each fort level adds 10 crew to the cost of capturing the port. Rivals see the port and fort levels but never your population, mood or history.
 
+## Hall of Fame
+
+The title screen keeps the last 24 completed campaigns in this browser, separately from playable saves. Compare wins, final fleet sizes, ports, delivered cargo and naval victories. Reopening a recorded campaign does not add a duplicate. Select **Replay map** on a solo result to start a new game with the same seed and rules. Choose any faction or adjust the setup before sailing. Private matches omit the seed and practice battles are excluded.
+
 ## Battle simulator
 
 Select **Battle simulator** on the title screen. Assemble one to five ships on each side, assign a flag captain and choose crew experience. For manual battles, set a wind direction and use fog to reduce both sides’ firing range by 35%. Choose manual, Fog Salvo or fast resolution. Practice runs locally and never occupies a save slot. After the report, play a rematch or return to the title screen.

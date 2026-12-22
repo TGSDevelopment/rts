@@ -1,5 +1,6 @@
 // Title screen shown on a tab's first load and from the in-game menu.
 // It never talks to the server itself: every choice ends in launch(message, host).
+import {hall, honors} from "./honors.js";
 import {exerciseMenu} from "./exerciseMenu.js";
 import {soundSettings} from "./audio.js";
 import {options as settingsList,settings} from "./campaign.js";
@@ -34,6 +35,7 @@ type View =
   | "join"
   | "settings"
   | "help"
+  | "honors"
   | "simulator"
   | "roadmap";
 
@@ -202,6 +204,14 @@ function choose(act: string) {
       options.launch({type:"exercise",...Object.fromEntries(new FormData(setup))},here);
       return;
     }
+    case "replay": {
+      const v = honors()[n];
+      if (v?.seed === undefined) return;
+      Object.assign(form, v.rules, { seed: String(v.seed) });
+      go("new");
+      root().querySelector("details")?.setAttribute("open","");
+      return;
+    }
     case "solo":
       if(form.seed && (!/^\d{1,10}$/.test(form.seed)||Number(form.seed)>4294967295)){
         notice="Enter a map seed between 0 and 4294967295 or leave it blank.";
@@ -327,6 +337,7 @@ function draw() {
         item("new", "New campaign") +
         item("load", "Load campaign") +
         item("simulator","Battle simulator")+
+        item("honors","Hall of Fame")+
         '</div><div class="list">' +
         item("host", "Host a match") +
         item("join", "Join a match") +
@@ -336,6 +347,9 @@ function draw() {
         item("help", "How to play") +
         item("signin", "Sign in", "Captain accounts arrive in a later update", true) +
         "</div>";
+      break;
+    case "honors":
+      body = hall();
       break;
     case "simulator":
       body=exerciseMenu(form);

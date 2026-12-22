@@ -1,3 +1,4 @@
+import {record, result, summary as finalStats} from "./honors.js";
 import { playCues, liveCues, campaignCues, sound } from "./effects.js";
 import { initSound, battleMusic, soundSettings } from "./audio.js";
 import { phase } from "./weather.js";
@@ -110,6 +111,7 @@ type State = {
   seat: number;
   host: number;
   private: boolean;
+  finishedSeed?: number;
   key: string;
   code: string;
   seats: ({ name: string; online: boolean } | null)[];
@@ -412,7 +414,10 @@ function connect(first?: object) {
       );
     }
     if (g.duel) modal = "";
-    if (g.winner !== undefined) modal = "win";
+    if (g.winner !== undefined) {
+      modal = "win";
+      record(result(g,i,JSON.stringify([host,state.code,i]),state.finishedSeed));
+    }
     if (shipId && !selected()) {
       shipId = fleet(g, i)[0]?.id;
       if (modal === "manage" || modal === "automation") modal = "";
@@ -797,7 +802,8 @@ function panel() {
         }
         title = g.winner === i ? "Victory!" : "Campaign over";
         body =
-          hint(factions[g.winner!].name + " rule the archipelago.") +
+          hint(factions[g.winner!].name + " won on turn " + g.turn + " · " + objective(g).label) +
+          finalStats(result(g,i,"")!) +
           button("new", "New campaign", "gold wide") +
           button("multi", "Multiplayer", "wide") +
           button("mainMenu", "Main menu", "wide");

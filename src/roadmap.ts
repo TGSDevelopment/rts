@@ -365,6 +365,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "honors",
+    title: "Hall of Fame",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Compare the last 24 campaigns on this device and revisit your favorite maps.",
+    notes: [
+      "Review your fleet, ports, deliveries and battles after victory or defeat.",
+      "Replay a solo map with the original rules and choose a new faction.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",
