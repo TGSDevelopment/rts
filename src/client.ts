@@ -61,6 +61,9 @@ import {
   navigate,
   magnify,
 } from "./helm.js";
+import { LocalSocket } from "./local.js";
+// Static hosting (GitHub Pages) marks the page offline and runs the engine here.
+const offline = document.documentElement.hasAttribute("data-offline");
 // Server snapshots are immutable between orders. Hovering can reuse a flood fill.
 const reachCache = new WeakMap<Fleet, Map<number, number[]>>();
 function paths(g: Game, s: Fleet) {
@@ -149,7 +152,9 @@ function connect(first?: object) {
   const u = new URL(
     (location.protocol === "https:" ? "wss://" : "ws://") + host,
   );
-  socket = new WebSocket(u);
+  socket = offline
+    ? (new LocalSocket() as unknown as WebSocket)
+    : new WebSocket(u);
   socket.onopen = () => {
     connected = true;
     const resume = sessionStorage.getItem("seat");
@@ -625,6 +630,16 @@ function panel() {
                 : hint("Waiting for the host to start.")
               : "") +
             button("leave", "Leave for solo game", "wide");
+        } else if (offline) {
+          title = "Multiplayer";
+          body =
+            hint(
+              "This web version plays solo against computer captains and saves in your browser.",
+            ) +
+            hint(
+              "For a private match with friends, download the source and run <b>npm run host</b>. The README explains how.",
+            ) +
+            button("new", "New solo campaign", "gold wide");
         } else {
           title = "Multiplayer";
           body =

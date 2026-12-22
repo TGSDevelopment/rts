@@ -36,6 +36,10 @@ const files: Record<string, string> = {
       "table.js",
       "colony.js",
       "charts.js",
+      "local.js",
+      "engine.js",
+      "sight.js",
+      "tactics.js",
     ].map(
       (f) => ["/" + f, "dist/src/" + f],
     ),

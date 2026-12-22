@@ -50,8 +50,8 @@ export function insidePaper(x: number, y: number) {
 }
 const desk = new Image(),
   etchings = new Image();
-desk.src = "/desk.png";
-etchings.src = "/etchings.png";
+desk.src = "desk.png";
+etchings.src = "etchings.png";
 export const paperAssets = Promise.all([desk.decode(), etchings.decode()]);
 export function paper(c: CanvasRenderingContext2D) {
   const b = deskBounds();

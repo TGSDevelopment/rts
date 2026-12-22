@@ -13,6 +13,12 @@ npm start
 
 Open [Blackwake](http://localhost:3000). On Windows you can also double-click **Play.cmd**. Choose Solo for local play or Host for a private network match. The first launch needs an internet connection for the packages. The game serves the artwork and fonts locally.
 
+## Play in the browser
+
+The web version at [tgsdevelopment.github.io/rts](https://tgsdevelopment.github.io/rts/) needs no install. It runs the full engine in the page for solo campaigns against computer captains. **Game menu → Resume saved game** reopens up to six recent campaigns stored in that browser. Multiplayer needs the Node server described below.
+
+Every push to `main` runs the tests and redeploys the site through `.github/workflows/pages.yml`. Run `npm run pages` to build the same static site into `site/`.
+
 ## Invite friends
 
 1. One player runs `npm run host` after `npm ci`. This starts the server on all network interfaces. Use a trusted LAN or a shared private VPN. Keep that terminal open.

@@ -1,11 +1,11 @@
 @font-face {
   font-family: Inter;
-  src: url(/body.woff2);
+  src: url(body.woff2);
   font-weight: 400 500;
 }
 @font-face {
   font-family: Cinzel;
-  src: url(/title.woff2);
+  src: url(title.woff2);
   font-weight: 700;
 }
 :root {
@@ -274,7 +274,7 @@ article,
 }
 .hullIcon {
   display: block;
-  background: url(/overhead.png) no-repeat;
+  background: url(overhead.png) no-repeat;
   background-size: 200% 200%;
   width: 43px;
   height: 43px;
@@ -486,7 +486,7 @@ label {
   margin: 10px 0;
 }
 .islandPic {
-  background: url(/coasts.png) no-repeat;
+  background: url(coasts.png) no-repeat;
   background-size: 200% 200%;
   width: 150px;
   height: 149px;
@@ -531,7 +531,7 @@ article.port h1 {
   width: 132px;
   height: 131px;
   margin: -14px -8px -14px -14px;
-  background: url(/coasts.png) no-repeat;
+  background: url(coasts.png) no-repeat;
   background-size: 200% 200%;
 }
 .tiles {

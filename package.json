@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc",
     "host": "npm run build && node dist/src/server.js --lan",
+    "pages": "npm run build && node scripts/pages.mjs",
     "test:browser": "npm run build && node tests/browser.mjs",
     "start": "npm run build && node dist/src/server.js",
     "test": "npm run build && node --test dist/tests/*.js"

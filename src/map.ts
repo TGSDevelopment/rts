@@ -38,7 +38,7 @@ let ctx = canvas.getContext("2d", { alpha: false })!;
 const TAU = Math.PI * 2;
 function img(src: string) {
   const a = new Image();
-  a.src = "/" + src + ".png";
+  a.src = src + ".png";
   return a;
 }
 const islands = img("coasts"),
