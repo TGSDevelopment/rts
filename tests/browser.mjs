@@ -10,8 +10,11 @@ app.listen(0, "127.0.0.1");
 await once(app, "listening");
 const url = "http://127.0.0.1:" + app.address().port;
 const errors = [];
-async function player(width, height) {
-  const page = await browser.newPage({ viewport: { width, height } });
+async function player(width, height, options = {}) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    ...options,
+  });
   page.setDefaultTimeout(7000);
   page.on("pageerror", (e) => errors.push(e));
   await page.goto(url);
@@ -26,6 +29,35 @@ function click(page, act) {
   return page.click('[data-act="' + act + '"]');
 }
 try {
+  const phone = await player(390, 844, {
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+  });
+  const chart = phone.locator("#chart");
+  async function tapTile(cell) {
+    assert.deepEqual(await chart.boundingBox(), {
+      x: 0,
+      y: 0,
+      ...phone.viewportSize(),
+    });
+    const { x, y } = await phone.evaluate(
+      async (p) => (await import("/map.js")).screen(p),
+      cell,
+    );
+    await phone.touchscreen.tap(x, y);
+  }
+  await tapTile(1295);
+  await phone.locator(".ship").getByText("Windrunner").waitFor();
+  await phone.setViewportSize({ width: 844, height: 390 });
+  await phone.waitForFunction(() => {
+    const canvas = document.querySelector("#chart");
+    return canvas.width > canvas.height;
+  });
+  await tapTile(1053);
+  await phone.locator("article").getByText("Blackwater Cove").first().waitFor();
+  await phone.close();
+
   const refit = await player(1280, 720);
   const panelAction = (key) =>
     refit
