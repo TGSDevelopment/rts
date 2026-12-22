@@ -397,6 +397,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "title-detail",
+    title: "From campaign to combat",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Review your campaign rules and compare squadrons before battle.",
+    notes: [
+      "New title screen controls, clearer faction choices and larger touch targets.",
+      "Watch squadron power and hull totals update as you choose ships, officers and training.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

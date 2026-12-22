@@ -1,6 +1,21 @@
-import { specs } from "./world.js";
+import { exercise } from "./exercise.js";
+import { stats, specs } from "./world.js";
 import { roster, officers } from "./captains.js";
 
+// Use the actual practice fleets so XP and flagship bonuses match the battle.
+export function refreshExercise(form: HTMLFormElement) {
+  const setup = Object.fromEntries(new FormData(form));
+  const {ships} = exercise(setup);
+  const summary = form.querySelector<HTMLElement>(".matchup")!;
+  summary.innerHTML = ships.map((ship,i) => {
+    const n=ship.members.length, {hp,power}=stats(ship);
+    const captain = ship.members[0].captain;
+    form.querySelectorAll(".officerEffect")[i].textContent = captain ? officers[captain].effect : "";
+    return `<div><small>${i ? "Red · Rival" : "Blue · You"}</small>
+      <strong>${n} ${n===1?"ship":"ships"}</strong>
+      <span>${hp} hull · ${power} power</span></div>`;
+  }).join("");
+}
 export function exerciseMenu(form: Record<string, string>) {
   const select = (
     key: string,
@@ -12,9 +27,9 @@ export function exerciseMenu(form: Record<string, string>) {
   const designs = Object.entries(specs).map(([k, s]) => [k, s.name]);
   const group = (
     side: number,
-  ) => `<details class="campaignOptions" ${side === 0 ? "open" : ""}><summary>${side === 0 ? "Blue squadron · You" : "Red squadron · Computer"}</summary>
+  ) => `<details class="campaignOptions squadron" ${side === 0 || matchMedia("(min-width: 960px)").matches ? "open" : ""}><summary>${side === 0 ? "Blue squadron · You" : "Red squadron · Computer"}</summary>
  ${Array.from({ length: 5 }, (_, j) => select("hull" + side + j, j ? "Ship " + (j + 1) : "Flagship", j ? [["", "Empty"], ...designs] : designs, !j ? (side ? "frigate" : "brig") : j === 1 ? (side ? "scout" : "brig") : "")).join("")}
- ${select("officer" + side, "Flag captain", [["", "Unassigned"], ...roster.map((k) => [k, officers[k].name])], "")}
+ ${select("officer" + side, "Flag captain", [["", "Unassigned"], ...roster.map((k) => [k, officers[k].name])], "")}<p class="officerEffect"></p>
  ${select(
    "experience" + side,
    "Crew experience",
@@ -22,7 +37,7 @@ export function exerciseMenu(form: Record<string, string>) {
    "0",
  )}</details>`;
   return `<h2>Battle simulator</h2><p>Assemble two squadrons, then choose manual, Fog Salvo or fast resolution. Practice never alters a campaign.</p>
- <form data-submit="exercise">${group(0)}${group(1)}
+ <form data-submit="exercise"><div class="matchup" aria-live="polite"></div><div class="drillSides">${group(0)}${group(1)}</div>
  <details class="campaignOptions"><summary>Conditions · Manual battles</summary>
  ${select(
    "wind",

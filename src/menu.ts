@@ -1,11 +1,11 @@
 // Title screen shown on a tab's first load and from the in-game menu.
 // It never talks to the server itself: every choice ends in launch(message, host).
 import {hall, honors} from "./honors.js";
-import {exerciseMenu} from "./exerciseMenu.js";
+import {exerciseMenu, refreshExercise} from "./exerciseMenu.js";
 import {soundSettings} from "./audio.js";
 import {options as settingsList,settings} from "./campaign.js";
 import { factions } from "./world.js";
-import { esc, help } from "./ui.js";
+import { esc, help, icon } from "./ui.js";
 import { table } from "./table.js";
 import {
   entries,
@@ -116,6 +116,11 @@ export function initMenu(o: Options) {
     const field = e.target as HTMLInputElement;
     if (!field.name) return;
     form[field.name] = field.value;
+    if (view === "simulator" && field.form) refreshExercise(field.form);
+    if (view === "new") {
+      const summary = node.querySelector(".ruleSummary");
+      if (summary) summary.textContent = rulesSummary();
+    }
     if (field.name === "name") store.set("blackwake-name", field.value.trim());
   });
   node.addEventListener("submit", (e) => {
@@ -271,8 +276,12 @@ function choose(act: string) {
   }
 }
 
+const menuMark: Record<string,string> = {
+  continue:"next",new:"fleet",load:"log",simulator:"sword",honors:"crown",
+  host:"ports",join:"multi",roadmap:"routes",settings:"settings",help:"help",signin:"hp"
+};
 const item = (act: string, label: string, note = "", disabled = false) =>
-  `<button class="item" data-menu="${act}"${disabled ? " disabled" : ""}><span>${label}</span>${note ? "<small>" + note + "</small>" : ""}</button>`;
+  `<button class="item" data-menu="${act}"${disabled ? " disabled" : ""}>${icon(menuMark[act])}<span>${label}</span>${note ? "<small>" + note + "</small>" : ""}</button>`;
 const field = (name: string, label: string, value: string, extra = "") =>
   `<label>${label}<input name="${name}" value="${esc(value)}" ${extra}></label>`;
 const pennant = (seat: number) =>
@@ -282,13 +291,17 @@ const choice = (act: string, label: string, on: boolean) =>
 const remote =
   "<p>This browser edition plays solo against computer captains. To sail with friends, download the source and run <b>npm run host</b>. The README explains how.</p>";
 
+function rulesSummary() {
+  const r=settings(form);
+  return [settingsList.difficulty[r.difficulty],settingsList.goal[r.goal],r.economy === "advanced" ? "Advanced economy" : "Standard economy"].join(" · ");
+}
 function campaignOptions(){
  const labels={difficulty:"Rival difficulty",economy:"Economy",events:"Story events",goal:"Victory",pace:"Production pace",density:"Island density",weather:"Storms",resources:"Starting reserves"};
  const chosen=settings(form);
  const controls=(Object.keys(labels) as (keyof typeof labels)[]).map(key=>
    `<label>${labels[key]}<select name="${key}">${Object.entries(settingsList[key]).map(([id,label])=>`<option value="${id}" ${chosen[key]===id?"selected":""}>${label}</option>`).join("")}</select></label>`
  ).join("");
- return `<details class="campaignOptions" ${notice?"open":""}><summary>Campaign rules &amp; map seed</summary>${controls}
+ return `<details class="campaignOptions" ${notice?"open":""}><summary>Campaign rules &amp; map seed<span class="ruleSummary">${rulesSummary()}</span></summary>${controls}
  ${field("seed","Map seed",form.seed??"",'placeholder="Random" inputmode="numeric" maxlength="10"')}
  <p>Cadet rivals expand slowly. Admirals found ports more often, field larger fleets and avoid poor odds. All captains start with the same reserves. Production pace affects ships and crew. Eliminate every rival to win under any rule.</p></details>`;
 }
@@ -296,7 +309,7 @@ function roadmapNote() {
   const news = unseen()?.length;
   return news
     ? news + (news === 1 ? " update" : " updates") + " since your last visit"
-    : "Latest: " + latest().title;
+    : "Latest · " + latest().title;
 }
 // Pause the title gallery while the archive is open.
 function chartRoadmap() {
@@ -444,6 +457,10 @@ function draw() {
     body +
     "</div>";
   deck.classList.toggle("sub", view !== "main");
+  const changed = deck.getAttribute("data-view") !== view;
+  deck.setAttribute("data-view",view);
+  if (changed) deck.scrollTop = 0;
+  if (view === "simulator") refreshExercise(deck.querySelector("form")!);
   root().querySelector(".edition")!.textContent = options.offline
     ? "Browser edition. Campaigns save on this device."
     : "Connected to " + location.host;

@@ -3634,53 +3634,45 @@ article.debrief {
   }
 }
 #menu .list {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding-left: 22px;
-  margin-left: -22px;
+  display: grid;
+  gap: 3px;
 }
 #menu .list + .list {
-  margin-top: 20px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
 }
 #menu .item {
+  display: grid;
+  grid-template-columns: 22px minmax(0,1fr);
+  gap: 2px 13px;
+  justify-items: start;
   position: relative;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  padding: 6px 0;
+  text-align: left;
+  white-space: normal;
+  padding: 7px 10px;
+  min-height: 40px;
+  border: 1px solid transparent;
   background: none;
-  border: 0;
-  font:
-    22px/1.25 Georgia,
-    serif;
-  color: rgb(237 232 217 / 0.86);
-  text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
-  transition:
-    color 0.15s,
-    transform 0.2s;
+  font: 21px/1.2 Georgia,serif;
+  text-shadow: 0 2px 6px #000;
 }
-#menu .item::before {
-  content: "";
-  position: absolute;
-  left: -22px;
-  top: 20px;
-  width: 13px;
-  height: 1px;
-  background: var(--brass);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.2s;
+#menu .item svg {
+  color: var(--brass);
+  stroke-width: 1.55;
 }
-#menu .item:enabled:hover,
-#menu .item:focus-visible {
+#menu .item small { grid-column: 2; }
+#menu .list:first-child .item:first-child {
+  border-color: #ebce8c66;
+  background: linear-gradient(90deg,#a27a393d,#60553713);
+  box-shadow: inset 3px 0 var(--brass);
+  color: #ffeac3;
+}
+#menu .item:is(:enabled:hover,:focus-visible) {
+  box-shadow: inset 3px 0 #ffde9b;
+  border-color: var(--brass);
   color: #fff6dc;
-  background: none;
-  transform: translateX(6px);
-}
-#menu .item:enabled:hover::before,
-#menu .item:focus-visible::before {
-  transform: scaleX(1);
+  background: linear-gradient(90deg,#ad823f57,#6c542528);
 }
 #menu .item small,
 #menu .pick small {
@@ -3699,10 +3691,6 @@ article.debrief {
 #menu :focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 3px;
-}
-/* Menu entries show focus with the brass dash and brighter type instead of a box. */
-#menu .item:focus-visible {
-  outline: none;
 }
 #menu .back {
   padding: 4px 0;
@@ -4688,3 +4676,202 @@ button.leaveExercise {position:absolute;top:78px;right:10px;background:#0b1b22eb
 #menu .honor strong {font-size:14px;color:var(--brass);}
 .recordStats {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;color:var(--ivory);font-size:13px;}
 .recordStats b {font-weight:500;padding:9px;background:#6babc217;border-left:2px solid #c7af7866;}
+
+/* Shared interaction details */
+:root { color-scheme: dark; }
+:where(button,summary,select,input) { touch-action: manipulation; }
+:where(button,summary,input,select,[tabindex]):focus-visible {
+  outline: 2px solid #ffe2a3;
+  outline-offset: 2px;
+}
+button:enabled:active { filter: brightness(1.18); }
+button:disabled { opacity: .61; }
+button.gold {
+  background: linear-gradient(#f1d79d,#ceab6e);
+  border-color: #fee3b2 #bb9556 #b28b4c #e7c888;
+  box-shadow: inset 0 0 0 2px #fae7b948, 0 2px 5px #030d1450;
+  color: #16212a;
+}
+button.gold:enabled:hover { background: linear-gradient(#ffedc2,#e1bd79); }
+button.gold:disabled { box-shadow: none; filter: saturate(.55); }
+select, input:not([type=range]) {
+  font-family: Inter,sans-serif;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+:is(input,select):focus { border-color: var(--brass); }
+@media (prefers-reduced-motion: reduce) {
+  button, summary { transition: none !important; }
+}
+
+/* The painted title screen and campaign folios */
+#menu .deck { width: 100%; scrollbar-width: thin; }
+#menu .deck:not(.sub) { max-width: 342px; margin-top: clamp(12px,3.6vh,38px); }
+#menu .deck.sub {
+  max-width: 460px;
+  margin-top: 18px;
+  border: 1px solid #d1b68066;
+  border-top: 2px solid var(--brass);
+  background: linear-gradient(135deg,#162e34f7,#06161bf0);
+  box-shadow: inset 0 0 0 4px #06191b, inset 0 0 0 5px #d7c39124, 0 10px 36px #020e1559;
+}
+#menu .back {
+  min-height: 38px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.25px;
+  color: var(--brass);
+  margin: -6px 0 6px;
+}
+#menu .view h2 { font: 700 23px/1.2 Cinzel,Georgia,serif; color: #ffebc3; }
+#menu .deck.sub label { line-height: 1.4; }
+#menu .deck.sub :is(input:not([type=range]),select) {
+  margin-top: 5px;
+  min-height: 42px;
+  border: 1px solid #91a9a861;
+  box-shadow: inset 0 2px 6px #02090d80;
+  background-color: #071a20;
+  color: var(--ivory);
+}
+#menu .deck.sub .campaignOptions {
+  padding: 0 12px;
+  border: 1px solid #c5b7874a;
+  background: #06161c66;
+}
+#menu .campaignOptions[open] { padding-bottom: 6px; }
+#menu .campaignOptions summary { line-height: 1.4; }
+#menu .campaignOptions summary:hover { color: #ffedb8; }
+#menu .campaignOptions[open] > summary { border-bottom: 1px solid var(--rule); }
+#menu .ruleSummary {
+  display: block;
+  margin: 4px 0 0 16px;
+  font-size: 12px;
+  color: #c2d5d3;
+  line-height: 1.45;
+}
+#menu .campaignOptions label { grid-template-columns: minmax(0,1fr) minmax(0,58%); }
+#menu .choices { gap: 5px; }
+#menu .pick {
+  padding: 13px;
+  border: 1px solid #cec19332;
+  background: linear-gradient(95deg,#42717425,#06141a59);
+  color: #fbe9c4;
+}
+#menu .pick:hover { border-color: var(--brass); }
+#menu .pick::after { content: "›"; margin-left: auto; font: 22px Georgia; color: var(--brass); }
+#menu .pick span { min-width: 0; overflow-wrap: anywhere; }
+#menu .honor {
+  padding: 16px;
+  margin-top: 14px;
+  background: linear-gradient(140deg,#20404a77,#08171f);
+  border: 1px solid var(--rule);
+}
+#menu .honor h3 { font: 20px Georgia; letter-spacing: normal; text-transform: none; }
+#menu .honor button { color: var(--brass); }
+#menu .segments button { white-space: normal; min-height: 44px; }
+#menu .deck .officerEffect { color: var(--mint); margin: 3px 0 12px; }
+#menu .officerEffect:empty { display: none; }
+#menu .squadron:first-child summary { color: #a3dafa; }
+#menu .squadron:nth-child(2) summary { color: #ffb7a1; }
+.matchup {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 6px;
+  text-align: center;
+  margin: 14px 0;
+}
+.matchup > div {
+  --side: #8acef2;
+  padding: 13px 4px;
+  border-top: 2px solid var(--side);
+  background: linear-gradient(#27597761,#12253280);
+}
+.matchup > div + div {
+  --side: #fcad94;
+  background: linear-gradient(#823d3452,#33212461);
+}
+.matchup small { color: var(--side); line-height: 1.4; }
+.matchup strong { display: block; margin: 6px 0; font: 19px Georgia; overflow-wrap: anywhere; }
+.matchup span { font: 12px/1.5 Inter,sans-serif; color: #c7d6d4; }
+article[data-panel=battle] {
+  width: min(515px,95vw);
+  background: linear-gradient(#06161bc4,#0b1e25 160px),url(paintings/broadside.webp) center top/100% auto no-repeat;
+}
+.battleChoice {
+  width: 100%;
+  min-height: 66px;
+  justify-content: flex-start;
+  margin: 4px 0;
+  padding: 12px 15px;
+  gap: 16px;
+  text-align: left;
+  white-space: normal;
+  color: #ffe7b7;
+  font: 18px Georgia;
+  background: linear-gradient(100deg,#365c5e66,#1635444d);
+}
+.battleChoice small { font: 12px/1.5 Inter,sans-serif; letter-spacing: 0; text-transform: none; color: #c6d6d6; margin-top: 4px; }
+.battleChoice svg { flex: none; width: 24px; height: 24px; color: var(--brass); }
+#deadline:empty { display: none; }
+@media (min-width: 960px) {
+  #menu .deck[data-view=simulator] { max-width: min(72vw,798px); }
+  #menu [data-view=simulator] .view>p { max-width: none; }
+  #menu .drillSides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 12px; }
+  #menu .drillSides .campaignOptions { margin: 0; }
+  #menu .drillSides .campaignOptions select { margin-top: 0; }
+}
+@media (max-height: 780px) and (orientation: landscape) {
+  #menu .helm { padding-block: 20px; }
+  #menu .item { min-height: 36px; padding-block: 5px; font-size: 19px; }
+  #menu .list + .list { padding-top: 5px; margin-top: 5px; }
+  #menu .mark::after { display: none; }
+}
+@media (orientation: portrait) {
+  #menu .mark { text-shadow: 0 1px 8px #000; }
+  #menu .deck:not(.sub) { max-width: 480px; margin-top: 12px; }
+  #menu .list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px; }
+  #menu .list + .list { margin-top: 6px; padding-top: 6px; }
+  #menu .item { grid-template-columns: 17px minmax(0,1fr); gap: 2px 7px; padding: 6px; font-size: clamp(15px,4.35vw,20px); min-height: 46px; }
+  #menu .item svg { width: 17px; height: 17px; }
+  #menu .item small { font-size: 13px; line-height: 1.25; }
+  #menu .helm:has(.sub) { padding-top: 6dvh; background: linear-gradient(#031319c9,transparent 80%,#05181f); }
+  #menu .helm:has(.sub) .mark p, #menu .helm:has(.sub) .mark::after { display: none; }
+  #menu .helm:has(.sub) .mark h1 { font-size: 33px; }
+  #menu .deck.sub { max-width: 100%; margin-top: 13px; }
+}
+@media (max-width: 500px) {
+  #menu .campaignOptions label { grid-template-columns: minmax(0,1fr); gap: 0; }
+  #menu .deck.sub :is(input:not([type=range]),select) { font-size: 16px; min-height: 44px; }
+  #menu .back { min-height: 44px; }
+  #menu .view h2 { font-size: 21px; }
+  #menu .pick { padding: 11px 9px; gap: 10px; }
+  #menu .pick small { font-size: 12px; }
+  #menu .edition { font-size: 11px; }
+  article[data-panel=battle] { padding: 16px; }
+  .battleChoice { font-size: 17px; gap: 12px; padding: 10px 12px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #menu .helm { padding: 8px 16px 10px; }
+  #menu .helm:has(.sub) .mark { display: none; }
+  #menu .deck.sub { margin: 0; padding-top: 10px; max-width: min(75vw,550px); }
+  #menu .list { grid-template-columns: 1fr 1fr; }
+  #menu .deck:not(.sub) { max-width: min(75vw,480px); margin-top: 8px; }
+  #menu .item { font-size: 16px; min-height: 40px; gap: 0 7px; }
+  #menu .item:has(small) { grid-column: 1/-1; }
+  #menu .mark p { display: none; }
+  #menu .edition { padding-top: 3px; }
+}
+
+.engagement span { display: block; }
+@media (min-width:960px) {
+  #menu .helm:has(.sub) { padding-block: 4vh; }
+  #menu .helm:has(.sub) .mark h1 { font-size: 44px; }
+  #menu .helm:has(.sub) .mark::after, #menu .helm:has(.sub) .mark p { display: none; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #menu .tide { background: linear-gradient(90deg,#06161bf5 0%,#071a21cf 44%,transparent 74%); }
+}
+@media (pointer:coarse) {
+  #menu .deck.sub button { min-height:44px; }
+  :is(#menu .deck,article) input[type=range] { min-height:32px; }
+}

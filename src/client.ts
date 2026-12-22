@@ -560,35 +560,25 @@ function panel() {
       el("overlay").innerHTML = fogSalvo(d.salvo, ships.indexOf(me), enemy,!!g.practice);
       return;
     }
-    title = g.practice?"Practice · Battle stations":"Battle stations";
+    title = g.practice ? "Practice · Battle stations" : "Battle stations";
     locked = true;
-    body =
-      "<center>" +
-      ships.map((v) => v.name + " (" + v.members.length + ")").join(" ⚔ ") +
-      "</center>";
-    if (me)
-      body +=
-        hint("Fast victory chance · " + odds(me, enemy) + "%") +
-        (g.practice?hint("Practice only. Wind and visibility apply to manual battles."):hint(
-          "Command in real time or fight on a hidden grid for 150 gold, 35 supplies and 40 XP before bonuses. Either captain can choose.",
-        )) +
-        button("manual", "Command in real time", "gold wide") +
-        hint(
-          "Use wind and broadsides. Highest share of starting hull wins at time.",
-        ) +
-        button("salvo", "Fog Salvo · Hidden grid", "wide") +
-        hint(
-          "Smaller fleets fire first with an extra flare. Three ships afloat earn a third shot.",
-        ) +
-        button(
-          "fast",
-          d.fast.includes(i) ? "Waiting for opponent…" : "Fast resolve",
-          "wide",
-          "",
-          d.fast.includes(i),
-        );
-    else body += hint("Waiting for the captains to decide.");
-    if(g.practice)body+=button("mainMenu","Exit practice","wide");
+    body = '<div class="matchup engagement">' + ships.map(v => {
+      const n = v.members.length, t = stats(v);
+      return `<div><small>${v.owner === i ? "Your fleet" : g.practice ? "Computer" : esc(factions[v.owner].name)}</small>
+        <strong>${esc(v.name)}</strong><span>${n} ${n===1?"ship":"ships"} · ${t.hp} hull</span><span>${t.power} power</span></div>`;
+    }).join("") + "</div>";
+    if (me) {
+      const mode = (act: string, mark: string, label: string, description: string, disabled = false) =>
+        button(act,icon(mark)+"<span>"+label+"<small>"+description+"</small></span>","battleChoice","",disabled);
+      body += hint(g.practice
+        ? "Practice only. Wind and visibility apply to manual battles."
+        : "Manual and Fog Salvo victories earn 150 gold, 35 supplies and 40 XP before bonuses. Either captain can choose.") +
+        mode("manual","sword","Command in real time","Use wind and broadsides. Keep the highest share of starting hull when time runs out.") +
+        mode("salvo","target","Fog Salvo · Hidden grid","Smaller fleets fire first with an extra flare. Three ships afloat earn a third shot.") +
+        mode("fast","next",d.fast.includes(i) ? "Waiting for opponent…" : "Fast resolve",
+          "Estimated chance of victory · " + odds(me,enemy) + "%",d.fast.includes(i));
+    } else body += hint("Waiting for the captains to decide.");
+    if (g.practice) body += button("mainMenu","Exit practice","wide");
     body += '<center id="deadline"></center>';
   } else
     switch (modal) {
@@ -970,7 +960,7 @@ function panel() {
       ? document.activeElement.dataset.act
       : null;
   el("overlay").innerHTML = title
-    ? '<div class="veil"><article' +
+    ? '<div class="veil"><article data-panel="' + (g?.duel ? "battle" : esc(modal)) + '"' +
       (wide
         ? modal === "manage"
           ? ' class="port navy"'

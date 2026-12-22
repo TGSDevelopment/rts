@@ -34,8 +34,15 @@ try {
   drill.on("pageerror",e=>errors.push(e));
   await drill.goto(url);
   await drill.tap('[data-menu="simulator"]');
+  const preview = drill.locator(".matchup > div").first();
+  assert.match(await preview.innerText(), /52 power/);
   await drill.selectOption('[name="hull00"]',"line");
+  const power = async () => Number((await preview.innerText()).match(/(\d+) power/)[1]);
+  const baseline = await power();
+  assert.ok(baseline > 52);
   await drill.selectOption('[name="officer0"]',"nelson");
+  assert.equal(await power(),baseline+5);
+  await drill.getByText(/faster reload/).waitFor();
   await drill.tap('form[data-submit="exercise"] button');
   await click(drill,"fast");
   await drill.locator(".debrief").waitFor();
@@ -124,6 +131,7 @@ try {
   await gallery.selectOption('[name="economy"]',"advanced");
   await gallery.selectOption('[name="pace"]',"fast");
   await gallery.fill('[name="seed"]',"12345");
+  await gallery.locator(".ruleSummary").filter({hasText:"Deliver 1,000 stores"}).waitFor();
   await gallery.tap('[data-menu="solo-0"]');
   await click(gallery,"menu");
   await gallery.getByText(/Production Fast/).waitFor();
