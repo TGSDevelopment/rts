@@ -207,6 +207,7 @@ export type Project = {
 export type Port = {
   yard?:Project[];
   training?:Project[];
+  governor?:{reserve:number;kind:Kind;quota:number;floor:number};
   lastJob?:number;
   overtime?:number;
   imports?:{turn:number;from:number;cargo:number}[];
@@ -329,6 +330,9 @@ export type Order = {
   type: string;
   enabled?: boolean;
   threshold?: number;
+  reserve?:number;
+  quota?:number;
+  floor?:number;
   id?: number;
   target?: number;
   kind?: Kind;

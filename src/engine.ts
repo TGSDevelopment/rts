@@ -101,7 +101,7 @@ import {
   workOrder,
   works,
 } from "./colony.js";
-import {build,train,captureYard,produce,manage} from "./production.js";
+import {build,train,captureYard,produce,manage,appoint,govern} from "./production.js";
 import {settings, campaignWinner} from "./campaign.js";
 export function create(seed: number, humans: number[], custom?:unknown) {
   const rules=settings(custom);
@@ -535,6 +535,10 @@ export function order(g: Game, i: number, a: Order) {
       }
     }
     return;
+  }
+  if(a.type==="governor"){
+    requireRule(o&&o.owner===i&&!o.siege);
+    return appoint(o,a);
   }
   if (a.type === "defense") {
     requireRule(o && o.owner === i);
@@ -1021,6 +1025,7 @@ function nextEncounter(g: Game) {
     s.mp = stats(s).speed;
   }
   resolveSieges(g);
+  for(const o of g.ports)if(o.governor)govern(g,o,msg=>log(g,msg,o.owner));
   forecast(g);
   // A fleet which used its last move can launch with the new turn's allowance.
   for (const s of [...g.ships])

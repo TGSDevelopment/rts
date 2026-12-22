@@ -119,3 +119,36 @@ test("siege freezes private production and capture transfers damaged hulls but n
   assert.equal(job.progress, Math.floor(progress * 0.75));
   assert.equal(o.training, undefined);
 });
+
+test("governors count ships and crews in all queues, respect gold floors and stop on request", () => {
+  const { g, p, o } = setup(),
+    other = g.ports[1];
+  Object.assign(other, { owner: 0, level: 2, pop: 80 });
+  upgradeSave(g);
+  const act = {
+    type: "governor",
+    id: o.p,
+    kind: "trade" as const,
+    reserve: 50,
+    quota: 2,
+    floor: 250,
+  };
+  assert.throws(() => order(g, 1, act));
+  assert.throws(() => order(g, 0, { ...act, quota: -1 }));
+  assert.throws(() => order(g, 0, { ...act, kind: "line" }));
+  order(g, 0, act);
+  order(g, 0, { ...act, id: other.p });
+  p.crew = 50;
+  p.gold = 0;
+  next(g);
+  assert.equal(o.yard?.length ?? 0, 0);
+  p.gold = 1000;
+  next(g);
+  assert.equal(o.yard?.length, 1);
+  assert.equal(o.training?.length, 1);
+  assert.equal(other.yard, undefined);
+  assert.equal(other.training, undefined);
+  order(g, 0, { type: "governor", id: o.p, enabled: false });
+  assert.equal(o.governor, undefined);
+  assert.equal(o.yard?.length, 1);
+});

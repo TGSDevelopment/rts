@@ -11,6 +11,9 @@ import {
   specs,
   stats,
   vessel,
+  ports,
+  fleet,
+  type Order,
 } from "./world.js";
 import {
   berth,
@@ -71,14 +74,17 @@ export function productivity(g: Game, o: Port) {
     supply = network(g, o);
   const labor = Math.round(30 * (1 - efficiency(o).workforce));
   const mood = (o.happy ?? 60) < 40 ? 15 : 0;
-  const pace={standard:1,fast:2,epic:.75,marathon:.5}[g.rules?.pace??"standard"];
+  const pace = { standard: 1, fast: 2, epic: 0.75, marathon: 0.5 }[
+    g.rules?.pace ?? "standard"
+  ];
   const rate = (facility: number) =>
     o.siege
       ? 0
       : Math.max(
           1,
           Math.round(
-            ((base + supply.bonus + facility) * (100 - labor - mood) * pace) / 100,
+            ((base + supply.bonus + facility) * (100 - labor - mood) * pace) /
+              100,
           ),
         );
   return {
@@ -187,6 +193,7 @@ export function captureYard(o: Port) {
     j.progress = Math.floor(j.progress * 0.75);
     delete j.fleet;
   }
+  delete o.governor;
   delete o.training;
   delete o.imports;
 }
@@ -251,5 +258,72 @@ export function produce(g: Game, o: Port, report: (message: string) => void) {
       );
     }
     list.shift();
+  }
+}
+
+// Targets are empire-wide. Include pending jobs before the next governor acts.
+export function appoint(o: Port, a: Order) {
+  if (a.enabled === false) {
+    delete o.governor;
+    return;
+  }
+  const { reserve, kind, quota, floor } = a;
+  if (
+    typeof reserve !== "number" ||
+    !Number.isInteger(reserve) ||
+    reserve < 0 ||
+    reserve > 500 ||
+    typeof floor !== "number" ||
+    !Number.isInteger(floor) ||
+    floor < 0 ||
+    floor > 5000 ||
+    typeof quota !== "number" ||
+    !Number.isInteger(quota) ||
+    quota < 0 ||
+    quota > 30 ||
+    !kind ||
+    !canBuild(o, kind) ||
+    (!quota && !reserve)
+  )
+    throw Error(
+      "Choose a valid reserve or ship target and an unlocked design.",
+    );
+  o.governor = { reserve, kind, quota, floor };
+}
+export function govern(g: Game, o: Port, report: (text: string) => void) {
+  const policy = o.governor;
+  if (!policy || o.siege) return;
+  const i = o.owner,
+    p = g.players[i],
+    { reserve, kind, quota, floor } = policy;
+  const local = ports(g, i);
+  const ordered = local.flatMap((port) => port.yard ?? []);
+  const graduating = local
+    .flatMap((port) => port.training ?? [])
+    .reduce((n, j) => n + j.crew, 0);
+  const committed = ordered.reduce((n, j) => n + j.crew, 0);
+  const afloat = fleet(g, i)
+    .flatMap((v) => v.members)
+    .filter((h) => h.kind === kind).length;
+  const underway = ordered
+    .flatMap((j) => j.kinds ?? [])
+    .filter((k) => k === kind).length;
+  const needShip =
+    afloat + underway < quota && canBuild(o, kind) && !o.yard?.length;
+  const cost = buildCost(i, [kind]);
+  const r = recruitment(o);
+  if (
+    reserve &&
+    p.crew + graduating < reserve + committed + (needShip ? cost.crew : 0) &&
+    !o.training?.length &&
+    (o.pop ?? 0) >= r.crew + 20 &&
+    p.gold >= floor + r.gold
+  ) {
+    train(g, o);
+    report(o.name + " · Governor enrolled " + r.crew + " sailors.");
+  }
+  if (needShip && p.gold >= floor + cost.gold && p.wood >= cost.wood) {
+    build(g, o, kind);
+    report(o.name + " · Governor ordered a " + specs[kind].name + ".");
   }
 }

@@ -4641,3 +4641,11 @@ button.supplyKey {position:absolute;top:125px;left:50%;transform:translateX(-50%
 #menu .campaignOptions select,#menu .campaignOptions input {min-width:0;width:100%;color:var(--ivory);padding:9px 6px;background:#0d262f;border:1px solid var(--rule);margin:0;font-size:14px;}
 #menu .campaignOptions p {font-size:12px;color:var(--muted);line-height:1.5;}
 @media(max-width:550px){#menu .campaignOptions label {grid-template-columns:1fr;gap:4px;}#menu .campaignOptions input,#menu .campaignOptions select {font-size:16px;}}
+
+.governor {margin:0 0 14px;border:1px solid var(--rule);background:#07191f80;padding:0 14px;}
+.governor summary {color:var(--brass);cursor:pointer;font-size:13px;padding:14px 0;}
+.governor>div {display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding-bottom:16px;}
+.governor label {flex:1 1 136px;color:var(--muted);font-size:12px;}
+.governor input,.governor select {display:block;width:100%;background:#0e222b;border:1px solid var(--rule);padding:8px;margin-top:6px;color:var(--ivory);font-size:16px;height:42px;}
+.governor button {height:42px;}
+.governor p {margin:0 0 12px;line-height:1.5;}

@@ -193,6 +193,8 @@ In **Overview**, train sailors in parallel with ship construction. Training rese
 
 Open **Ports → The Admiralty**, use the ledger or press **P**. Sort by production capacity, supply, queued hulls, trainees, stores or income. Choose a port to manage both queues. **Supply map** shows scores on friendly ports in both map views. A cross indicates a siege. Tap the legend to close the overlay.
 
+**Governor** in the Admiralty can automatically order one ship design and train sailors at the selected port. Set a faction-wide ship target, a spare crew target after outstanding commissions and a minimum gold reserve. Zero disables either target. The governor checks all pending orders and only fills idle queues. Automatic recruitment leaves at least 20 settlers. Stopping new orders leaves existing projects in place. Capture removes the former governor.
+
 ## Islands and coastal defenses
 
 New maps have roughly 130 islands across 4,480 hexes. The starting coves have matching opportunities. Farther out, randomly positioned islands sit at least five hexes apart. Ironwood forests produce 5 extra timber, fruit groves 12 extra stores and silver veins 14 extra gold per turn before efficiency. Barrier reefs add 8 shore damage and 12 battery strength. Older saves retain their existing islands and receive basic batteries at occupied ports.

@@ -1165,6 +1165,14 @@ document.addEventListener("click", (e) => {
       if (innerWidth < 830) table.ledger = false;
       choose(vessel(g, num), true);
       break;
+    case "appoint":{
+      const value=(key:string)=>(el("auto-"+key) as HTMLInputElement).value;
+      send("governor",{id:num,reserve:Number(value("reserve")),kind:value("kind"),quota:Number(value("quota")),floor:Number(value("floor"))});
+      break;
+    }
+    case "dismissGov":
+      send("governor",{id:num,enabled:false});
+      break;
     case "sortYards":
       commandView.descending=commandView.sort===n&&!commandView.descending;
       commandView.sort=n;

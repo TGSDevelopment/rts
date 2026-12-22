@@ -277,6 +277,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "governors",
+    title: "Port governors",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "Give a port standing orders to replace lost ships or train reserve crews.",
+    notes: [
+      "Select a port in the Admiralty and open Governor. Set a target for one design, a spare crew level and a gold reserve.",
+      "Governors account for orders throughout the empire and leave at least 20 settlers after recruiting. Stop new orders to take over manually.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",

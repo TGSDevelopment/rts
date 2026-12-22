@@ -4,6 +4,7 @@ import {
   type Project,
   vessel,
   ports,
+  specs,
 } from "./world.js";
 import {
   type Lane,
@@ -14,7 +15,13 @@ import {
   capacity,
 } from "./production.js";
 
-import { level, yields, recruitment } from "./colony.js";
+import {
+  level,
+  yields,
+  recruitment,
+  designs,
+  canBuild,
+} from "./colony.js";
 import { cost, supplyColor } from "./resources.js";
 
 export function projectStatus(g: Game, o: Port, j: Project, rate: number) {
@@ -161,7 +168,29 @@ export function admiralty(g: Game, i: number) {
    o
      ? `<div class="commandTools"><strong>${o.name}</strong><button data-act="port-${o.p}">${o.siege ? "Defend" : "Port overview"}</button>
  ${o.siege ? "" : `${train}<button data-act="openYard-${o.p}">Order ships</button>`}</div>
- <div class="commandQueues">${workshop(g, o, "yard")}${workshop(g, o, "training")}</div>`
+ ${o.siege ? "" : governor(o, g.players[i].done || !!g.paused)}<div class="commandQueues">${workshop(g, o, "yard")}${workshop(g, o, "training")}</div>`
      : ""
  }</div>`;
+}
+export function governor(o: Port, locked: boolean) {
+  const policy = o.governor;
+  const field = (key: string, label: string, n: number, max: number) =>
+    `<label>${label}<input id="auto-${key}" type="number" inputmode="numeric" min="0" max="${max}" value="${n}"></label>`;
+  const targets = designs
+    .filter((k) => canBuild(o, k))
+    .map(
+      (k) =>
+        `<option value="${k}" ${policy?.kind === k ? "selected" : ""}>${specs[k].name}</option>`,
+    )
+    .join("");
+  const disabled = locked ? "disabled" : "";
+  return `<details class="governor"><summary>Governor · ${policy ? `Maintain ${policy.reserve} spare crew · ${policy.quota} × ${specs[policy.kind].name} · Keep ${policy.floor} gold` : "Production automation off"}</summary>
+ <p>Set faction-wide minimums. Zero disables a target. At turn end, this port fills idle queues and counts pending orders everywhere. Training leaves at least 20 settlers.</p>
+ <div>${field("reserve", "Spare crew", policy?.reserve ?? 50, 500)}
+ <label>Design<select id="auto-kind">${targets}</select></label>
+ ${field("quota", "Total ships of this design", policy?.quota ?? 0, 30)}
+ ${field("floor", "Keep gold in reserve", policy?.floor ?? 250, 5000)}
+ <button class="gold" data-act="appoint-${o.p}" ${disabled}>Save orders</button>
+ ${policy ? `<button data-act="dismissGov-${o.p}" ${disabled}>Stop new orders</button>` : ""}</div>
+ </details>`;
 }

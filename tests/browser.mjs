@@ -441,6 +441,12 @@ try {
   await click(a,"sortYards-output");
   await click(a,"inspectYard-1298");
   await a.locator(".admiralty .job").getByText("Frigate + Scout sloop").waitFor();
+  await a.locator(".governor summary").click();
+  await a.locator("#auto-reserve").fill("45");
+  await click(a,"appoint-1298");
+  await a.getByText(/Maintain 45 spare crew/).waitFor();
+  await click(a,"dismissGov-1298");
+  await a.getByText(/Production automation off/).waitFor();
   await click(a,"recruit-1298");
   await a.locator(".admiralty .job").getByText("20 sailors").waitFor();
   await click(a,"supplyMap");
