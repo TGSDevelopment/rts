@@ -266,7 +266,7 @@ const remote =
   "<p>This browser edition plays solo against computer captains. To sail with friends, download the source and run <b>npm run host</b>. The README explains how.</p>";
 
 function campaignOptions(){
- const labels={goal:"Victory",pace:"Production pace",density:"Island density",weather:"Storms",resources:"Starting reserves"};
+ const labels={events:"Story events",goal:"Victory",pace:"Production pace",density:"Island density",weather:"Storms",resources:"Starting reserves"};
  const chosen=settings(form);
  const controls=(Object.keys(labels) as (keyof typeof labels)[]).map(key=>
    `<label>${labels[key]}<select name="${key}">${Object.entries(settingsList[key]).map(([id,label])=>`<option value="${id}" ${chosen[key]===id?"selected":""}>${label}</option>`).join("")}</select></label>`

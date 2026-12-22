@@ -205,7 +205,7 @@ export function header(g: Game, i: number, name: string, code: string) {
             "<span>" +
             ["Fleets", "Ports", "Trade", "Log"][j] +
             "</span>",
-          "tool",
+          k==="log"&&p.dispatch&&!p.dispatch.funded?"tool dispatchAlert":"tool",
           ["Fleets", "Ports", "Trade routes", "Captain’s log"][j],
         ),
       )

@@ -8,6 +8,7 @@ import { site, battery } from "./strategy.js";
 import { inspect, fleetBadge, hullName, type FleetPage } from "./fleet.js";
 import { isTech, shipRank, fittings } from "./refit.js";
 import {objective,standings,options as campaignOptions,defaults} from "./campaign.js";
+import {dispatchView} from "./dispatch.js";
 import {academy} from "./academy.js";
 import {admiralty,commandView} from "./workshop.js";
 import { newDraft } from "./harbor.js";
@@ -391,6 +392,9 @@ function connect(first?: object) {
       );
       if (notice && modal !== "island") toast(notice);
     }
+    const office=g.players[i],priorOffice=previous?.players[i];
+    if(office.dispatch&&!office.dispatch.funded&&office.dispatch.opened!==priorOffice?.dispatch?.opened)toast("New dispatch · Open the captain’s log");
+    else if(office.chronicle?.[0]&&office.chronicle[0].text!==priorOffice?.chronicle?.[0]?.text)toast(office.chronicle[0].text);
     const latest = g.reports?.[0];
     if (!previous?.duel?.salvo || !g.duel?.salvo) resetPlot();
     if (g.duel?.live || g.duel?.salvo) review = aftermath = undefined;
@@ -705,7 +709,7 @@ function panel() {
       case "log":
         title = "Captain’s log";
         body =
-          (g.reports?.length
+          dispatchView(g,i)+ (g.reports?.length
             ? "<h3>Battle reports</h3>" +
               g.reports.map((r) => reportLink(r, i)).join("") +
               "<h3>Journal</h3>"
@@ -1170,6 +1174,10 @@ document.addEventListener("click", (e) => {
     case "find":
       if (innerWidth < 830) table.ledger = false;
       choose(vessel(g, num), true);
+      break;
+    case "fund":
+    case "decline":
+      send("respond",{id:num,enabled:act==="fund"});
       break;
     case "study":
     case "doctrine":

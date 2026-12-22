@@ -246,6 +246,8 @@ export type Port = {
   history?: Census[];
 };
 export type Player = {
+  dispatch?:import("./dispatches.js").Dispatch;
+  chronicle?:{turn:number;text:string}[];
   research?:import("./research.js").Research;
   delivered?:number;
   victories?:number;

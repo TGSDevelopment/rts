@@ -102,6 +102,7 @@ import {
   works,
 } from "./colony.js";
 import {build,train,captureYard,produce,manage,appoint,govern} from "./production.js";
+import {respond,dispatchTurn} from "./dispatches.js";
 import {begin,adopt,bombardment,founding,commerce,studyTurn} from "./research.js";
 import {settings, campaignWinner} from "./campaign.js";
 export function create(seed: number, humans: number[], custom?:unknown) {
@@ -536,6 +537,10 @@ export function order(g: Game, i: number, a: Order) {
       }
     }
     return;
+  }
+  if(a.type==="respond"){
+    requireRule(typeof a.enabled==="boolean");
+    return respond(g,i,a.id!,a.enabled);
   }
   if(a.type==="study")return begin(p,a.study);
   if(a.type==="doctrine")return adopt(p,a.doctrine);
@@ -1049,6 +1054,7 @@ function nextEncounter(g: Game) {
   resolveSieges(g);
   for(const o of g.ports)if(o.governor)govern(g,o,msg=>log(g,msg,o.owner));
   forecast(g);
+  g.players.forEach((_,i)=>dispatchTurn(g,i));
   // A fleet which used its last move can launch with the new turn's allowance.
   for (const s of [...g.ships])
     if (s.restock && !s.shuttle) dispatch(g, s, move);

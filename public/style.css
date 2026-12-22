@@ -4663,3 +4663,13 @@ button.supplyKey {position:absolute;top:125px;left:50%;transform:translateX(-50%
 .academy button,.academy progress {width:100%;accent-color:var(--mint);white-space:normal;}
 @media(max-width:800px){.academy {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:520px){.academy {grid-template-columns:1fr;}}
+
+.tool.dispatchAlert {position:relative;color:#ffd384;}
+.dispatchAlert::after {position:absolute;content:"";background:#ffcc75;border-radius:50%;width:8px;height:8px;top:2px;right:2px;box-shadow:0 0 6px #f89a5e;}
+.dispatch {margin:12px 0 20px;padding-bottom:18px;border-bottom:1px solid var(--rule);}
+.dispatch .commandHead {padding:19px 12px;}
+.dispatch h2 {font:24px Georgia;color:#fce3b1;margin:8px 0 0;}
+.dispatch p,.chronicle p {line-height:1.55;}
+.dispatch b,.chronicle summary {color:var(--brass);font-size:13px;}
+.chronicle summary {cursor:pointer;padding:10px 0;}
+.dispatch button {min-height:43px;width:100%;white-space:normal;margin-top:5px;}

@@ -1,6 +1,7 @@
 import { type Game, ports } from "./world.js";
 
 export const options = {
+  events:{on:"Enabled",off:"Disabled"},
   goal: {
     ports: "Hold 8 ports",
     empire: "Hold 16 ports",
@@ -29,6 +30,7 @@ export const options = {
 };
 export type Rules = { [K in keyof typeof options]: keyof (typeof options)[K] };
 export const defaults: Rules = {
+  events:"on",
   goal: "ports",
   pace: "standard",
   weather: "normal",

@@ -195,6 +195,12 @@ Open **Ports → The Admiralty**, use the ledger or press **P**. Sort by product
 
 **Governor** in the Admiralty can automatically order one ship design and train sailors at the selected port. Set a faction-wide ship target, a spare crew target after outstanding commissions and a minimum gold reserve. Zero disables either target. The governor checks all pending orders and only fills idle queues. Automatic recruitment leaves at least 20 settlers. Stopping new orders leaves existing projects in place. Capture removes the former governor.
 
+## Story dispatches
+
+From turn 4 and every seven turns thereafter, an open port can send a private dispatch to the **Captain’s log**. A gold mark signals an unanswered message. The story reflects storms, shortages, deliveries or construction. Take the immediate payment, fund the project or let it expire. A funded choice resolves three turns later. A lost or besieged harbor cannot pay out. Read the outcome in **Campaign history** inside the log.
+
+Disable story events before starting a solo campaign through **Campaign rules & map seed**. Campaigns saved before story events were added keep them off.
+
 ## Research and naval doctrine
 
 Choose **Research & doctrine** in the Admiralty. Each of six fields has two levels. Spend 85 gold and 30 research for the first level or 180 gold and 70 research for the second. One open port provides 5 research a turn, and each of the first three open naval bases adds 2. A siege of your last port pauses study. Administration increases output. Other subjects improve shipbuilding, training, trade, bombardment or supplies.

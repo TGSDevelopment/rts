@@ -310,6 +310,17 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "dispatches",
+    title: "Dispatches from the islands",
+    status: "unearthed",
+    date: "2026-12-22",
+    summary: "A signal on the captain’s log means someone ashore needs your decision.",
+    notes: [
+      "Weather, food shortages, trade and shipbuilding influence which dispatch arrives.",
+      "Choose an immediate payment or fund a project and meet its conditions three turns later. Campaign history records what happened.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",
