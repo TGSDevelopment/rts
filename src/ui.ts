@@ -1,4 +1,6 @@
-import { fortifications } from "./admiralty.js";
+import {warning} from "./weather.js";
+import {officers} from "./captains.js";
+import { fortifications, scene } from "./admiralty.js";
 import { charters, battery, site, progress as objective } from "./strategy.js";
 import {
   dossier,
@@ -25,6 +27,10 @@ import {
   specs,
   factions,
   ports,
+  openPorts,
+  besieging,
+  relief,
+  vessel,
   fleet,
   dist,
   defended,
@@ -32,6 +38,10 @@ import {
 } from "./world.js";
 import {
   captureCrew,
+  siegeGoal,
+  siegeStores,
+  assaultCost,
+  rallyCost,
   rank,
   rankNames,
   portSight,
@@ -236,8 +246,10 @@ const datum = (name: string, value: string | number) =>
 export function shipCard(g: Game, i: number, s: Fleet) {
   const k = stats(s),
     own = s.owner === i,
-    dock = ports(g, i).find((o) => dist(o.p, s.p) === 1);
+    camp = own && besieging(g, s),
+    dock = openPorts(g, i).find((o) => dist(o.p, s.p) === 1);
   const actions: string[] = [];
+  if(own&&warning(g,s))actions.push(button("ledger",warning(g,s),"stormAlert"));
   if (own && s.voyage)
     actions.push(
       button(
@@ -251,7 +263,30 @@ export function shipCard(g: Game, i: number, s: Fleet) {
         objective(g, s),
       ),
     );
-  if (own && !g.players[i].done && !g.paused) {
+  if (
+    own &&
+    !g.players[i].done &&
+    !g.paused &&
+    !s.route &&
+    !s.escort &&
+    (!camp || s.restock || s.explore)
+  )
+    actions.push(
+      button(
+        "automation",
+        "Automation" + (s.shuttle || s.explore || s.restock ? " · On" : ""),
+        s.shuttle || s.explore || s.restock ? "chosen" : "",
+      ),
+    );
+  if (camp)
+    actions.push(
+      button(
+        "island-" + camp.p,
+        "Siege · " + camp.siege!.progress + "/" + camp.siege!.goal,
+        "gold",
+      ),
+    );
+  else if (own && !s.shuttle && !g.players[i].done && !g.paused) {
     if (s.route || s.escort)
       actions.push(button("cancel", "Stop " + (s.route ? "route" : "escort")));
     if (dock && k.hp < k.max)
@@ -278,7 +313,11 @@ export function shipCard(g: Game, i: number, s: Fleet) {
           actions.push(
             button(
               "island-" + o.p,
-              o.owner < 0 ? "Establish outpost" : "Attack port",
+              o.owner < 0
+                ? "Establish outpost"
+                : o.siege
+                  ? "View siege"
+                  : "Attack port",
               "gold",
             ),
           );
@@ -311,7 +350,7 @@ export function shipCard(g: Game, i: number, s: Fleet) {
           "member-" + j,
           portrait(h.kind),
           "member",
-          hullName(h) + " · Rank " + shipRank(h) + " · " + h.hp + " HP",
+          hullName(h) + (h.captain?" · "+officers[h.captain].name:"")+ " · Rank " + shipRank(h) + " · " + h.hp + " HP",
         ),
       )
       .join("") +
@@ -338,7 +377,7 @@ export function manage(g: Game, i: number, s: Fleet, d: Inspector) {
   );
 }
 function organize(g: Game, i: number, s: Fleet) {
-  const dock = ports(g, i).find((o) => dist(o.p, s.p) === 1);
+  const dock = openPorts(g, i).find((o) => dist(o.p, s.p) === 1);
   const edit =
     s.owner === i &&
     dock &&
@@ -425,6 +464,8 @@ export function battleHud(g: Game, b: Arena, side: number) {
       g.ships.find((v) => v.id === id)!.name +
       '<small id="count' +
       n +
+      '" data-hull="' +
+      stats(g.ships.find((v) => v.id === id)!).hp +
       '"></small></div>',
   );
   const action = (id: string, label: string) =>
@@ -439,7 +480,7 @@ export function battleHud(g: Game, b: Arena, side: number) {
           '">' +
           portrait(u.kind) +
           "<span>" +
-          specs[u.kind].name +
+          (u.name??specs[u.kind].name) +
           " · R" +
           shipRank(u) +
           "<small></small><i></i></span></button>"
@@ -449,7 +490,7 @@ export function battleHud(g: Game, b: Arena, side: number) {
   return (
     '<div class="battleHead">' +
     groups[0] +
-    '<strong id="timer"></strong>' +
+    `<strong class="windClock"><span id="timer"></span><small>Wind <b style="transform:rotate(${b.wind ?? Math.PI / 2}rad)">➜</b></small></strong>` +
     groups[1] +
     '</div><div class="battleBar">' +
     (side < 0
@@ -466,8 +507,9 @@ export function battleHud(g: Game, b: Arena, side: number) {
         action("hold", "Hold fire") +
         action("boost", "Full sail") +
         action("heal", "Repair") +
+        action("chain", "Chain shot") +
         "</div></div>") +
-    '</div><div class="battleHint">Drag to select &nbsp; · &nbsp; Right-click to sail or attack &nbsp; · &nbsp; Right-drag to face &nbsp; · &nbsp; Shift queues waypoints &nbsp; · &nbsp; A selects all &nbsp; · &nbsp; Guns fire to either side</div>'
+    '</div><div class="battleHint">Drag to select &nbsp; · &nbsp; Right-click to sail or attack &nbsp; · &nbsp; Right-drag to face &nbsp; · &nbsp; Shift queues waypoints &nbsp; · &nbsp; A selects all &nbsp; · &nbsp; Green arcs ready · Chain shot cuts sails · Highest % of starting hull wins at time</div>'
   );
 }
 const islandPic = (o: Port, cl = "islandPic") =>
@@ -868,6 +910,125 @@ function analytics(g: Game, o: Port) {
     "</tbody></table></details>";
   return charts + why + production + table;
 }
+function siegePanel(g: Game, i: number, o: Port, support?: Fleet) {
+  const siege = o.siege!,
+    fleet = vessel(g, siege.fleet)!,
+    defending = o.owner === i,
+    locked = g.players[i].done || !!g.paused,
+    left = siege.goal - siege.progress,
+    ration = siegeStores(o),
+    relieved = relief(g, o);
+  const phase = !siege.progress
+    ? "Landing party ashore"
+    : left === 1
+      ? "At the gates"
+      : "Digging siege trenches";
+  let html = `<section class="siege">
+    <div class="cover">${scene(4)}<small>Land siege · ${o.level === 2 ? "Naval base" : "Outpost"}</small><h2>${phase}</h2>
+    <span>${factions[siege.attacker].name} against ${factions[o.owner].name}</span></div>
+    <div class="siegeCount"><b>${siege.progress} / ${siege.goal} advances</b><span>${siege.assault ? "Storming the walls" : left === 1 ? "Final turn" : left + " turns left"}</span></div>
+    <div class="siegeSteps" aria-hidden="true">${Array.from(
+      { length: siege.goal },
+      (_, j) =>
+        `<i class="${j < siege.progress ? "taken" : j < siege.progress + (siege.assault ? 2 : 1) ? "next" : ""}"></i>`,
+    ).join("")}</div>
+    <p>Trade, repairs and dock supplies are suspended. Whoever holds the port takes its stores and withheld income.</p>
+    <div class="siegeCount"><span>Held in port</span><b>${cost({ gold: siege.gold, wood: siege.wood })} ${defending ? amount("food", o.stock) : "+ local stores"}</b></div>`;
+  if (relieved)
+    html += hint(
+      "Relief fleet alongside. The siege breaks at turn end unless it leaves or is defeated.",
+    );
+  if (defending) {
+    html += hint(
+      "Sink " +
+        fleet.name +
+        " or end the turn with a scout or warship alongside this island to lift the siege.",
+    );
+    html += siege.rallied
+      ? hint("The barricade added one advance.")
+      : hint("Raise a barricade once to delay capture by one advance.") +
+        button(
+          "rally-" + o.p,
+          "Raise barricade " + amount("food", rallyCost),
+          "gold wide",
+          "",
+          locked || o.stock < rallyCost,
+        );
+  } else {
+    html += hint(
+      fleet.name +
+        " holds " +
+        amount("food", fleet.food) +
+        ". The camp uses " +
+        ration +
+        " stores each turn. Keep the coast clear.",
+    );
+    if (fleet.food < ration)
+      html +=
+        '<p class="siegeWarning">Send a supply ship before turn end or lose the siege.</p>';
+    if (siege.assault)
+      html += hint("Reinforcements will make two advances this turn.");
+    else if (left >= 2) {
+      html += hint(
+        "Gain one advance each turn. After the first, spend crew for a second advance this turn.",
+      );
+      html += button(
+        "assault-" + o.p,
+        "Storm the walls " + amount("crew", assaultCost),
+        "gold wide",
+        "",
+        locked || !siege.progress || g.players[i].crew < assaultCost,
+      );
+    }
+    const guns = battery(o, g.turn);
+    if (guns.silent)
+      html += hint("Battery silenced through turn " + o.silenced + ".");
+    else if (
+      support &&
+      support.id !== fleet.id &&
+      support.owner === i &&
+      support.mp &&
+      warship(support) &&
+      !support.escort &&
+      !support.route &&
+      !defended(g, o) &&
+      dist(support.p, o.p) <= 2
+    ) {
+      const k = stats(support);
+      html += hint(
+        "Battery " +
+          guns.strength +
+          "/" +
+          guns.max +
+          ". " +
+          support.name +
+          " can fire for " +
+          k.power +
+          " damage using all remaining moves.",
+      );
+      html += button(
+        "bombard-" + o.p,
+        "Bombard coast " + amount("food", k.burn),
+        "wide",
+        "",
+        locked || support.food < k.burn,
+      );
+    } else
+      html += hint(
+        "Coastal guns deal " +
+          guns.damage +
+          " hull damage each turn. Another warship can bombard from two hexes.",
+      );
+    html += button(
+      "withdraw-" + o.p,
+      "Withdraw · crew lost",
+      "wide",
+      "",
+      locked,
+    );
+  }
+  return html + "</section>";
+}
 export function islandPanel(
   g: Game,
   i: number,
@@ -878,6 +1039,7 @@ export function islandPanel(
 ) {
   const own = o.owner === i,
     empty = o.owner < 0;
+  if (o.siege) return siegePanel(g, i, o, s);
   if (own) return portScreen(g, i, o, tab, draft);
   let str =
     islandPic(o) +
@@ -897,9 +1059,13 @@ export function islandPanel(
       empty
         ? "Establish an outpost for " +
             cost({ gold: 120, wood: 35, crew: 10 }, g.players[i])
-        : "Take this port for " +
-            amount("crew", captureCrew(o)) +
-            ". First clear all enemy ships adjacent to the island.",
+        : "Land " +
+            amount("crew", captureCrew(o), g.players[i].crew < captureCrew(o)) +
+            " crew after clearing the defending ships. Hold a fleet here for " +
+            siegeGoal(o) +
+            " advances at " +
+            siegeStores(o) +
+            " stores per turn. Capture the port, local stores and withheld gold and timber. A relief warship can break the siege.",
     );
     const ready =
       s &&
@@ -907,6 +1073,7 @@ export function islandPanel(
       s.mp > 0 &&
       !s.escort &&
       !s.route &&
+      !besieging(g, s) &&
       warship(s) &&
       !g.players[i].done &&
       !g.paused;
@@ -922,7 +1089,7 @@ export function islandPanel(
               b.max +
               " · " +
               b.damage +
-              " hull damage on assault or at turn end within " +
+              " hull damage on landing or at turn end within " +
               b.range +
               " hex · Repairs " +
               b.recovery +
@@ -946,10 +1113,14 @@ export function islandPanel(
     if (ready && dist(s.p, o.p) === 1) {
       if (!empty && !b.silent && stats(s).hp - s.members.length < b.damage)
         str += hint("Too damaged to storm the shore.");
+      else if (!empty && s.food < siegeStores(o))
+        str += hint("Load more stores before landing.");
+      else if (!empty && g.players[i].crew < captureCrew(o))
+        str += hint("Recruit more crew before landing.");
       else
         str += button(
           "claim-" + o.p,
-          empty ? "Establish outpost" : "Capture port",
+          empty ? "Establish outpost" : "Begin land siege",
           "gold wide",
         );
     } else
@@ -964,20 +1135,26 @@ export const help = `
 <p>M toggles chart and sea. L opens the quartermaster’s ledger. Select an entry to jump to it. O fits all your holdings. N cycles fleets with moves left. Use the dotted hexes to give orders in either view.</p>
 <p>Hatching marks uncharted water. Faded islands show your last report. Enemy fleets disappear outside current sight. Scouts see five hexes, bases four, and other fleets and outposts three. A sighting anywhere in your network lets you plan through that water. Use multiple short legs to explore.</p>
 <h3>Claim the archipelago</h3>
-<p>Hold eight ports or outlast every rival. Drag the sea to pan. Scroll to zoom. Use the minimap to jump, or the toolbar to find fleets, ports, routes and the log.</p>
+<p>Hold eight ports or outlast every rival. Drag the sea to pan. Scroll or pinch to zoom. Use the minimap to jump, or the toolbar to find fleets, ports, routes and the log.</p>
 <h3>Sail & settle</h3>
 <p>Select a ship and click a dotted hex. Try Windrunner near Palm Key. Move alongside an island with a scout or warship, save one movement and click the island. Recruit and build by selecting a friendly port. A base doubles income and unlocks warships.</p>
 <h3>Island economy</h3>
 <p>Each port has settlers, happiness and morale. Settlers work the port, eat its stores and supply recruits. Happiness and a steady garrison raise efficiency. Overcrowding, empty storehouses, press gangs and conquest lower it. Open a port's Improvements tab to build markets, plantations, sawmills, drydocks, taverns, forts, cottages and lighthouses. Each lighthouse level extends port sight by one hex. Each building can reach improvement level 1 at an outpost or 3 at a base. The Analytics tab charts every turn and shows what drives each number. Docked ships mend each turn, faster with a drydock.</p>
 <h3>Harbor</h3><p>Two improvements unlock brigantines at an outpost. A naval base unlocks frigates immediately. Four improvement levels at a base unlock ships of the line. Inspect a design’s profile or deck plan, then launch one ship or stage up to five to launch together. One fleet takes one berth. Closing the port discards any unbuilt drafts.</p>
 <h3>Coastal defenses</h3><p>Outposts begin with light guns. Open Defenses to strengthen batteries, block landings and extend sight. A base supports a third tier. Clear nearby defenders, then bombard from up to two hexes to prevent return fire, or storm the port at a cost in hull.</p>
+<h3>Land sieges</h3><p>Land crew from an adjacent scout or warship. The fleet stays offshore and feeds the camp. Outposts need two advances and bases three, plus one per fort level. End turns to advance, or commit extra crew after the first turn to storm the walls. Trade and dock services stop. Run out of stores or lose the supporting fleet and the landing fails.</p>
+<p>Defenders can use port stores to raise a barricade once. Finish a turn with a friendly warship or scout alongside the island to break the siege. The victor gets all stored supplies, gold and timber. Occupation cuts every route to that port.</p>
+<h3>Storms</h3><p>Dashed boundaries mark a storm brewing for next turn. Solid boundaries show an active storm. Open the ledger to locate each forecast. Entering or leaving a storm hex costs two moves, or your last move. Each ship ending the turn inside risks 6–14 hull damage, down to 1 HP. The chance falls from 40% to 10% beside any outpost or base.</p>
+<h3>Names and captains</h3><p>Choose Overview → Captains. Rename the fleet or the selected ship. Each player can post each historical Royal Navy officer to one ship. Orders follow that hull when it changes fleets. Relieve an officer to make them available again.</p>
 <h3>Fleet campaigns</h3><p>Open Overview and choose Campaigns at port. Complete an objective and return to a friendly harbor to claim resources or ship experience. Each fleet can earn each honor once. Review recent battle reports in the captain’s log.</p>
 <h3>Fleets</h3><p>Use Overview to inspect each hull, Analytics to compare performance and Organize to commission, merge or detach ships beside a friendly port. Up to five sail together at the slowest ship’s speed minus one per additional ship, down to one move. All consume stores. Detaching splits supplies by hold capacity.</p>
 <h3>Tech tree</h3><p>Choose a ship, then a fitting in Gunnery, Sailing, Hull or Logistics. Dock at a friendly port and end assignments before installing. Tier II choices are permanent. Tier III requires a naval base. Each fitting raises the ship’s rank by one. The fleet displays its highest rank. New speed applies to campaign movement next turn. Resupply to fill expanded holds.</p><h3>Supply lines</h3>
 <p>Each hex costs supplies. Scouts use 1, merchants and supply ships 2, brigs 3, frigates 5 and ships of the line 8. Adjacent ports refill holds each turn. Move a supply ship beside a depleted vessel and choose Supply. It keeps 10 in reserve.</p>
+<h3>Automation</h3><p>Open Automation on a free fleet. Exploration spends remaining moves at turn end, keeping a route home and pausing near enemies. Set a stores threshold to dispatch a supply ship to a stocked friendly harbor. It can be intercepted and tracks the fleet as it moves. A lone supply ship can serve another fleet.</p>
 <h3>Protect trade</h3>
 <p>At a port, select a merchant and set a route to another port. It shuttles supplies and earns gold each leg. Select a neighboring warship to escort it. An escort takes attacks first and can slow the convoy.</p>
 <h3>Battle</h3>
-<p>With movement and provisions, click an enemy within reach. Either captain can choose manual combat. Drag a box or Shift-click ships to select. Right-click water to sail, Shift-right-click to queue waypoints or right-click a target to pursue. Choose a formation before moving. Right-drag from a destination to set the final heading. Ships fire automatically through their side arcs. Cross an enemy’s stern for maximum damage. A selects all, S stops, Ctrl + 1–9 saves groups. Scroll to zoom and middle-drag to pan. Most hull remaining wins at time. Each 20 XP adds 1 power, up to 12.</p>
+<p>With movement and provisions, click an enemy within reach. Either captain can choose manual combat. Drag a box or Shift-click ships to select. Right-click water to sail, Shift-right-click to queue waypoints or right-click a target to pursue. Choose a formation before moving. Right-drag from a destination to set the final heading. Ships fire automatically through their side arcs. Cross an enemy’s stern for maximum damage. A selects all, S stops, Ctrl + 1–9 saves groups. Scroll or pinch to zoom; middle-drag or two-finger drag to pan. Watch the wind arrow and keep friendly ships out of the line of fire. Each side reloads independently. Toggle Chain shot to damage sails at the cost of hull damage. Repair restores sails too. Highest percentage of starting hull wins after 150 seconds. Ties favor the defender. Each 20 XP adds 1 power, up to 12.</p>
+<h3>Fog Salvo</h3><p>Hide your fleet among the reefs. Fire on enemy squares or spend a shot on a flare to count unhit ship sections in a 3 × 3 area. Hit every section to sink a ship. The smaller fleet fires first and gets three flares instead of two. Three or more ships afloat give a third shot each round. Survivors keep their damage.</p>
 <h3>Multiplayer</h3>
 <p>Captains act simultaneously. End Turn locks your orders until everyone is ready. Battles pause the campaign. Keep the host server running. Reopen a recent seat through Menu → Resume saved game in the same browser.</p>`;

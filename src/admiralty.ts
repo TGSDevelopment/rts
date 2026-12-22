@@ -1,3 +1,4 @@
+import {officers} from "./captains.js";
 import {
   type Game,
   type Port,
@@ -24,7 +25,7 @@ import { type BattleReport } from "./reports.js";
 import { amount, cost } from "./resources.js";
 import { miniature } from "./harbor.js";
 
-function scene(n: number) {
+export function scene(n: number) {
   return `<div class="seascape" aria-hidden="true"><div style="background-position:${(n % 2) * 100}% ${Math.floor(n / 2) * 50}%"></div></div>`;
 }
 function metric(label: string, value: string | number) {
@@ -83,6 +84,7 @@ export function fortifications(g: Game, o: Port) {
 const percent = (n: number, total: number) =>
   total ? Math.round((n * 100) / total) + "%" : "—";
 function oddsChart(r: BattleReport, side: number) {
+  if (r.rounds) return "";
   const points = r.track.map(([t, p]) => ({
     t,
     p: side ? 100 - p : p,
@@ -121,7 +123,7 @@ function oddsChart(r: BattleReport, side: number) {
              (h) =>
                "&lt;br&gt;" +
                (j === side ? "Your " : "Enemy ") +
-               specs[h.kind].name +
+               (h.name??specs[h.kind].name) +
                " sunk",
            )
            .join(""),
@@ -139,7 +141,7 @@ export function debrief(r: BattleReport, i: number) {
   const mine = r.sides[0].owner === i ? 0 : 1,
     won = mine === r.winner,
     prize = r.loot;
-  return `<div class="cover">${scene(5)}<small>Battle report &nbsp; / &nbsp; Turn ${r.turn} &nbsp; / &nbsp; ${r.manual ? "Manual · " + r.seconds + "s" : "Fast resolution"}</small>
+  return `<div class="cover">${scene(5)}<small>Battle report &nbsp; / &nbsp; Turn ${r.turn} &nbsp; / &nbsp; ${r.rounds ? "Fog Salvo · " + r.rounds + " rounds" : r.manual ? "Manual · " + r.seconds + "s" : "Fast resolution"}</small>
  <h1>${won ? "Victory" : "Defeat"}</h1>${r.sides[r.winner].name} defeated ${r.sides[1 - r.winner].name}${r.seconds >= 150 ? " at the time limit" : ""}</div>
  ${oddsChart(r, mine)}
  <div class="returns">${[mine, 1 - mine]
@@ -154,8 +156,8 @@ export function debrief(r: BattleReport, i: number) {
  <div class="readings">${metric("Ships lost", lost + " / " + ships.length)}${metric(
    "Hull left",
    ships.reduce((n, h) => n + h.end, 0),
- )}${r.manual ? metric("Hits / shots", hits + " / " + shots) + metric("Accuracy", percent(hits, shots)) : ""}</div>
- ${ships.map((h) => `<div class="returnShip">${miniature(h.kind)}<span>${specs[h.kind].name}${h.serial ? " #" + h.serial : ""}${r.manual ? `<small>${h.damage} damage dealt</small>` : ""}</span><span>${h.start} → ${h.end} HP<small>${h.end ? (victor ? "Survived" : "Lost at time limit") : h.lostAt === undefined ? "Lost" : "Sunk · " + h.lostAt.toFixed(1) + "s"}</small></span></div>`).join("")}
+ )}${r.manual || r.rounds ? metric("Hits / shots", hits + " / " + shots) + metric("Accuracy", percent(hits, shots)) : ""}</div>
+ ${ships.map((h) => `<div class="returnShip">${miniature(h.kind)}<span>${h.name??specs[h.kind].name}${h.serial ? " #" + h.serial : ""}${h.captain?`<small>${officers[h.captain].name}</small>`:""}${r.manual || r.rounds ? `<small>${h.damage} damage dealt</small>` : ""}</span><span>${h.start} → ${h.end} HP<small>${h.end ? (victor ? "Survived" : "Lost at time limit") : h.lostAt === undefined ? "Lost" : "Sunk · " + h.lostAt.toFixed(1) + "s"}</small></span></div>`).join("")}
  </section>`;
    })
    .join("")}</div>

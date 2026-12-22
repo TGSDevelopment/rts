@@ -1,3 +1,4 @@
+import {weatherAt,dist as hexDistance} from "./world.js";
 import { rankSuffix } from "./refit.js";
 import { rank } from "./colony.js";
 import {
@@ -28,6 +29,7 @@ import {
   has,
   maxHull,
   reach,
+  reloadTime,
   type Game,
   type Arena,
   type Fleet,
@@ -620,6 +622,7 @@ function background(g: Game, i: number, selection: number, t: number) {
     dim = new Path2D(),
     fog = new Path2D(),
     grid = new Path2D();
+  const weather=(g.storms??[]).map(b=>({b,area:new Path2D(),outline:new Path2D()}));
   const corners = [
     [0, -58],
     [60, -29],
@@ -651,6 +654,22 @@ function background(g: Game, i: number, selection: number, t: number) {
         visible = status(g, p);
       if (z > 0.28 && (visible || !chart)) tile(grid, a.x, a.y);
       if (visible < 2) tile(visible === 0 ? fog : dim, a.x, a.y);
+      const storm=weatherAt(g,p);
+      if(storm){
+        const layer=weather.find(v=>v.b===storm)!;
+        tile(layer.area,a.x,a.y);
+        if(hexDistance(p,storm.p)===storm.radius||!j||!k||j===H-1||k===W-1)
+          for(let edge=0;edge<6;edge++){
+            const [x,y]=corners[edge],[ex,ey]=corners[(edge+1)%6];
+            const next=near(p).find(q=>{
+              const at=screen(q);
+              return Math.abs(at.x-a.x-(x+ex)*z)<0.1&&Math.abs(at.y-a.y-(y+ey)*z)<0.1;
+            });
+            if(next!==undefined && weatherAt(g,next)===storm)continue;
+            layer.outline.moveTo(a.x+x*z,a.y+y*z);
+            layer.outline.lineTo(a.x+ex*z,a.y+ey*z);
+          }
+      }
     }
   ctx.fillStyle = chart ? "#54352022" : "#04101be0";
   ctx.fill(fog);
@@ -672,6 +691,49 @@ function background(g: Game, i: number, selection: number, t: number) {
   ctx.strokeStyle = chart ? "#623b202e" : "#bedfee2e";
   ctx.lineWidth = 0.8;
   ctx.stroke(grid);
+  for(const {b,area,outline} of weather){
+    const brewing=b.starts>g.turn,{x,y}=screen(b.p);
+    const ink=chart?(brewing?"#80511e":"#273b5d"):(brewing?"#edc485":"#a3c6ff");
+    ctx.save();
+    if(chart)paperClip();
+    ctx.fillStyle=brewing?"#d1873626":"#283e7259";
+    ctx.fill(area);
+    ctx.strokeStyle=ink;
+    ctx.lineWidth=brewing?1.5:2;
+    if(brewing)ctx.setLineDash([6,4]);
+    ctx.stroke(outline);
+    ctx.setLineDash([]);
+    ctx.save();
+    ctx.clip(area);
+    ctx.globalAlpha=brewing?0.16:0.31;
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    const step=brewing?27:16;
+    for(let j=0;j<h;j+=step)
+      for(let k=(j*7)%step;k<w+step;k+=step){
+        ctx.moveTo(k,j);
+        ctx.lineTo(k-4,j+7);
+      }
+    ctx.stroke();
+    ctx.restore();
+    // A spiral stamp stays legible on the overview and on the sea chart.
+    ctx.translate(x,y);
+    ctx.scale(Math.max(.38,Math.min(z,1)),Math.max(.38,Math.min(z,1)));
+    ctx.fillStyle=ink;
+    for(let n=0;n<3;n++){
+      ctx.beginPath();
+      ctx.moveTo(3,3);
+      ctx.bezierCurveTo(25,2,19,-23,-5,-27);
+      ctx.bezierCurveTo(12,-18,12,-5,3,3);
+      ctx.fill();
+      ctx.rotate(TAU/3);
+    }
+    if(z>.26){
+      ctx.fillRect(-54,28,108,18);
+      text((brewing?"BREWING":"STORM")+" · T"+b.starts+"–"+b.ends,0,37,10,chart?"#fff1ce":"#142139");
+    }
+    ctx.restore();
+  }
   if (z > 0.3)
     for (const [p] of range) {
       const a = screen(p);
@@ -710,10 +772,12 @@ function background(g: Game, i: number, selection: number, t: number) {
   }
   if (table.showLanes)
     for (const v of g.ships) {
-      if (!v.route && !v.escort) continue;
-      const points = v.route
-        ? lane(g, v)
-        : [v.p, g.ships.find((u) => u.id === v.escort)?.p ?? v.p];
+      if (!v.route && !v.escort && !v.shuttle) continue;
+      const destination =
+        v.shuttle?.leg === "load"
+          ? v.shuttle.harbor
+          : g.ships.find((u) => u.id === (v.shuttle?.target ?? v.escort))?.p;
+      const points = v.route ? lane(g, v) : [v.p, destination ?? v.p];
       ctx.beginPath();
       for (const p of points) {
         const a = screen(p);
@@ -721,7 +785,8 @@ function background(g: Game, i: number, selection: number, t: number) {
       }
       ctx.lineWidth = v.route ? 2.5 : 2;
       ctx.strokeStyle = chart ? (v.route ? "#983311" : "#185357") : "#ffdd88";
-      ctx.setLineDash(v.route ? [8, 5] : [2, 3]);
+      if (v.shuttle) ctx.strokeStyle = chart ? "#214580" : "#87dbf6";
+      ctx.setLineDash(v.route ? [8, 5] : v.shuttle ? [7, 3, 2, 3] : [2, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -830,6 +895,14 @@ export function draw(
     } else squadron(g, v, i, v === selected, t);
   }
   if (chart && z < 0.41 && !moving) overviewLabels(ctx, g, i, screen);
+  for (const o of g.ports) {
+    if (!o.siege) continue;
+    const { x, y } = screen(o.p);
+    const banner = "Siege " + o.siege.progress + "/" + o.siege.goal;
+    ctx.fillStyle = "#732e21";
+    ctx.fillRect(x - 32, y - 9, 64, 18);
+    text(banner, x, y, 11, "#fff2d8");
+  }
   if (selected && range.has(hover)) {
     ctx.beginPath();
     const a = screen(selected.p);
@@ -864,6 +937,13 @@ export function mini(el: HTMLCanvasElement, g: Game, i: number) {
       const a = world(p);
       c.fillRect(a.x * sx - 3, a.y * sy - 3, 6, 6);
     }
+  }
+  for(const b of g.storms??[]){
+    const {x,y}=world(b.p);
+    c.fillStyle=b.starts>g.turn?"#ffc05477":"#8facff99";
+    c.beginPath();
+    c.ellipse(x*sx,y*sy,b.radius*dx*sx,b.radius*dy*sy,0,0,TAU);
+    c.fill();
   }
   for (const o of g.ports) {
     const { x, y } = world(o.p);
@@ -984,10 +1064,21 @@ export function battle(b: Arena, t: number) {
         ctx.moveTo(p.x, p.y);
         ctx.arc(p.x, p.y, reach(u), center - 0.655, center + 0.655);
         ctx.closePath();
-        ctx.fillStyle = u.hold ? "#ffffff03" : "#a7d6c00b";
+        const loading = side < 0 ? u.portReload : u.reload;
+        ctx.fillStyle = u.hold
+          ? "#ffffff03"
+          : loading
+            ? "#dc96610d"
+            : u.chain
+              ? "#8bc9ff22"
+              : "#a7d6c01a";
         ctx.fill();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = u.hold ? "#dbc09426" : "#c6e2cb40";
+        ctx.strokeStyle = u.hold
+          ? "#dbc09426"
+          : loading
+            ? "#efaa7466"
+            : "#c6e2cb99";
         ctx.stroke();
       }
     }
@@ -1015,7 +1106,18 @@ export function battle(b: Arena, t: number) {
     ctx.fillStyle = color;
     ctx.fillRect(p.x - 27, y, (54 * u.hp) / maxHull(u), 4);
     ctx.fillStyle = "#f6d9a0";
-    ctx.fillRect(p.x - 27, y + 5, 54 * Math.max(0, 1 - u.reload / 5.6), 1.5);
+    const reload = reloadTime(u);
+    ctx.fillRect(
+      p.x - 27,
+      y + 5,
+      25 * Math.max(0, 1 - (u.portReload ?? 0) / reload),
+      2,
+    );
+    ctx.fillRect(p.x + 2, y + 5, 25 * Math.max(0, 1 - u.reload / reload), 2);
+    if ((u.rigging ?? 100) < 100) {
+      ctx.fillStyle = "#83c8ff";
+      ctx.fillRect(p.x - 27, y + 9, (54 * u.rigging!) / 100, 2);
+    }
     if (u.hp < maxHull(u) * 0.44)
       for (let j = 0; j < 13; j++) {
         const q = (t * 0.44 + j * 0.33) % 1;

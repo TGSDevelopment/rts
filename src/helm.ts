@@ -95,11 +95,14 @@ export function refresh(b: Arena) {
     String(Math.floor(b.time % 60)).padStart(2, "0");
   for (const side of [0, 1]) {
     const living = b.units.filter((u) => u.side === side && u.hp > 0);
-    el("count" + side).textContent =
-      living.length +
-      " afloat  /  " +
-      living.reduce((n, u) => n + u.hp, 0) +
-      " HP";
+    const node = el("count" + side),
+      hp = living.reduce((n, u) => n + u.hp, 0);
+    const score = Math.min(
+      100,
+      Math.round((100 * hp) / Number(node.dataset.hull)),
+    );
+    node.textContent =
+      living.length + " afloat · " + hp + " HP · " + score + "%";
   }
   if (helm.side < 0) return;
   const group = helm.selected.map((j) => b.units[j]);
@@ -109,18 +112,29 @@ export function refresh(b: Arena) {
     node.classList.toggle("chosen", helm.selected.includes(n));
     node.disabled = u.hp <= 0;
     node.querySelector("small")!.textContent = u.hp
-      ? u.hp + " / " + maxHull(u)
+      ? u.hp +
+        " / " +
+        maxHull(u) +
+        ((u.rigging ?? 100) < 100 ? " · Sail " + u.rigging + "%" : "")
       : "Sunk";
     node.querySelector("i")!.style.width = (100 * u.hp) / maxHull(u) + "%";
   }
   for (const k of ["line", "column", "wedge", "preserve"])
     el(k).classList.toggle("chosen", helm.formation === k);
-  for (const k of ["boost", "heal", "stop", "hold"]) {
+  for (const k of ["boost", "heal", "stop", "hold", "chain"]) {
     const node = el(k) as HTMLButtonElement;
     node.disabled =
       !group.length ||
       (k === "boost" && group.every((u) => u.boost > 0)) ||
-      (k === "heal" && group.every((u) => !u.heal || u.hp >= maxHull(u)));
+      (k === "heal" &&
+        group.every(
+          (u) => !u.heal || (u.hp >= maxHull(u) && (u.rigging ?? 100) === 100),
+        ));
+    if (k === "chain") {
+      const chain = !!group.length && group.every((u) => u.chain);
+      node.classList.toggle("chosen", chain);
+      node.setAttribute("aria-pressed", String(chain));
+    }
     if (k === "hold")
       node.textContent =
         group.length && group.every((u) => u.hold)

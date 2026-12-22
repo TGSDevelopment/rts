@@ -1,3 +1,6 @@
+import {weatherAt,sailingCost} from "./world.js";
+import {phase} from "./weather.js";
+import { automation, fogSalvo, plot, resetPlot } from "./orders.js";
 import { debrief, reportLink } from "./admiralty.js";
 import type { BattleReport } from "./reports.js";
 import { site, battery } from "./strategy.js";
@@ -16,6 +19,9 @@ import {
   stats,
   has,
   ports,
+  openPorts,
+  besieging,
+  blockaded,
   fleet,
   land,
   at,
@@ -375,8 +381,15 @@ function connect(first?: object) {
       render();
       return;
     }
+    if (previous && g.log[0] !== previous.log[0]) {
+      const notice = g.log.find(
+        (line) => line.includes(" · Siege of ") && !previous.log.includes(line),
+      );
+      if (notice && modal !== "island") toast(notice);
+    }
     const latest = g.reports?.[0];
-    if (g.duel?.live) review = aftermath = undefined;
+    if (!previous?.duel?.salvo || !g.duel?.salvo) resetPlot();
+    if (g.duel?.live || g.duel?.salvo) review = aftermath = undefined;
     else if (previous && latest && latest.id !== previous.reports?.[0]?.id) {
       modal = "";
       hover = -1;
@@ -389,7 +402,7 @@ function connect(first?: object) {
     if (g.winner !== undefined) modal = "win";
     if (shipId && !selected()) {
       shipId = fleet(g, i)[0]?.id;
-      if (modal === "manage") modal = "";
+      if (modal === "manage" || modal === "automation") modal = "";
     }
     render();
     if (
@@ -438,17 +451,21 @@ function render() {
           ? "Select a ship or island"
           : s.owner !== i
             ? "Enemy vessel"
-            : s.route
-              ? "Trading automatically"
-              : s.escort
-                ? "Escorting merchant"
-                : !canMove(s)
-                  ? s.food < stats(s).burn
-                    ? "Resupply this ship"
-                    : "Movement spent"
-                  : has(s, "supply")
-                    ? "Sail alongside a ship to supply it"
-                    : "Select a highlighted hex to sail";
+            : besieging(g, s)
+              ? "Open the island to command the siege"
+              : s.route
+                ? blockaded(g, s.route)
+                  ? "Trade suspended by siege"
+                  : "Trading automatically"
+                : s.escort
+                  ? "Escorting merchant"
+                  : !canMove(s)
+                    ? s.food < stats(s).burn
+                      ? "Resupply this ship"
+                      : "Movement spent"
+                    : has(s, "supply")
+                      ? "Sail alongside a ship to supply it"
+                      : "Select a highlighted hex to sail";
     html +=
       '<div class="guidance">' +
       icon("mouse") +
@@ -470,6 +487,11 @@ function render() {
   if (el("ledger")) el("ledger").scrollTop = scroll;
   panel();
 }
+document.addEventListener("input", (e) => {
+  const field = e.target;
+  if (field instanceof HTMLInputElement && field.id === "threshold")
+    el("level").textContent = field.value + "%";
+});
 function show(id: string, n = -1) {
   if (id === "island" && (modal !== id || target !== n)) {
     portTab = "overview";
@@ -515,6 +537,10 @@ function panel() {
       ships = d.ids.map((id) => vessel(g, id)!),
       me = ships.find((v) => v.owner === i),
       enemy = ships.find((v) => v !== me)!;
+    if (d.salvo && me) {
+      el("overlay").innerHTML = fogSalvo(d.salvo, ships.indexOf(me), enemy);
+      return;
+    }
     title = "Battle stations";
     locked = true;
     body =
@@ -525,9 +551,16 @@ function panel() {
       body +=
         hint("Fast victory chance · " + odds(me, enemy) + "%") +
         hint(
-          "A manual victory earns 150 gold, 35 supplies and 40 XP before faction bonuses. Either captain can take manual control.",
+          "Command in real time or fight on a hidden grid for 150 gold, 35 supplies and 40 XP before bonuses. Either captain can choose.",
         ) +
         button("manual", "Command in real time", "gold wide") +
+        hint(
+          "Use wind and broadsides. Highest share of starting hull wins at time.",
+        ) +
+        button("salvo", "Fog Salvo · Hidden grid", "wide") +
+        hint(
+          "Smaller fleets fire first with an extra flare. Three ships afloat earn a third shot.",
+        ) +
         button(
           "fast",
           d.fast.includes(i) ? "Waiting for opponent…" : "Fast resolve",
@@ -539,6 +572,12 @@ function panel() {
     body += '<center id="deadline"></center>';
   } else
     switch (modal) {
+      case "automation":
+        if (s) {
+          title = "Automation";
+          body = automation(g, s);
+        }
+        break;
       case "manage": {
         const v = selected();
         if (v) {
@@ -579,13 +618,17 @@ function panel() {
               rowItem(
                 v.name +
                   "<small>" +
-                  (v.level === 2 ? "Base" : "Outpost") +
+                  (v.siege
+                    ? "Under siege"
+                    : v.level === 2
+                      ? "Base"
+                      : "Outpost") +
                   " · Level " +
                   rank(v) +
                   " · " +
                   amount("food", v.stock) +
                   "</small>",
-                button("port-" + v.p, "Manage"),
+                button("port-" + v.p, v.siege ? "Defend" : "Manage"),
               ),
             )
             .join("") || hint("Claim an island with a scout or warship.");
@@ -610,6 +653,7 @@ function panel() {
                       " · " +
                       r.cargo +
                       " cargo · " +
+                      (blockaded(g, r) ? "Under siege · " : "") +
                       (guard(g, v) === v ? "Unguarded" : guard(g, v).name)
                     : "Idle") +
                   "</small>",
@@ -620,13 +664,13 @@ function panel() {
         break;
       case "route": {
         title = "Assign trade route";
-        const from = s && ports(g, i).find((v) => dist(v.p, s.p) === 1);
+        const from = s && openPorts(g, i).find((v) => dist(v.p, s.p) === 1);
         body = !from
           ? hint("Sail next to a friendly port first.")
           : hint(
               "From " + from.name + " · Ships carry up to 25 supplies per leg.",
             ) +
-            (ports(g, i)
+            (openPorts(g, i)
               .filter((v) => v !== from)
               .map((v) =>
                 rowItem(
@@ -670,7 +714,7 @@ function panel() {
                   " Return to these waters to update your chart.",
               )
             : islandPanel(g, i, o, s, portTab, draft);
-          wide = !o.seen && o.owner === i;
+          wide = !o.seen && !o.siege && o.owner === i;
         }
         break;
       case "attack": {
@@ -697,7 +741,7 @@ function panel() {
               : "") +
             hint("Estimated fast victory chance · " + odds(s, defender) + "%") +
             hint(
-              "Engaging spends all remaining movement. Choose fast or manual combat after engaging.",
+              "Engaging spends all remaining movement. Choose real time, Fog Salvo or fast resolution after engaging.",
             ) +
             button("attackNow-" + enemy.id, "Engage", "gold wide");
         }
@@ -961,13 +1005,14 @@ function clickMap(p: number) {
     return;
   }
   if (v) {
+    const course=s && v.owner!==i && approach(g,s,p);
     if (
       !g.paused &&
       v.owner !== i &&
       s &&
       !g.players[i].done &&
       canMove(s) &&
-      (approach(g, s, p)?.length ?? Infinity) < s.mp
+      course && sailingCost(g,s.p,course)<s.mp
     ) {
       show("attack", v.id);
       return;
@@ -1009,6 +1054,47 @@ document.addEventListener("click", (e) => {
     num = Number(n),
     s = selected();
   switch (act) {
+    case "explore":
+      send("explore", { id: s?.id, enabled: !s?.explore });
+      break;
+    case "resupply": {
+      const recipient = el("recipient") as HTMLSelectElement | null;
+      send("restock", {
+        id: s?.id,
+        threshold: Number((el("threshold") as HTMLInputElement).value),
+        target: recipient ? Number(recipient.value) : undefined,
+      });
+      break;
+    }
+    case "recall":
+      send("restock", { id: s?.id, threshold: 0 });
+      break;
+    case "plot":
+      plot.slot = num;
+      panel();
+      break;
+    case "rotate":
+      plot.vertical = !plot.vertical;
+      panel();
+      break;
+    case "homeGrid":
+      plot.home = !plot.home;
+      panel();
+      break;
+    case "light":
+    case "shell":
+      plot.flare = act === "light";
+      plot.home = false;
+      panel();
+      break;
+    case "place":
+      send(act, { id: plot.slot, target: num, enabled: plot.vertical });
+      break;
+    case "fire":
+    case "flare":
+      plot.flare = false;
+      send(act, { target: num });
+      break;
     case "chart":
     case "sea":
       mapMode(act === "chart");
@@ -1050,6 +1136,20 @@ document.addEventListener("click", (e) => {
     case "island":
       show(act, num);
       break;
+    case "weather":
+      table.ledger=false;
+      focus(num);
+      render();
+      break;
+    case "renameFleet":
+    case "renameShip":
+    case "captain":{
+      if(!s||s.owner!==i||modal!=="manage")break;
+      const serial=s.members[inspector.slot]?.serial;
+      if(act==="captain")send(act,{id:s.id,serial,captain:n==="none"?null:n});
+      else send(act,{id:s.id,serial,name:input(act).trim()});
+      break;
+    }
     case "manage":
       inspector = inspect();
       show("manage");
@@ -1102,6 +1202,7 @@ document.addEventListener("click", (e) => {
     case "preserve":
       helm.formation = act;
       break;
+    case "chain":
     case "hold":
     case "boost":
     case "heal":
@@ -1112,6 +1213,9 @@ document.addEventListener("click", (e) => {
     case "end":
     case "fast":
     case "manual":
+    case "scatter":
+    case "ready":
+    case "salvo":
       send(act);
       break;
     case "seat":
@@ -1188,6 +1292,11 @@ document.addEventListener("click", (e) => {
       send(act, { id: num, kind: k, escorts: draft.ships.slice(1) });
       panel();
       break;
+    case "withdraw":
+    case "assault":
+    case "rally":
+      send(act, { id: num });
+      break;
     case "recruit":
     case "upgrade":
       send(act, { id: num, kind: k });
@@ -1219,12 +1328,15 @@ document.addEventListener("click", (e) => {
       portTab = n as PortTab;
       panel();
       break;
+    case "claim":
+      if (land(g, num)?.owner === -1) show("");
+      send(act, { id: s?.id, target: num });
+      break;
     case "cancel":
     case "transfer":
     case "repair":
     case "refuel":
     case "bombard":
-    case "claim":
     case "attackNow":
     case "assign":
     case "escort":
@@ -1283,6 +1395,9 @@ function tooltip() {
       " · " +
       range.length * stats(s).burn +
       " supplies";
+  const weather=weatherAt(g,hover);
+  if(weather)label+=(label?" · ":"")+phase(g,weather)+" · turns "+weather.starts+"–"+weather.ends+
+    (range?.length&&s?" · "+Math.min(s.mp,sailingCost(g,s.p,range))+" moves":"");
   if (!label && status(g, hover) < 2)
     label = status(g, hover) ? "Charted · Out of sight" : "Uncharted waters";
   if (!label) return;
@@ -1302,7 +1417,61 @@ type PosDrag = {
   startY: number;
   moved: boolean;
 };
+// Touch pinch: two fingers zoom by their change in spread and pan with their
+// midpoint. Once a pinch starts, touches do nothing until every finger lifts,
+// so the last finger off the glass cannot fire a tap or jerk the camera.
+const touches = new Map<number, { x: number; y: number }>();
+let pinch: { spread: number; x: number; y: number } | undefined;
+let pinched = false;
+function fingers() {
+  const [a, b] = touches.values();
+  return {
+    spread: Math.hypot(a.x - b.x, a.y - b.y),
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+  };
+}
+function track(e: PointerEvent) {
+  if (e.pointerType !== "touch") return false;
+  if (e.type === "pointerdown") touches.set(e.pointerId, pointAt(e));
+  else if (touches.has(e.pointerId)) {
+    if (e.type === "pointermove") touches.set(e.pointerId, pointAt(e));
+    else touches.delete(e.pointerId);
+  }
+  if (e.type === "pointerdown" && touches.size === 2 && !pinched) {
+    drag = undefined;
+    helm.start = undefined;
+    helm.panning = helm.directing = false;
+    hover = -1;
+    pinched = true;
+  }
+  if (!pinched) return false;
+  if (e.type === "pointermove" && pinch && touches.size >= 2) {
+    const next = fingers();
+    const f =
+      pinch.spread > 0 && next.spread > 0 ? next.spread / pinch.spread : 1;
+    // Pan first, then zoom about the new midpoint, so the spot under the
+    // fingers stays under them.
+    if (g?.duel?.live) {
+      navigate(next.x - pinch.x, next.y - pinch.y);
+      magnify(f, next.x, next.y);
+    } else if (g && !g.duel) {
+      pan(next.x - pinch.x, next.y - pinch.y);
+      zoom(f, next.x, next.y);
+    }
+    pinch = next;
+  } else if (e.type !== "pointermove") {
+    pinch = touches.size >= 2 ? fingers() : undefined;
+    if (!touches.size) pinched = false;
+  }
+  return true;
+}
+const pointAt = (e: PointerEvent) => ({ x: e.clientX, y: e.clientY });
 canvas.onpointerdown = (e) => {
+  if (track(e)) {
+    canvas.setPointerCapture(e.pointerId);
+    return;
+  }
   if (g?.duel?.live) {
     const p = aim(e.clientX, e.clientY);
     helm.directing = e.button === 2;
@@ -1330,6 +1499,7 @@ function tacticalOrder(p: { x: number; y: number }, append: boolean) {
   else send("steer", { ...p, append, formation: helm.formation, units });
 }
 canvas.onpointermove = (e) => {
+  if (track(e)) return;
   if (g?.duel?.live) {
     helm.mouse = aim(e.clientX, e.clientY);
     if (helm.panning) navigate(e.movementX, e.movementY);
@@ -1360,6 +1530,7 @@ canvas.onpointermove = (e) => {
       : "grab";
 };
 canvas.onpointerup = (e) => {
+  if (track(e)) return;
   if (g?.duel?.live) {
     const b = g.duel.live,
       p = aim(e.clientX, e.clientY),
@@ -1391,7 +1562,8 @@ canvas.onpointerup = (e) => {
   drag = undefined;
 };
 canvas.onpointerleave = () => (hover = -1);
-canvas.onpointercancel = () => {
+canvas.onpointercancel = (e) => {
+  track(e);
   drag = undefined;
   helm.start = undefined;
   helm.panning = helm.directing = false;
@@ -1405,6 +1577,11 @@ canvas.onwheel = (e) => {
   if (!g?.duel) zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
 };
 window.onkeydown = (e) => {
+  if(e.target instanceof HTMLInputElement && e.target.closest(".registry")){
+    if(e.key==="Enter"&&!e.isComposing)e.target.nextElementSibling?.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+    if(e.key==="Escape")e.target.blur();
+    return;
+  }
   if (isMenuOpen()) return;
   if (review) {
     if (e.key === "Escape") closeReport();
@@ -1527,10 +1704,11 @@ function frame(time: number) {
       } else if (!el("deadline")) {
         if (!g.duel.ids.some(underway)) panel();
       } else if (el("deadline"))
-        el("deadline").textContent =
-          "Fast resolution in " +
-          Math.max(0, Math.ceil((g.duel.deadline - Date.now()) / 1000)) +
-          "s";
+        el("deadline").textContent = !g.duel.deadline
+          ? ""
+          : (g.duel.salvo ? "Auto in " : "Fast resolution in ") +
+            Math.max(0, Math.ceil((g.duel.deadline - Date.now()) / 1000)) +
+            "s";
     }
   }
   requestAnimationFrame(frame);

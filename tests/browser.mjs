@@ -76,6 +76,40 @@ try {
     );
     await phone.touchscreen.tap(x, y);
   }
+  // Pinch out then back in: zooms about the fingers, and neither the pinch
+  // nor the finger left behind taps or drags the map.
+  const camera = () =>
+    phone.evaluate(async () => ({ ...(await import("/map.js")).camera }));
+  const touch = await phone.context().newCDPSession(phone);
+  async function pinch(from, to) {
+    const send = (type, gaps) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: gaps.map((d, n) => ({
+          x: 195 + (n ? d : -d),
+          y: 420,
+          id: n,
+        })),
+      });
+    await send("touchStart", [from / 2]);
+    await send("touchStart", [from / 2, from / 2]);
+    for (let t = 1; t <= 6; t++) {
+      const d = (from + ((to - from) * t) / 6) / 2;
+      await send("touchMove", [d, d]);
+    }
+    await send("touchEnd", [to / 2]);
+    await send("touchMove", [to / 2 + 60]);
+    await send("touchEnd", []);
+  }
+  const start = await camera();
+  await pinch(80, 160);
+  assert.ok(Math.abs((await camera()).zoom / start.zoom - 2) < 0.01);
+  await pinch(160, 80);
+  const end = await camera();
+  for (const k of ["x", "y", "zoom"])
+    assert.ok(Math.abs(end[k] - start[k]) < 1e-6, k);
+  assert.equal(await phone.locator("article").count(), 0);
+  await touch.detach();
   await tapTile(1295);
   await phone.locator(".ship").getByText("Windrunner").waitFor();
   await phone.setViewportSize({ width: 844, height: 390 });
@@ -138,6 +172,46 @@ try {
     true,
   );
   await refit.close();
+
+  const admiral = await player(390, 844, { hasTouch: true, isMobile: true });
+  await click(admiral, "fleet");
+  await click(admiral, "find-3");
+  await click(admiral, "automation");
+  await admiral.locator("#threshold").fill("55");
+  await click(admiral, "resupply");
+  await admiral.locator('[data-act="recall"]').waitFor();
+  await click(admiral, "close");
+  await click(admiral, "fleet");
+  await click(admiral, "find-1");
+  await click(admiral, "automation");
+  await click(admiral, "explore");
+  await admiral.locator('[data-act="explore"].chosen').waitFor();
+  await click(admiral, "close");
+  const enemy = await admiral.evaluate(async () => {
+    const map = await import("/map.js");
+    map.focus(1139);
+    return map.screen(1139);
+  });
+  await admiral.touchscreen.tap(enemy.x, enemy.y);
+  await click(admiral, "attackNow-5");
+  await click(admiral, "salvo");
+  await click(admiral, "rotate");
+  await admiral.locator(".salvoGrid button:enabled").first().tap();
+  await click(admiral, "ready");
+  await click(admiral, "light");
+  await click(admiral, "flare-19");
+  await admiral.locator(".hostile sup").waitFor();
+  await admiral.reload();
+  await admiral.locator(".hostile sup").waitFor();
+  await click(admiral, "fire-19");
+  await click(admiral, "homeGrid");
+  await admiral.locator(".friendly .hull").first().waitFor();
+  assert.ok(
+    await admiral
+      .locator(".salvo")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await admiral.close();
 
   const captain = await player(1280, 800);
   await click(captain, "fleet");
@@ -265,6 +339,9 @@ try {
   await click(a, "attackNow-5");
   await click(a, "manual");
   await a.waitForSelector(".battleBar");
+  await click(a, "chain");
+  await a.locator("#chain.chosen").waitFor();
+  await click(a, "chain");
   await a.mouse.move(240, 222);
   await a.mouse.down();
   await a.mouse.move(432, 465);

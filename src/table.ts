@@ -1,7 +1,10 @@
+import {phase,warning} from "./weather.js";
+import {col,row} from "./world.js";
 import { site, tradeGold, charters } from "./strategy.js";
 import { rankSuffix } from "./refit.js";
 import {
   type Game,
+  blockaded,
   type Fleet,
   type Port,
   type Pos,
@@ -427,11 +430,13 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
       escort = guard(g, v);
     const risk = enemies.some((s) => lane(g, v).some((p) => dist(s.p, p) <= 3));
     const note =
-      (risk
-        ? "Hostile sighted · "
-        : lane(g, v).some((p) => status(g, p) !== 2)
-          ? "Partly in fog · "
-          : "") + (escort === v ? "Unguarded" : "Escort · " + escort.name);
+      (blockaded(g, r)
+        ? "Under siege · "
+        : risk
+          ? "Hostile sighted · "
+          : lane(g, v).some((p) => status(g, p) !== 2)
+            ? "Partly in fog · "
+            : "") + (escort === v ? "Unguarded" : "Escort · " + escort.name);
     return entry(
       "find-" + v.id,
       v.name,
@@ -441,13 +446,21 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
         amount("gold", tradeGold(v, r.from, r.to)) +
         " · " +
         note,
-      risk || escort === v,
+      blockaded(g, r) || risk || escort === v,
     );
   });
   return (
     '<section id="ledger">' +
     button("ledger", icon("close"), "dismiss", "Close ledger") +
-    "<h2>Quartermaster</h2><h3>Fleets &nbsp; " +
+    "<h2>Quartermaster</h2>"+
+    ((g.storms?.length??0)?"<h3>Weather · select to locate</h3>"+g.storms!.map(b=>{
+      const exposed=ships.filter(s=>dist(s.p,b.p)<=b.radius);
+      const routesAtRisk=routes.filter(s=>lane(g,s).some(p=>dist(p,b.p)<=b.radius)).length;
+      return entry("weather-"+b.p,phase(g,b)+" · "+(col(b.p)+1)+", "+(row(b.p)+1),
+        "Turns "+b.starts+"–"+b.ends+" · Radius "+b.radius+" · "+exposed.length+" fleets · "+routesAtRisk+" routes",
+        "2 moves per hex · 40% risk · 10% in shelter",exposed.length>0 || routesAtRisk>0);
+    }).join(""):"")+
+    "<h3>Fleets &nbsp; " +
     ships.length +
     "</h3>" +
     ships
@@ -481,9 +494,19 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
             k.max +
             " hull · " +
             canMove(v) +
-            " moves",
-          task + " · " + v.food + " stores · " + range + " hex range",
-          range <= k.speed,
+            " moves"+(warning(g,v)?" · "+warning(g,v):""),
+          (v.autoNote ||
+            (v.explore
+              ? "Exploring"
+              : v.restock
+                ? "Resupply at " + v.restock + "%"
+                : task)) +
+            " · " +
+            v.food +
+            " stores · " +
+            range +
+            " hex range",
+          range <= k.speed || !!warning(g,v),
           selected === v,
         );
       })
@@ -502,6 +525,14 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
             " · " +
             amount("food", o.stock),
           (() => {
+            if (o.siege)
+              return (
+                "Under siege · " +
+                o.siege.progress +
+                "/" +
+                o.siege.goal +
+                " advances"
+              );
             const y = yields(o);
             return (
               "Per turn · " +
@@ -572,7 +603,7 @@ export function tools() {
       "lanes",
       icon("routes"),
       table.showLanes ? "chosen" : "",
-      "Toggle trade lanes",
+      "Toggle trade lanes and supply assignments",
     ) +
     button("overview", icon("target"), "", "Fit all holdings") +
     "</div>"

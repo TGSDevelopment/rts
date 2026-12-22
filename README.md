@@ -60,8 +60,10 @@ The ledger shows movement, hull condition, remaining stores, endurance in hexes,
 ## First voyage
 
 - The starting fleet is selected. Click a dotted hex to sail. Drag to pan, scroll to zoom and click the compass map to jump. The toolbar opens fleets, ports, routes and the log. **F** opens the fleet.
-- For Blackwake, select **Windrunner** below the flagship, move to the water just left of **Palm Key**, then click the island. An outpost requires one movement point, 120 gold, 35 timber and 10 crew. Click a friendly port to recruit, build ships or upgrade. To capture an enemy port, clear its adjacent defenders and bring 15 crew plus 10 per fort level and 5 per harbor barrier level.
+- For Blackwake, select **Windrunner** below the flagship, move to the water just left of **Palm Key**, then click the island. An outpost requires one movement point, 120 gold, 35 timber and 10 crew. Click a friendly port to recruit, build ships or upgrade. To take an enemy port, clear the coast and select **Begin land siege**. Bring enough stores for the landing party and leave a second fleet free to intercept relief ships.
 - **Golden Gull** begins next to your cove. Select it, choose **Set trade route**, then pick your new port. Ships shuttle supplies between friendly ports up to 32 hexes apart. Deliveries earn gold. The dashed line shows the planned lane. Ships detour around traffic. Select a neighboring scout, brig or frigate to escort an active merchant. The escort takes incoming attacks first.
+- Open **Automation** on a free fleet to explore with its remaining moves each turn. Explorers chart new water, avoid nearby enemies and keep a route back to a stocked harbor. The ledger shows their current assignment.
+- Set **Auto resupply** between 10% and 90% of the recipient’s capacity. At or below the threshold, a mixed fleet sends one supply ship to the nearest reachable stocked friendly port. A lone supply ship can serve another fleet. The ship spends stores, can be intercepted and plots a fresh course to the recipient each turn. It rejoins its original fleet or transfers stores to the assigned fleet while keeping a return reserve. Leave enough supplies for the trip out. Recall a detached ship from Automation.
 - **Providence** is a supply fleet. Bring it alongside a low ship and select **Supply**. The supplier keeps 10 units in reserve. Adjacent friendly ports replenish ships between turns from local stocks. The supply counter in the header totals the stocks of all your ports.
 
 ## Fleet command
@@ -140,9 +142,26 @@ Open **Defenses** to develop three branches. Each tier counts toward port level.
 | Harbor barriers | 10 more battery strength and 5 more crew needed to storm the shore |
 | Signal corps | 1 more hex of sight and 3 more battery points recovered per turn |
 
-An outpost starts at 22 strength and 8 damage. A naval base starts at 40 strength and 18 damage. Active batteries fire once at the nearest hostile fleet in range at turn end and can damage each ship down to one hull point. Storming a defended shore takes another hit. A fleet too damaged to absorb that hit cannot capture the port.
+An outpost starts at 22 strength and 8 damage. A naval base starts at 40 strength and 18 damage. Active batteries fire once at the nearest hostile fleet in range at turn end and can damage each ship down to one hull point. Landing under active guns takes another hit. A fleet too damaged to absorb that hit cannot start a siege.
 
 Clear the adjacent defending ships, then approach within two hexes and select **Bombard coast**. A bombardment costs all remaining movement and one hex of supplies. The battery takes damage equal to fleet power. Batteries recover 4 strength per turn unless silenced. At zero strength, the guns stay silent through the following turn, then return at full strength. Land a second fleet immediately or move in next turn.
+
+## Land sieges
+
+Clear the defending ships from the harbor. Select a free scout or warship one hex from the island with a move left, open the island and choose **Begin land siege**. The landing costs 15 crew, plus 10 per fort level and 5 per harbor barrier level. The fleet stays alongside to feed the camp. You can follow the siege on either map or reopen it from the fleet card.
+
+| Target | Advances to occupy | Stores per turn |
+| --- | ---: | ---: |
+| Outpost | 2 | 6 |
+| Naval base | 3 | 10 |
+
+Each fort level adds one advance. End the turn to advance once. After the first advance, **Storm the walls** commits 10 more crew for a second advance that turn. A second warship can bombard the battery while a supply ship replenishes the camp fleet. Withdrawing, losing the last supporting warship or running short of stores ends the siege. Committed crew do not return.
+
+As defender, open the port and spend 25 local stores to **Raise barricade** once for one extra advance. Sink the supporting fleet or have a friendly scout or warship alongside the island at turn end to lift the siege. Naval battles resolve before the landing party advances.
+
+A siege suspends dock services, construction, recruitment and every convoy using the port at either end. Settlers keep producing and consuming stores. Gold and timber produced during the siege stay in the port. If relieved, the port pays its owner and trade can resume.
+
+On occupation the new owner gets the entire remaining stock at the port and the withheld gold and timber. The rest of the defeated faction’s treasury stays with it. A captured port loses one fort level and starts with low morale. Its routes end, escorts are released and cargo at sea returns to the other friendly endpoint. The port counts toward victory only once occupied.
 
 ## Island economy
 
@@ -157,9 +176,13 @@ Settlers work the port and eat one store per 20 people. They also supply crew, s
 
 ## Battles
 
-Click an enemy within reach while your ship has enough movement to sail alongside and spend one more point. **Engage** commits your movement. Fast resolution compares current hull and power with a penalty for empty holds. A weighted roll decides the winner. Both human captains must agree to resolve immediately. Either may choose manual combat before the 45-second deadline.
+Click an enemy within reach while your ship has enough movement to sail alongside and spend one more point. **Engage** commits your movement. Fast resolution compares current hull and power with a penalty for empty holds. A weighted roll decides the winner. Both human captains must agree to resolve immediately. Either may choose manual combat or Fog Salvo before the 45-second deadline.
 
-Manual combat is a real-time overhead fleet battle. Each side brings the surviving ships in its campaign fleet. Orders go to the server and can only control your own ships. A captain wins by sinking the opposition or having more total hull points after 150 seconds. Ties favor the defender. The defeated fleet is lost, including remaining ships if time expires. Surviving ships keep their damage.
+**Fog Salvo** puts your campaign ships on a private 8 × 8 chart. Shuffle the fleet or choose a ship, orientation and starting square. Reefs block deployment and fire. A damaged ship takes up fewer squares. Each hit reduces that ship’s remaining hull, and the last section sinks it. Results carry back into the campaign.
+
+The smaller fleet has fewer exposed squares, fires first and gets three search flares instead of two. Equal fleets give the attacker the first turn. Fire twice each turn, or three times while at least three ships survive. A flare spends one shot to count unhit sections in a 3 × 3 area. That count falls as you land hits. On phones, use **My fleet** to check incoming fire. In multiplayer the clock allows 60 seconds for deployment and 35 seconds per turn. The crew takes over missed orders. Solo play has no timer on the grid.
+
+Manual combat is a real-time overhead fleet battle. Each side brings the surviving ships in its campaign fleet. Orders go to the server and can only control your own ships. A captain wins by sinking the opposition or retaining a greater percentage of its starting hull after 150 seconds. Repairs can restore this score up to 100%. Ties favor the defender. The defeated fleet is lost, including remaining ships if time expires. Surviving ships keep their damage.
 
 | Control | Effect |
 | --- | --- |
@@ -174,11 +197,12 @@ Manual combat is a real-time overhead fleet battle. Each side brings the survivi
 | Scroll, middle-drag | Zoom and pan |
 | Hold fire | Toggle automatic gunnery |
 | Full sail | Brief speed boost with a 14-second cooldown |
-| Repair | Restore up to 30 hull once per ship, or 55 with Carpenters |
+| Chain shot | Toggle reduced hull damage in exchange for tearing sails and slowing turns |
+| Repair | Restore rigging and up to 30 hull once per ship, or 55 with Carpenters |
 
-Try sending two ships in column across the enemy’s stern and routing a scout around the opposite flank. The arcs along each side show where guns can fire. A stern rake deals 1.8 times damage and a bow rake 1.4 times damage. Ships lead moving targets, so a timely course change can dodge a volley.
+Try sending two ships in column across the enemy’s stern and routing a scout around the opposite flank. Follow the wind arrow for speed and allow space to turn. The guns on each side reload independently. Green arcs are ready, amber arcs are loading and friendly hulls block shots. Close the range for full damage. A stern rake deals twice the usual damage and a bow rake 1.4 times damage. Ships lead moving targets, so a timely course change can dodge a volley.
 
-A fast win earns 75 gold, 15 supplies and 20 XP. A manual win earns 150 gold, 35 supplies and 40 XP. Additional faction bonuses apply. Every 20 XP adds one power up to a bonus of 12. Each surviving hull gains the XP reward.
+A fast win earns 75 gold, 15 supplies and 20 XP. A manual or Fog Salvo win earns 150 gold, 35 supplies and 40 XP. Additional faction bonuses apply. Every 20 XP adds one power up to a bonus of 12. Each surviving hull gains the XP reward.
 
 ### Battle reports
 
