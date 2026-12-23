@@ -19,6 +19,19 @@ const sites = {
     effect: "+8 coastal damage and +12 battery strength",
   },
   silver: { name: "Silver vein", effect: "+14 gold per turn" },
+  spires: {
+    name: "Basalt spires",
+    effect: "+2 port sight from the high cliffs",
+  },
+  mangrove: {
+    name: "Mangrove delta",
+    effect: "+3 timber and +6 stores per turn",
+  },
+  lagoon: {
+    name: "Careening bay",
+    effect: "+6 hull repaired per docked ship each turn",
+  },
+  salt: { name: "Salt flats", effect: "+8 gold and +6 stores per turn" },
 };
 export type Site = keyof typeof sites;
 export function site(o: Port) {

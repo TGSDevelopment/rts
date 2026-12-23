@@ -13,6 +13,10 @@ import {
 import { perspective } from "../../../src/game/core/sight.js";
 import {
   forecast,
+  nextEye,
+  incoming,
+  course,
+  warning,
   stormRisk,
   weatherDamage,
 } from "../../../src/game/environment/weather.js";
@@ -49,6 +53,59 @@ test("forecasts are reproducible, precede active weather by one turn and expire"
   upgradeSave(copy);
   forecast(copy);
   assert.ok(Array.isArray(copy.storms));
+});
+
+test("moving fronts warn before arrival and affect the new footprint only after turn end", () => {
+  const { g, p, s } = waters();
+  const b = { p, starts: 1, ends: 3, radius: 2, track: [p, p + 2, p + 4] };
+  g.storms = [b];
+  s.p = p + 4;
+  forecast(g);
+  assert.equal(nextEye(g, b), p + 2);
+  assert.equal(incoming(g, s.p), b);
+  assert.match(warning(g, s), /next turn/);
+  assert.ok(perspective(g, 0).log.some((l) => l.includes("Storm next turn")));
+  assert.ok(!rough(g, s.p));
+  assert.ok(rough(g, p - 2));
+  finish(g);
+  assert.equal(b.p, p + 2);
+  assert.ok(rough(g, s.p));
+  assert.ok(!rough(g, p - 2));
+  assert.equal(s.members[0].service?.stormTurns, undefined);
+  assert.match(course(g, b), /E to/);
+  finish(g);
+  assert.equal(s.members[0].service?.stormTurns, 1);
+  assert.equal(b.p, p + 4);
+  assert.equal(nextEye(g, b), undefined);
+  assert.match(course(g, b), /Clears/);
+  finish(g);
+  assert.ok(!g.storms.includes(b));
+});
+test("seeded stationary and travelling storms honor their forecasts without collisions or wrapping", () => {
+  const g = create(82, [0], { weather: "severe" });
+  let fixed = 0,
+    moved = 0;
+  for (let turn = 2; turn <= 100; turn++) {
+    const prior = g.storms!.map((b) => ({ b, p: b.p, next: nextEye(g, b) }));
+    g.turn = turn;
+    forecast(g);
+    for (const { b, p, next } of prior) {
+      if (next === undefined) continue;
+      assert.equal(b.p, next);
+      if (b.track && b.starts < turn) {
+        assert.equal(dist(p, next), 2);
+        moved++;
+      } else {
+        if (!b.track && turn < b.ends) assert.match(course(g, b), /Stationary/);
+        assert.equal(p, next);
+        fixed++;
+      }
+    }
+    for (const b of g.storms!)
+      for (const c of g.storms!)
+        if (b !== c) assert.ok(dist(b.p, c.p) > b.radius + c.radius);
+  }
+  assert.ok(fixed > 0 && moved > 0);
 });
 
 test("a storm slows sailing and attacks while provisioning still counts actual hexes", () => {

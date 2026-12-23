@@ -460,6 +460,20 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "wild-shores",
+    title: "Beyond the soundings",
+    status: "unearthed",
+    date: "2026-12-23",
+    summary:
+      "Race rival captains to an explorer’s find. Mark the advancing edge of a storm and watch for whales on a long crossing.",
+    notes: [
+      "Storms can hold position or travel two hexes between active turns. Amber dashes mark the water they’ll enter next.",
+      "Discover basalt spires, salt flats, mangrove deltas and sheltered beaches for hull repairs.",
+      "Follow the red star in the ledger to establish an outpost before the prize expires. The founding ships remember their landfall.",
+      "Finish within one hex of a whale pod in calm water to fish for up to eight stores.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",
@@ -520,6 +534,7 @@ export function archive(filter: Filter = "all", query = "") {
 const symbols: Record<string, string> = {
   soundtrack: "music",
   storms: "storm",
+  "wild-shores": "compass",
   officers: "crown",
   "online-play": "multi",
   accounts: "hp",

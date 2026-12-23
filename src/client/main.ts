@@ -1,7 +1,8 @@
 import { record, result, summary as finalStats } from "./menu/honors.js";
 import { playCues, liveCues, campaignCues, sound } from "./audio/effects.js";
 import { initSound, battleMusic, soundSettings } from "./audio/audio.js";
-import { phase } from "../game/environment/weather.js";
+import { whaleNote } from "./render/shores.js";
+import { course, incoming, phase } from "../game/environment/weather.js";
 import {
   rescueNotice,
   recoveryList,
@@ -39,7 +40,8 @@ import {
 import { newDraft } from "./ui/screens/harbor.js";
 import { rank, designs, canBuild } from "../game/islands/colony.js";
 import { amount } from "./ui/widgets/resources.js";
-import { table, tools, logistics, status } from "./render/table.js";
+import { layerMark } from "./render/layers.js";
+import { table, compactMap, tools, logistics, status } from "./render/table.js";
 import {
   type Game,
   type Arena,
@@ -75,6 +77,7 @@ import {
   pan,
   zoom,
   focus,
+  focusStorm,
   mini,
   miniPan,
   overview,
@@ -90,8 +93,8 @@ import {
   rowItem,
   hint,
   header,
-  bottom,
   shipCard,
+  surveyNotice,
   islandPanel,
   help,
   manage,
@@ -108,6 +111,9 @@ import {
   select,
   selectAll,
   dragSelect,
+  frameBattle,
+  findFlag,
+  view,
   navigate,
   magnify,
 } from "./render/helm.js";
@@ -139,6 +145,7 @@ type State = {
   seats: ({ name: string; online: boolean } | null)[];
 };
 const el = (id: string) => document.getElementById(id)!;
+let foldedSurvey: number | undefined;
 let state: State,
   g: Game,
   i = 0,
@@ -347,6 +354,7 @@ function connect(first?: object) {
     }
     const fresh = data.code !== state?.code || (!g && data.game);
     const previous = fresh ? undefined : g;
+    if (fresh) foldedSurvey = undefined;
     state = data;
     i = state.seat;
     g = data.game;
@@ -447,6 +455,14 @@ function connect(first?: object) {
       office.chronicle[0].text !== priorOffice?.chronicle?.[0]?.text
     )
       toast(office.chronicle[0].text);
+    if (previous?.discovery && !g.discovery) {
+      const resultLine = g.log.find(
+        (line) =>
+          line.includes(" won the race to ") ||
+          line.includes(" has been salvaged."),
+      );
+      if (resultLine && !previous.log.includes(resultLine)) toast(resultLine);
+    }
     const latest = g.reports?.[0];
     if (!previous?.duel?.salvo || !g.duel?.salvo) resetPlot();
     if (g.duel?.live || g.duel?.salvo) review = aftermath = undefined;
@@ -497,6 +513,11 @@ function connect(first?: object) {
     }
   };
 }
+compactMap.addEventListener("change", () => {
+  table.folded =
+    compactMap.matches || localStorage.getItem("blackwake-mini") === "folded";
+  if (document.getElementById("controls")) render();
+});
 function render() {
   if (!state) return;
   let html = "";
@@ -505,9 +526,13 @@ function render() {
       battleHud(g, g.duel.live, helm.side) +
       (g.practice ? button("mainMenu", "Exit practice", "leaveExercise") : "");
   } else if (g) {
-    html =
-      header(g, i, state.seats[i]!.name, state.private ? state.code : "") +
-      bottom(g, i);
+    html = header(
+      g,
+      i,
+      state.seats[i]!.name,
+      state.private ? state.code : "",
+      table.ledger,
+    );
     const s = selected();
     if (s) html += shipCard(g, i, s);
     const line = g.paused
@@ -545,15 +570,30 @@ function render() {
   document.body.classList.toggle("onPaper", campaign && table.active);
   document.body.classList.toggle("campaign", campaign);
   if (campaign) {
-    html += tools();
-    if (table.supply)
-      html +=
-        '<button class="supplyKey" data-act="supplyMap"><span>Supply</span><b>0</b><i></i><b>100</b> · × Siege &nbsp; Close</button>';
+    html += tools(g, i);
+    if (
+      !table.ledger &&
+      !g.paused &&
+      g.discovery &&
+      foldedSurvey !== g.discovery.announced
+    )
+      html += surveyNotice(g);
     if (table.ledger) html += logistics(g, i, selected());
     if (g.paused)
       html += '<div class="paused">Campaign paused · Battle in progress</div>';
   }
+  const focused = document.activeElement;
+  const action =
+    focused instanceof HTMLButtonElement &&
+    focused.closest("#controls") &&
+    focused.matches(":focus-visible")
+      ? focused.dataset.act
+      : undefined;
   el("hud").innerHTML = html;
+  if (action)
+    document
+      .querySelector<HTMLButtonElement>(`#controls [data-act="${action}"]`)
+      ?.focus({ preventScroll: true });
   if (el("ledger")) el("ledger").scrollTop = scroll;
   panel();
 }
@@ -653,14 +693,14 @@ function panel() {
       body +=
         hint(
           g.practice
-            ? "Practice only. Wind and visibility apply to manual battles."
+            ? "Practice only. Wind, visibility and waters apply to manual battles."
             : "Manual and Fog Salvo victories earn 150 gold, 35 supplies and 40 XP before bonuses. Either captain can choose.",
         ) +
         mode(
           "manual",
           "sword",
           "Command in real time",
-          "Use wind and broadsides. Keep the highest share of starting hull when time runs out.",
+          "Take the flagship. Escorts guard you until ordered away. Keep the highest share of starting hull when time runs out.",
         ) +
         mode(
           "salvo",
@@ -1319,6 +1359,37 @@ document.addEventListener("click", (e) => {
       table.ledger = !table.ledger;
       render();
       break;
+    case "foldMap":
+      table.folded = !table.folded;
+      if (!compactMap.matches)
+        localStorage.setItem(
+          "blackwake-mini",
+          table.folded ? "folded" : "open",
+        );
+      render();
+      break;
+    case "nextStorm": {
+      const storms = g.storms ?? [];
+      if (!storms.length) break;
+      const current = storms.findIndex((b) => b.p === table.lastStorm);
+      const storm = storms[(current + 1) % storms.length];
+      table.lastStorm = storm.p;
+      foldedSurvey = g.discovery?.announced;
+      table.ledger = false;
+      if (compactMap.matches) table.folded = true;
+      focusStorm(g, storm.p);
+      render();
+      break;
+    }
+    case "clearLayer":
+    case "supplyLayer":
+    case "pactLayer":
+    case "outputLayer":
+    case "powerLayer":
+    case "weatherLayer":
+      table.layer = act === "clearLayer" || table.layer === act ? "" : act;
+      render();
+      break;
     case "lanes":
       table.showLanes = !table.showLanes;
       render();
@@ -1398,10 +1469,13 @@ document.addEventListener("click", (e) => {
           ?.previousElementSibling?.scrollIntoView({ block: "start" });
       break;
     case "supplyMap":
-      table.supply = modal === "admiralty" || !table.supply;
+      table.layer =
+        modal === "admiralty" || table.layer !== "supplyLayer"
+          ? "supplyLayer"
+          : "";
       table.ledger = false;
       modal = "";
-      if (table.supply) overview(g, i);
+      if (table.layer) overview(g, i);
       render();
       break;
     case "openYard":
@@ -1416,9 +1490,21 @@ document.addEventListener("click", (e) => {
     case "island":
       show(act, num);
       break;
-    case "weather":
+    case "foldReport":
+      foldedSurvey = g.discovery?.announced;
+      render();
+      break;
+    case "locate":
+      if (num === g.discovery?.p) foldedSurvey = g.discovery.announced;
+      camera.zoom = Math.max(1, camera.zoom);
       table.ledger = false;
       focus(num);
+      render();
+      break;
+    case "weather":
+      foldedSurvey = g.discovery?.announced;
+      table.ledger = false;
+      focusStorm(g, num);
       render();
       break;
     case "renameFleet":
@@ -1475,8 +1561,29 @@ document.addEventListener("click", (e) => {
     case "merge":
       send(act, { id: s?.id, target: num });
       break;
+    case "battleFit":
+      frameBattle();
+      break;
+    case "battleZoom":
+      magnify(num === 1 ? 1.28 : 1 / 1.28, innerWidth / 2, view.frameY);
+      break;
+    case "findFlag":
+      findFlag(g.duel!.live!);
+      break;
     case "unit":
-      select(num, e.shiftKey);
+      {
+        const u = g.duel!.live!.units[num];
+        select(num, e.shiftKey);
+        if (
+          !e.shiftKey &&
+          (e.detail === 2 ||
+            Math.abs(u.x - view.x) * view.scale > innerWidth / 2 - 48 ||
+            Math.abs(u.y - view.y) * view.scale > view.frameY - 106)
+        ) {
+          view.x = u.x;
+          view.y = u.y;
+        }
+      }
       break;
     case "line":
     case "column":
@@ -1484,6 +1591,9 @@ document.addEventListener("click", (e) => {
     case "preserve":
       helm.formation = act;
       break;
+    case "guard":
+    case "engage":
+    case "flagship":
     case "chain":
     case "hold":
     case "boost":
@@ -1693,11 +1803,19 @@ function tooltip() {
       " · " +
       range.length * stats(s).burn +
       " supplies";
-  const weather = weatherAt(g, hover);
-  if (weather)
+  const unit = v ?? o;
+  const mark = unit && layerMark(table.layer, g, i, unit);
+  if (mark?.detail) label += " · " + mark.detail;
+  const note = whaleNote(g, hover);
+  if (note) label += (label ? " · " : "") + note;
+  const approaching = incoming(g, hover);
+  const weather = weatherAt(g, hover) ?? approaching;
+  if (weather && !(mark && table.layer === "weatherLayer"))
     label +=
       (label ? " · " : "") +
-      phase(g, weather) +
+      (approaching ? "Storm next turn" : phase(g, weather)) +
+      " · " +
+      course(g, weather) +
       " · turns " +
       weather.starts +
       "–" +
@@ -1843,7 +1961,9 @@ canvas.onpointerup = (e) => {
       p = aim(e.clientX, e.clientY),
       n = pick(b, p);
     if (helm.start && !helm.panning) {
-      const dragging = Math.hypot(helm.start.x - p.x, helm.start.y - p.y) > 7;
+      const dragging =
+        Math.hypot(helm.start.x - p.x, helm.start.y - p.y) * view.scale >
+        (e.pointerType === "touch" ? 12 : 6);
       if (helm.directing) {
         if (dragging && helm.selected.length)
           send("steer", {
@@ -1868,7 +1988,10 @@ canvas.onpointerup = (e) => {
   }
   drag = undefined;
 };
-canvas.onpointerleave = () => (hover = -1);
+canvas.onpointerleave = () => {
+  hover = -1;
+  if (!helm.start) helm.mouse = undefined;
+};
 canvas.onpointercancel = (e) => {
   track(e);
   drag = undefined;
@@ -1896,13 +2019,20 @@ window.onkeydown = (e) => {
     return;
   }
   if (!g) return;
-  if (g.practice && e.key === "Escape") {
+  if (g.practice && e.key === "Escape" && !g.duel?.live) {
     toMainMenu();
     return;
   }
   if (g.duel?.live) {
     const key = e.key.toLowerCase();
+    if (e.ctrlKey || e.altKey || e.metaKey) {
+      if (!e.ctrlKey || !/^[1-9]$/.test(key)) return;
+    }
     if (key === "a") selectAll(g.duel.live);
+    if (key === "f") findFlag(g.duel.live);
+    if (key === "o") frameBattle();
+    if (!e.repeat && (key === "e" || key === "g"))
+      (el(key === "e" ? "engage" : "guard") as HTMLButtonElement).click();
     if (key === "s" && helm.selected.length)
       send("stop", { units: helm.selected });
     if (key === "escape") helm.selected = [];
@@ -1939,8 +2069,31 @@ window.onkeydown = (e) => {
     next.click();
     return;
   }
-  if (e.target instanceof HTMLInputElement || modal) return;
+  if (
+    modal ||
+    (e.target instanceof HTMLElement &&
+      (e.target.isContentEditable ||
+        e.target.matches("input, textarea, select")))
+  )
+    return;
   if (!g.duel) {
+    if (
+      /^F[1-8]$/.test(e.key) &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      !e.isComposing
+    ) {
+      const control = document.querySelector<HTMLButtonElement>(
+        `#controls [aria-keyshortcuts="${e.key}"]`,
+      );
+      if (control) {
+        e.preventDefault();
+        if (!e.repeat) control.click();
+      }
+      return;
+    }
     switch (e.key.toLowerCase()) {
       case "p":
         show("admiralty");
@@ -1988,7 +2141,15 @@ function frame(time: number) {
   }
 
   if (time - lastTooltip > 90) {
-    const next = [hover, pointer.x, pointer.y, modal, !!drag, shipId].join();
+    const next = [
+      hover,
+      pointer.x,
+      pointer.y,
+      modal,
+      !!drag,
+      shipId,
+      table.layer,
+    ].join();
     if (next !== tipKey || tipGame !== g) {
       tooltip();
       tipKey = next;

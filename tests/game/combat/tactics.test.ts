@@ -68,3 +68,15 @@ test("surviving hull fraction can beat superior numbers at time, with ties for t
   ships[1].members.pop();
   assert.equal(simulate(b, ships, g.players, 0.05), 1);
 });
+
+test("ships of the line need more room bow to bow than alongside", () => {
+  const { a, t, run } = duel();
+  a.kind = t.kind = "line";
+  t.x = a.x + 60;
+  run(1);
+  assert.ok(t.x - a.x > 90);
+  a.heading = t.heading = Math.PI / 2;
+  t.x = a.x + 60;
+  run(1);
+  assert.equal(t.x - a.x, 60);
+});

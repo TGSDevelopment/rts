@@ -1,9 +1,12 @@
+import { shoreArt, shoreIndex, coastRects, sightings } from "./shores.js";
+import { incoming, course, nextEye } from "../../game/environment/weather.js";
 import { rankSuffix } from "../../game/fleet/refit.js";
 import { rank } from "../../game/islands/colony.js";
 import {
   table,
   paper,
   deskBounds,
+  railHeight,
   insidePaper,
   paperAssets,
   status,
@@ -14,9 +17,11 @@ import {
   overviewHit,
   overviewLabels,
 } from "./table.js";
-import { firingRange } from "../../game/combat/tactics.js";
-import { supplyColor } from "../ui/widgets/resources.js";
-import { network } from "../../game/islands/production.js";
+import { field } from "../../game/combat/waters.js";
+import { grounds, ripples } from "./battlefield.js";
+import { frameClock, gunnery } from "./gunnery.js";
+import { firingRange, hullLength } from "../../game/combat/tactics.js";
+import { drawCourse, drawMark, layerMark } from "./layers.js";
 import {
   W,
   weatherAt,
@@ -47,24 +52,32 @@ function img(src: string) {
   a.src = "images/" + src + ".png";
   return a;
 }
-const islands = img("coasts"),
+const shores = shoreArt(),
+  islands = img("coasts"),
   ships = img("overhead"),
   water = img("ocean");
 const surf = document.createElement("canvas");
+const foam = document.createElement("canvas");
 export const assets = Promise.all([
   paperAssets,
   islands.decode(),
+  shores.decode(),
   ships.decode(),
   water.decode(),
   document.fonts.load("500 14px Inter"),
 ]).then(() => {
-  surf.width = islands.width;
-  surf.height = islands.height;
-  const c = surf.getContext("2d")!;
-  c.drawImage(islands, 0, 0);
-  c.globalCompositeOperation = "source-in";
-  c.fillStyle = "#adf5eb";
-  c.fillRect(0, 0, surf.width, surf.height);
+  for (const [sprite, source] of [
+    [surf, islands],
+    [foam, shores],
+  ] as const) {
+    sprite.width = source.width;
+    sprite.height = source.height;
+    const c = sprite.getContext("2d")!;
+    c.drawImage(source, 0, 0);
+    c.globalCompositeOperation = "source-in";
+    c.fillStyle = "#adf5eb";
+    c.fillRect(0, 0, sprite.width, sprite.height);
+  }
 });
 const landRects = [
   [0, 140, 630, 424],
@@ -83,7 +96,7 @@ const world = (p: number) => ({
   y: row(p) * dy,
 });
 const ox = () => w / 2 - (table.ledger && w > 830 ? 145 : 0);
-const oy = () => h * 0.5 + (table.active ? (w <= 700 ? 48 : 58) : 0);
+const oy = () => h * 0.5 + (table.active ? railHeight() / 2 : 0);
 export function overview(g: Game, i: number) {
   const b = extent(g, i);
   camera.x = b.x;
@@ -101,6 +114,22 @@ export function screen(p: number) {
 export function focus(p: number) {
   Object.assign(camera, world(p));
   if (camera.zoom < 0.55) camera.zoom = 0.85;
+}
+export function focusStorm(g: Game, p: number) {
+  focus(p);
+  const b = g.storms?.find((v) => v.p === p);
+  if (!b) return;
+  const next = world(nextEye(g, b) ?? p);
+  const radius = b.radius + 1;
+  const width = radius * 2 * dx + Math.abs(camera.x - next.x);
+  const height = radius * 2 * dy + Math.abs(camera.y - next.y);
+  const available = Math.max(200, h - 260);
+  camera.zoom = Math.max(
+    table.active ? 0.18 : 0.32,
+    Math.min((w * 0.78) / width, available / height),
+  );
+  camera.x = (camera.x + next.x) / 2;
+  camera.y = (camera.y + next.y) / 2;
 }
 export function pan(x: number, y: number) {
   camera.x = Math.max(0, Math.min((W - 1) * dx, camera.x - x / camera.zoom));
@@ -191,25 +220,6 @@ function circle(
     ctx.lineWidth = lw;
     ctx.stroke();
   }
-}
-function glow(
-  x: number,
-  y: number,
-  r: number,
-  color: string,
-  mid: string,
-  flat = 0.78,
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, flat);
-  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  gr.addColorStop(0, color);
-  gr.addColorStop(0.57, mid);
-  gr.addColorStop(1, "#00929200");
-  ctx.fillStyle = gr;
-  ctx.fillRect(-r, -r, 2 * r, 2 * r);
-  ctx.restore();
 }
 function text(
   str: string,
@@ -409,14 +419,16 @@ function island(o: Port, t: number) {
     z = camera.zoom,
     base = o.level === 2;
   const art = base ? 0 : o.level ? 3 : o.art;
-  const size = (base ? 232 : o.level ? 168 : art === 1 ? 178 : 138) * z;
+  const index = shoreIndex(o);
+  const size =
+    (base ? 232 : o.level ? 168 : index >= 0 ? 161 : art === 1 ? 178 : 138) * z;
   const flip = !o.level && o.p % 2 === 1;
   const phase = t + o.p;
   ctx.save();
   ctx.translate(x, y - size * 0.08);
   ctx.scale(flip ? -size : size, size);
   // Coastal breakers follow the sprite silhouette. Offset passes roll in towards shore.
-  const r = landRects[art],
+  const r = index >= 0 ? coastRects[index] : landRects[art],
     rh = r[3] / r[2];
   ctx.save();
   ctx.globalCompositeOperation = "screen";
@@ -433,7 +445,7 @@ function island(o: Port, t: number) {
     ctx.globalAlpha = (1 - q) * 0.51;
     const w = 1.009 + q * 0.097;
     ctx.drawImage(
-      surf,
+      index >= 0 ? foam : surf,
       ...(r as [number, number, number, number]),
       -w / 2,
       (-rh * w) / 2,
@@ -443,7 +455,7 @@ function island(o: Port, t: number) {
   }
   ctx.globalAlpha = 1;
   ctx.drawImage(
-    islands,
+    index >= 0 ? shores : islands,
     ...(r as [number, number, number, number]),
     -0.5,
     -rh / 2,
@@ -466,7 +478,7 @@ function island(o: Port, t: number) {
       const l = 0.45 + 0.55 * Math.cos(phase * 2.1);
       circle(0.13, 0.091, 0.012, "rgba(255,224,154," + Math.max(0.13, l) + ")");
     }
-  } else if (art === 1) {
+  } else if (index < 0 && art === 1) {
     for (let j = 0; j < 9; j++) {
       const k = (phase * 0.98 + j * 0.31) % 1;
       circle(0.005 + Math.sin(j) * 0.004, 0.04 + k * 0.075, 0.004, "#e6f5ffab");
@@ -620,6 +632,7 @@ function background(g: Game, i: number, selection: number, t: number) {
     dim = new Path2D(),
     fog = new Path2D(),
     grid = new Path2D();
+  const advancing = new Path2D();
   const weather = (g.storms ?? []).map((b) => ({
     b,
     area: new Path2D(),
@@ -657,6 +670,7 @@ function background(g: Game, i: number, selection: number, t: number) {
         visible = status(g, p);
       if (z > 0.28 && (visible || !chart)) tile(grid, a.x, a.y);
       if (visible < 2) tile(visible === 0 ? fog : dim, a.x, a.y);
+      if (incoming(g, p)) tile(advancing, a.x, a.y);
       const storm = weatherAt(g, p);
       if (storm) {
         const layer = weather.find((v) => v.b === storm)!;
@@ -705,13 +719,22 @@ function background(g: Game, i: number, selection: number, t: number) {
   ctx.strokeStyle = chart ? "#623b202e" : "#bedfee2e";
   ctx.lineWidth = 0.8;
   ctx.stroke(grid);
+  ctx.save();
+  if (chart) paperClip();
+  ctx.fillStyle = chart ? "#bb571c42" : "#f5b24b40";
+  ctx.strokeStyle = chart ? "#8c3b09ba" : "#ffce78cb";
+  ctx.lineWidth = 1.3;
+  ctx.fill(advancing);
+  ctx.setLineDash([3, 5]);
+  ctx.stroke(advancing);
+  ctx.restore();
   for (const { b, area, outline, tiles } of weather) {
     if (!tiles.length) continue;
     const brewing = b.starts > g.turn;
     // Anchor the stamp in nearby open water without covering ships or port labels.
     const bounds = chart
       ? deskBounds()
-      : { left: 0, right: w, upper: 117, lower: h };
+      : { left: 0, right: w, upper: railHeight(), lower: h };
     const obstacles = [...g.ships, ...g.ports].map((v) => screen(v.p));
     const anchor = tiles
       .sort((a, c) => hexDistance(a, b.p) - hexDistance(c, b.p))
@@ -768,11 +791,11 @@ function background(g: Game, i: number, selection: number, t: number) {
       ctx.fill();
       ctx.rotate(TAU / 3);
     }
-    if (z > 0.26 && anchor !== undefined) {
+    if (z >= 0.18 && anchor !== undefined) {
       ctx.translate(0, 30);
       const fontScale = 1 / Math.max(0.38, Math.min(z, 1));
       ctx.scale(fontScale, fontScale);
-      ctx.fillRect(-55, 0, 110, 16);
+      ctx.fillRect(-67, 0, 134, 31);
       text(
         (brewing ? "BREWING" : "STORM") + " · T" + b.starts + "–" + b.ends,
         0,
@@ -780,9 +803,12 @@ function background(g: Game, i: number, selection: number, t: number) {
         10,
         chart ? "#fff1ce" : "#142139",
       );
+      text(course(g, b), 0, 23, 10, chart ? "#fff1ce" : "#142139");
     }
     ctx.restore();
   }
+  if (table.layer === "weatherLayer")
+    for (const { b } of weather) drawCourse(ctx, b, g.turn, screen);
   if (z > 0.3)
     for (const [p] of range) {
       const a = screen(p);
@@ -873,6 +899,7 @@ export function draw(
     chart,
     table.ledger,
     table.showLanes,
+    table.layer,
     underway(selection < 0 ? -1 : (at(g, selection)?.id ?? -1)),
   ].join();
   const dirty = cachedGame !== g || cacheKey !== key;
@@ -927,6 +954,7 @@ export function draw(
       island(o, t);
       ctx.globalAlpha = 1;
     }
+  sightings(ctx, g, screen, z, chart ? -1 : t);
   for (const v of g.ships) {
     const p = position(v, t);
     if (p.x < -120 || p.x > w + 120 || p.y < -120 || p.y > h + 120) continue;
@@ -942,6 +970,13 @@ export function draw(
       }
       shipMark(ctx, v, p, z, i, v === selected, p.moving);
     } else squadron(g, v, v === selected, t);
+    if (!p.moving)
+      drawMark(
+        ctx,
+        layerMark(table.layer, g, i, v),
+        { x: p.x, y: p.y + (chart ? 8 : 20) * z },
+        chart && z < 0.41,
+      );
   }
   if (chart && z < 0.41 && !moving) overviewLabels(ctx, g, i, screen);
   for (const o of g.ports) {
@@ -952,20 +987,11 @@ export function draw(
     ctx.fillRect(x - 32, y - 9, 64, 18);
     text(banner, x, y, 11, "#fff2d8");
   }
-  if (table.supply)
+  if (table.layer)
     for (const o of g.ports) {
-      if (o.owner !== i) continue;
-      const { x, y } = screen(o.p),
-        score = network(g, o).score;
-      const color = o.siege ? "#fff" : supplyColor(score);
-      ctx.fillStyle = o.siege ? "#000" : "#071a22";
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      text(o.siege ? "×" : String(score), x, y, 12, color);
+      const p = screen(o.p);
+      if (o.siege) p.y += 24;
+      drawMark(ctx, layerMark(table.layer, g, i, o), p, chart && z < 0.41);
     }
   if (selected && range.has(hover)) {
     ctx.beginPath();
@@ -984,8 +1010,17 @@ export function draw(
   ctx.restore();
 }
 export function mini(el: HTMLCanvasElement, g: Game, i: number) {
-  if (table.active) return;
-  const nextKey = [camera.x, camera.y, camera.zoom, w, h].join();
+  if (table.folded) return;
+  const nextKey = [
+    camera.x,
+    camera.y,
+    camera.zoom,
+    w,
+    h,
+    table.active,
+    table.ledger,
+    table.layer,
+  ].join();
   if (lastMini === el && miniKey === nextKey && g === miniGame) return;
   lastMini = el;
   miniKey = nextKey;
@@ -993,10 +1028,70 @@ export function mini(el: HTMLCanvasElement, g: Game, i: number) {
   const c = el.getContext("2d")!,
     sx = el.width / (W * dx),
     sy = el.height / (H * dy);
-  c.fillStyle = "#061317";
+  miniBackdrop(c, g, sx, sy);
+  if (table.layer === "weatherLayer")
+    for (const storm of g.storms ?? [])
+      drawCourse(
+        c,
+        storm,
+        g.turn,
+        (p) => {
+          const a = world(p);
+          return { x: a.x * sx, y: a.y * sy };
+        },
+        true,
+      );
+  miniMarkers(c, g, i, sx, sy);
+  const b = deskBounds();
+  const left = table.active ? b.left : 0;
+  const top = table.active ? b.upper : b.top;
+  const right = Math.min(
+    table.active ? b.right : w,
+    table.ledger ? w - 292 : w,
+  );
+  const bottom = table.active ? b.lower : h;
+  c.strokeStyle = "#fff1ce";
+  c.lineWidth = 2;
+  c.strokeRect(
+    (camera.x + (left - ox()) / camera.zoom) * sx,
+    (camera.y + (top - oy()) / camera.zoom) * sy,
+    ((right - left) * sx) / camera.zoom,
+    ((bottom - top) * sy) / camera.zoom,
+  );
+}
+function miniBackdrop(
+  c: CanvasRenderingContext2D,
+  g: Game,
+  sx: number,
+  sy: number,
+) {
+  const el = c.canvas;
+  c.fillStyle = table.active ? "#38261b" : "#061317";
   c.fillRect(0, 0, el.width, el.height);
+  // Faint chart divisions make long jumps easier to judge in unmapped water.
+  c.strokeStyle = table.active ? "#e1b36726" : "#93c6c629";
+  c.lineWidth = 1;
+  c.beginPath();
+  for (let n = 1; n < 8; n++) {
+    const x = (n * el.width) / 8;
+    c.moveTo(x, 0);
+    c.lineTo(x, el.height);
+    if (n < 4) {
+      const y = (n * el.height) / 4;
+      c.moveTo(0, y);
+      c.lineTo(el.width, y);
+    }
+  }
+  c.stroke();
   for (const t of [g.sight?.known, g.sight?.clear]) {
-    c.fillStyle = t === g.sight?.clear ? "#205361" : "#142f3a";
+    const clear = t === g.sight?.clear;
+    c.fillStyle = table.active
+      ? clear
+        ? "#aa8150"
+        : "#705238"
+      : clear
+        ? "#205361"
+        : "#142f3a";
     for (const p of t ?? []) {
       const a = world(p);
       c.fillRect(a.x * sx - 3, a.y * sy - 3, 6, 6);
@@ -1017,9 +1112,23 @@ export function mini(el: HTMLCanvasElement, g: Game, i: number) {
     );
     c.fill();
   }
+}
+function miniMarkers(
+  c: CanvasRenderingContext2D,
+  g: Game,
+  i: number,
+  sx: number,
+  sy: number,
+) {
   for (const o of g.ports) {
     const { x, y } = world(o.p);
-    c.fillStyle = o.level ? factions[o.owner].color : "#708980";
+    c.fillStyle =
+      layerMark(table.layer, g, i, o)?.color ??
+      (o.p === g.discovery?.p
+        ? "#ffe182"
+        : o.level
+          ? factions[o.owner].color
+          : "#708980");
     c.beginPath();
     c.ellipse(
       x * sx,
@@ -1034,17 +1143,11 @@ export function mini(el: HTMLCanvasElement, g: Game, i: number) {
   }
   for (const v of g.ships) {
     const { x, y } = world(v.p);
-    c.fillStyle = v.owner === i ? "#fcdfa6" : "#ff795e";
+    c.fillStyle =
+      layerMark(table.layer, g, i, v)?.color ??
+      (v.owner === i ? "#fcdfa6" : "#ff795e");
     c.fillRect(x * sx - 2, y * sy - 2, 4, 4);
   }
-  c.strokeStyle = "#f4e4bf";
-  c.lineWidth = 2;
-  c.strokeRect(
-    (camera.x - w / 2 / camera.zoom) * sx,
-    (camera.y - h / 2 / camera.zoom) * sy,
-    (w * sx) / camera.zoom,
-    (h * sy) / camera.zoom,
-  );
 }
 export function miniPan(el: HTMLCanvasElement, x: number, y: number) {
   const b = el.getBoundingClientRect();
@@ -1053,11 +1156,21 @@ export function miniPan(el: HTMLCanvasElement, x: number, y: number) {
   pan(0, 0);
 }
 
+const frameAge = frameClock();
 let poses: { x: number; y: number; heading: number }[] = [],
   last = 0;
 export function battle(b: Arena, t: number) {
   fit();
-  const key = [view.scale, view.x, view.y, w, h].join();
+  const age = frameAge(b.time, t);
+  const key = [
+    view.scale,
+    view.x,
+    view.y,
+    view.frameY,
+    w,
+    h,
+    JSON.stringify(b.banks),
+  ].join();
   if (key !== battleKey) {
     battleKey = key;
     if (backdrop.width !== canvas.width || backdrop.height !== canvas.height) {
@@ -1068,6 +1181,12 @@ export function battle(b: Arena, t: number) {
     ctx = backdrop.getContext("2d", { alpha: false })!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     sea(t, true);
+    ctx.save();
+    ctx.translate(w / 2, view.frameY);
+    ctx.scale(view.scale, view.scale);
+    ctx.translate(-view.x, -view.y);
+    grounds(ctx, b);
+    ctx.restore();
     ctx = main;
   }
   ctx.save();
@@ -1080,12 +1199,23 @@ export function battle(b: Arena, t: number) {
   ctx.translate(-view.x, -view.y);
   ctx.beginPath();
   ctx.rect(-5000, -5000, 12000, 12000);
-  ctx.rect(0, 0, 1200, 720);
+  ctx.rect(
+    field.left,
+    field.top,
+    field.right - field.left,
+    field.bottom - field.top,
+  );
   ctx.fillStyle = "#09131875";
   ctx.fill("evenodd");
   ctx.strokeStyle = "#dcc49a6b";
   ctx.lineWidth = 1;
-  ctx.strokeRect(0, 0, 1200, 720);
+  ctx.strokeRect(
+    field.left,
+    field.top,
+    field.right - field.left,
+    field.bottom - field.top,
+  );
+  for (const bank of b.banks ?? []) ripples(ctx, bank, t);
   const mix = Math.min(1, (t - last) * 14);
   last = t;
   if (b.time > 149.9 || b.units.length !== poses.length || mix === 1)
@@ -1106,8 +1236,8 @@ export function battle(b: Arena, t: number) {
       u.side === (helm.side < 0 ? 0 : helm.side) ? "#82ddce" : "#fa856f";
     const p = poses[n],
       da = u.heading - p.heading;
-    p.x += (u.x - p.x) * mix;
-    p.y += (u.y - p.y) * mix;
+    p.x += (u.x + u.vx * age - p.x) * mix;
+    p.y += (u.y + u.vy * age - p.y) * mix;
     p.heading += Math.atan2(Math.sin(da), Math.cos(da)) * mix;
     const chosen = helm.selected.includes(n);
     if (chosen) {
@@ -1160,18 +1290,24 @@ export function battle(b: Arena, t: number) {
       u.kind,
       p.x,
       p.y,
-      u.kind === "line"
-        ? 112
-        : u.kind === "frigate"
-          ? 94
-          : u.kind === "scout"
-            ? 68
-            : 83,
+      hullLength(u),
       p.heading,
       t,
       u.speed > 6 ? 1 : 0,
       color,
     );
+    if (u.flagship && u.side === helm.side) {
+      ctx.save();
+      ctx.translate(p.x, p.y - 53);
+      ctx.strokeStyle = "#ffce6a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-9, 5);
+      ctx.lineTo(0, -2);
+      ctx.lineTo(9, 5);
+      ctx.stroke();
+      ctx.restore();
+    }
     const y = p.y + 49;
     ctx.fillStyle = "#08191e";
     ctx.fillRect(p.x - 28, y - 1, 56, 8);
@@ -1201,50 +1337,7 @@ export function battle(b: Arena, t: number) {
         );
       }
   }
-  for (const v of b.shots) {
-    const f = v.time / v.duration;
-    const bearing = Math.atan2(v.y - v.start.y, v.x - v.start.x);
-    ctx.save();
-    ctx.translate(v.start.x, v.start.y);
-    ctx.rotate(bearing);
-    for (let j = -2; j <= 2; j++) {
-      if (f > 0.78) glow(20, j * 8, 17 * f, "#ffffbd", "#ffb02891");
-      for (let k = 0; k < 4; k++) {
-        const q = 1 - f;
-        circle(
-          18 + q * (20 + k * 8),
-          j * 9 + Math.sin(51 * k + j) * 16 * q,
-          5 + q * (k + 1) * 5,
-          "rgba(226,225,211," + 0.41 * f + ")",
-        );
-      }
-    }
-    ctx.restore();
-    for (let j = -1; j <= 1; j++) {
-      const x = v.start.x * f + v.x * (1 - f) - Math.sin(bearing) * j * 11,
-        y = v.start.y * f + v.y * (1 - f) + Math.cos(bearing) * j * 11;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (v.start.x - v.x) * 0.065, y + (v.start.y - v.y) * 0.065);
-      ctx.strokeStyle = "#ffe5bd95";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      circle(x, y, 3, "#1e1b1a", "#f6d497");
-    }
-  }
-  for (const f of b.fx) {
-    const q = 1 - f.t / 0.85;
-    ctx.globalAlpha = 1 - q;
-    glow(f.x, f.y, 26 + 60 * q, "#ffffff", f.hit ? "#ff9021" : "#a6f5ff", 1);
-    for (let j = 0; j < 18; j++)
-      circle(
-        f.x + Math.sin(j * 7) * q * 42,
-        f.y + Math.cos(j * 7) * q * 48,
-        2 + 6 * q,
-        f.hit ? "#f4c885b0" : "#f1ffffba",
-      );
-    ctx.globalAlpha = 1;
-  }
+  gunnery(ctx, b, age);
   if (helm.start && helm.mouse && helm.directing) {
     const { x, y } = helm.start;
     const a = Math.atan2(helm.mouse.y - y, helm.mouse.x - x);

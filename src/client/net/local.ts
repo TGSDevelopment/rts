@@ -60,7 +60,7 @@ export class LocalSocket {
         key: "",
         seat: 0,
         name: "Captain",
-        game: exercise(a),
+        game: exercise(a, crypto.getRandomValues(new Uint32Array(1))[0]),
       };
       this.broadcast();
       return;
@@ -110,8 +110,7 @@ export class LocalSocket {
     if (!r) throw Error("Start a campaign first.");
     const live = r.game.duel?.live;
     order(r.game, r.seat, a as unknown as Order);
-    // Battle orders change the live arena, which the next tick sends.
-    if (live && live === r.game.duel?.live) return;
+    if (live && live === r.game.duel?.live) return this.emit({ live });
     this.broadcast();
   }
   private broadcast() {
@@ -134,15 +133,22 @@ export class LocalSocket {
     });
     if (!this.timer) this.timer = window.setInterval(() => this.step(), 50);
   }
-  // Mirrors the server loop: 20 battle steps a second, snapshots at 10.
+  // Match the server cadence, including immediate gunnery events.
   private step() {
     const g = this.room?.game;
     if (!g?.duel) return;
     this.steps++;
     const before = g.duel;
+    const shots = before.live?.shots.length,
+      impacts = before.live?.fx.length;
     tick(g, 0.05);
     if (before !== g.duel) this.broadcast();
-    else if (g.duel.live && this.steps % 2 === 0) {
+    else if (
+      g.duel.live &&
+      (this.steps % 2 === 0 ||
+        shots !== g.duel.live.shots.length ||
+        impacts !== g.duel.live.fx.length)
+    ) {
       if (this.steps % 100 === 0) this.persist();
       this.emit({ live: g.duel.live });
     }

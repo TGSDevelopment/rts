@@ -118,6 +118,7 @@ export type Hull = {
 };
 export type Service = {
   drills?: number;
+  discoveries?: { turn: number; island: string }[];
   battles?: {
     turn: number;
     opponent: string;
@@ -240,6 +241,7 @@ export type Port = {
   stock: number;
   art: number;
   site?: Site;
+  surveyed?: boolean;
   specialty?: Specialty;
   redesigned?: number;
   coast?: Partial<Record<Coast, number>>;
@@ -297,6 +299,8 @@ export type Fighter = Pos &
     speed: number;
     reload: number;
     portReload?: number;
+    flagship?: boolean;
+    auto?: "guard" | "engage";
     chain?: boolean;
     rigging?: number;
     boost: number;
@@ -309,7 +313,8 @@ export type Fighter = Pos &
     vx: number;
     vy: number;
   };
-type Shot = Pos & {
+export type Shot = Pos & {
+  heading?: number;
   from: number;
   time: number;
   duration: number;
@@ -317,26 +322,42 @@ type Shot = Pos & {
   chain?: boolean;
   damage: number;
 };
+export type Ground = "shoal" | "mist" | "current";
+export type Bank = Pos & { kind: Ground; radius: number; direction: number };
 export type Arena = {
+  banks?: Bank[];
   fog?: boolean;
   wind?: number;
   units: Fighter[];
   shots: Shot[];
   time: number;
-  fx: (Pos & { t: number; hit: boolean })[];
+  fx: (Pos & { t: number; hit: boolean; volley?: Shot })[];
 };
 type Survey = {
   known: number[];
   islands: Record<number, Port>;
   journal: string[];
 };
-export type Storm = { p: number; radius: number; starts: number; ends: number };
+export type Storm = {
+  p: number;
+  radius: number;
+  starts: number;
+  ends: number;
+  track?: number[];
+};
 export type Game = {
   pacts?: import("../diplomacy/diplomacy.js").Pact[];
-  practice?: { wind?: number; fog: boolean };
+  practice?: { wind?: number; fog: boolean; waters?: Ground | "open" };
   rules?: import("./campaign.js").Rules;
   standings?: number[];
   storms?: Storm[];
+  whales?: number[];
+  discovery?: {
+    p: number;
+    announced: number;
+    until: number;
+    find: "bullion" | "wreck" | "cache";
+  };
   reports?: BattleReport[];
   registry?: number;
   charts?: Record<number, Survey>;
@@ -687,7 +708,16 @@ export function create(seed: number, humans: number[], spacing = 5): Game {
     queue: [],
     resolving: false,
   };
-  const sites: Site[] = ["timber", "orchard", "reef", "silver"];
+  const sites: Site[] = [
+    "timber",
+    "orchard",
+    "reef",
+    "silver",
+    "spires",
+    "mangrove",
+    "lagoon",
+    "salt",
+  ];
   function island(
     p: number,
     name: string,

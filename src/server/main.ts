@@ -209,7 +209,10 @@ export function server(save = true) {
         } else if (r.game) {
           const live = r.game.duel?.live;
           order(r.game, c.seat, a);
-          if (live && live === r.game.duel?.live) return;
+          if (live && live === r.game.duel?.live) {
+            send(sock, { live });
+            return;
+          }
         } else if (
           a.type === "seat" &&
           Number.isInteger(a.seat) &&
@@ -254,9 +257,16 @@ export function server(save = true) {
       const g = r.game;
       if (!g?.duel) continue;
       const before = g.duel;
+      const shots = before.live?.shots.length,
+        impacts = before.live?.fx.length;
       tick(g, 0.05);
       if (before !== g.duel) broadcast(r);
-      else if (g.duel.live && n % 2 === 0) {
+      else if (
+        g.duel.live &&
+        (n % 2 === 0 ||
+          shots !== g.duel.live.shots.length ||
+          impacts !== g.duel.live.fx.length)
+      ) {
         if (n % 100 === 0) persist(r);
         for (const [sock, c] of clients)
           if (c.room === r && fighting(g, c.seat))

@@ -33,6 +33,7 @@ function end(g: Game) {
 }
 test("a real tender tracks a moving parent, burning stores and preserving its registry across saves", () => {
   const { g, parent, home } = setup();
+  g.whales = []; // Isolate the tender’s cargo and fuel from fishing income.
   const hull = parent.members[1],
     id = parent.id;
   hull.tech = ["frames"];
