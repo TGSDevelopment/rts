@@ -1,113 +1,8 @@
 import { bonus } from "./captains.js";
-import type { Hull, Fleet, Port } from "../core/world.js";
+import type { Hull, Fleet, Port, Kind } from "../core/world.js";
 
-// Rows correspond to the five rows of refits.png. Each column is a fork:
-// foundation -> one of two specializations -> its own advanced fitting.
-export const branches = ["Gunnery", "Sailing", "Hull", "Logistics"];
-export const fittings = {
-  carriages: [
-    "Gun carriages",
-    "+3 power",
-    "Stabilize the battery under recoil. Power affects broadsides and quick battles.",
-  ],
-  canvas: [
-    "New canvas",
-    "+6 battle speed",
-    "Catch more wind on a straight course in manual battles.",
-  ],
-  frames: [
-    "Oak frames",
-    "+12 hull",
-    "Strengthen the ribs. Existing damage is preserved.",
-  ],
-  barrels: [
-    "Sealed casks",
-    "+20 capacity",
-    "Increase the fleet’s shared stores. Resupply to fill the new space.",
-  ],
-  shot: [
-    "Heavy shot",
-    "+5 power",
-    "Strike harder at normal range. This commits the battery to heavy ordnance.",
-  ],
-  topsails: [
-    "Topsails",
-    "+1 move per turn",
-    "Raise campaign speed next turn. A slower companion can still limit fleet speed.",
-  ],
-  bracing: [
-    "Cross bracing",
-    "+20 hull",
-    "Brace the sides against sustained broadsides.",
-  ],
-  nets: [
-    "Cargo nets",
-    "+35 capacity",
-    "Secure additional stores on deck for long voyages.",
-  ],
-  optics: [
-    "Range sights",
-    "+45 gun range",
-    "Open fire from farther away in manual combat.",
-  ],
-  wheel: [
-    "Geared helm",
-    "+15° turn per second",
-    "Bring the guns to bear faster when crossing a moving target.",
-  ],
-  caulking: [
-    "Caulking",
-    "+6 dock repair",
-    "Recover six extra hull points each turn beside a friendly port.",
-  ],
-  compass: [
-    "Navigation",
-    "+1 sight",
-    "Extend this vessel’s vision. The best lookout sets sight for the fleet.",
-  ],
-  ordnance: [
-    "Royal guns",
-    "+7 power",
-    "Mount heavy long guns for a stronger broadside and quick battle rating.",
-  ],
-  royals: [
-    "Royal sails",
-    "+9 battle speed",
-    "Increase straight-line combat speed for pursuit and escape.",
-  ],
-  plating: [
-    "Iron plating",
-    "+30 hull",
-    "Reinforce the waterline for close engagements.",
-  ],
-  hold: [
-    "Deep hold",
-    "+50 capacity",
-    "Maximize carrying capacity for expedition fleets.",
-  ],
-  drill: [
-    "Gunnery drill",
-    "−0.8 s reload",
-    "Shorten the interval between volleys in manual combat.",
-  ],
-  rudder: [
-    "Balanced rudder",
-    "+20° turn per second",
-    "Turn tightly to protect the stern or line up a raking shot.",
-  ],
-  carpenters: [
-    "Carpenters",
-    "+25 battle repair",
-    "Restore up to 55 hull with the once-per-battle repair order.",
-  ],
-  lookout: [
-    "Crow’s nest",
-    "+1 sight",
-    "Reveal distant fleets and islands through the fog.",
-  ],
-} as const;
-export type Tech = keyof typeof fittings;
-export const techKeys = Object.keys(fittings) as Tech[];
+import { fittings, type Stat, type Tech } from "./fittings.js";
+export { fittings, type Tech };
 export const isTech = (v: unknown): v is Tech =>
   typeof v === "string" && Object.hasOwn(fittings, v);
 export const fitted = (h: Hull, t: Tech) => !!h.tech?.includes(t);
@@ -115,39 +10,136 @@ export const shipRank = (h: Hull) => 1 + (h.tech?.length ?? 0);
 export const fleetRank = (s: Fleet) => Math.max(...s.members.map(shipRank));
 export const rankSuffix = (s: Fleet) =>
   fleetRank(s) > 1 ? "  ★" + fleetRank(s) : "";
-export function requirement(t: Tech) {
-  const index = techKeys.indexOf(t),
-    row = Math.floor(index / 4),
-    branch = index % 4;
-  const tier = row === 0 ? 1 : row < 3 ? 2 : 3;
-  const parent =
-    tier === 1 ? undefined : techKeys[tier === 2 ? branch : index - 8];
-  const alternative =
-    tier === 1 ? undefined : techKeys[branch + (row % 2 ? 8 : 4)];
+export const effect = (h: Hull, stat: Stat) =>
+  h.tech?.reduce(
+    (n, t) => n + (fittings[t].stat === stat ? fittings[t].value : 0),
+    0,
+  ) ?? 0;
+
+// Each row reads foundation, two alternatives, then the two follow-ups.
+// An advanced row grows out of a specific earlier fitting.
+type Fork = { name: string; keys: [Tech, Tech, Tech, Tech, Tech]; from?: Tech };
+const guns: Fork = {
+  name: "Gunnery",
+  keys: ["carriages", "shot", "optics", "ordnance", "drill"],
+};
+const rig: Fork = {
+  name: "Upper deck",
+  keys: ["canvas", "topsails", "gunDeck", "royals", "carronades"],
+};
+const hull: Fork = {
+  name: "Hull",
+  keys: ["frames", "bracing", "caulking", "plating", "carpenters"],
+};
+const cargo: Fork = {
+  name: "Logistics",
+  keys: ["barrels", "nets", "compass", "hold", "lookout"],
+};
+const battle = [guns, rig, hull, cargo];
+export const trees: Record<Kind, Fork[]> = {
+  scout: [
+    rig,
+    { name: "Survey", keys: ["lead", "compass", "sweep", "lookout", "pilot"] },
+  ],
+  trade: [
+    guns,
+    cargo,
+    {
+      name: "Commerce",
+      keys: ["tally", "factor", "runner", "spices", "escort"],
+    },
+  ],
+  supply: [
+    cargo,
+    hull,
+    {
+      name: "Tender",
+      keys: ["davits", "hawser", "galley", "tackles", "depot"],
+    },
+  ],
+  brig: [
+    guns,
+    {
+      name: "Sailing",
+      keys: ["canvas", "topsails", "wheel", "royals", "rudder"],
+    },
+    hull,
+    cargo,
+  ],
+  frigate: [
+    ...battle,
+    {
+      name: "Pursuit",
+      from: "royals",
+      keys: ["coursers", "stays", "cutters", "chase", "jibs"],
+    },
+    {
+      name: "Boarding",
+      from: "carronades",
+      keys: ["boarding", "marines", "pumps", "buckshot", "jury"],
+    },
+  ],
+  line: [
+    ...battle,
+    {
+      name: "Command",
+      from: "royals",
+      keys: ["flagship", "pennants", "lighter", "vanguard", "clipper"],
+    },
+    {
+      name: "Citadel",
+      from: "carronades",
+      keys: ["citadel", "knees", "bulkhead", "belt", "foundry"],
+    },
+    {
+      name: "Artillery",
+      from: "ordnance",
+      keys: ["arsenal", "mortar", "long", "thunder", "powder"],
+    },
+    {
+      name: "Fire control",
+      from: "drill",
+      keys: ["director", "relay", "pivots", "barrage", "traverse"],
+    },
+  ],
+};
+
+export function requirement(kind: Kind, t: Tech) {
+  const fork = trees[kind].find((b) => b.keys.includes(t));
+  if (!fork) return;
+  const row = fork.keys.indexOf(t),
+    tier = (fork.from ? 3 : 0) + [1, 2, 2, 3, 3][row];
   return {
-    branch,
-    row,
+    fork,
     tier,
-    parent,
-    alternative,
-    gold: [0, 55, 105, 175][tier],
-    wood: [0, 15, 30, 50][tier],
+    parent: row === 0 ? fork.from : fork.keys[row < 3 ? 0 : row - 2],
+    alternative:
+      row === 1 ? fork.keys[2] : row === 2 ? fork.keys[1] : undefined,
+    xp: [0, 0, 10, 30, 50, 80, 120][tier],
+    gold: [0, 55, 105, 175, 200, 240, 310][tier],
+    wood: [0, 15, 30, 50, 55, 65, 85][tier],
   };
 }
+export function blockedBy(h: Hull, t: Tech): Tech | undefined {
+  const r = requirement(h.kind, t);
+  if (!r || fitted(h, t)) return;
+  if (r.alternative && fitted(h, r.alternative)) return r.alternative;
+  if (r.parent) return blockedBy(h, r.parent);
+}
 export function unavailable(h: Hull, t: Tech, port?: Port) {
-  const r = requirement(t);
   if (fitted(h, t)) return "Installed";
-  if (r.alternative && fitted(h, r.alternative)) return "Other path chosen";
-  if (r.parent && !fitted(h, r.parent)) return "Needs " + fittings[r.parent][0];
+  const r = requirement(h.kind, t);
+  if (!r) return "Wrong ship design";
+  if (blockedBy(h, t)) return "Other path chosen";
+  if (r.parent && !fitted(h, r.parent))
+    return "Needs " + fittings[r.parent].name;
+  if (h.xp < r.xp) return "Needs " + r.xp + " XP";
   if (!port) return "Dock at a friendly port";
-  if (r.tier === 3 && port.level < 2) return "Requires a naval base";
+  if (r.tier >= 3 && port.level < 2) return "Requires a naval base";
   return "";
 }
-export const extraRepairs = (h: Hull) => (fitted(h, "caulking") ? 6 : 0);
+export const extraRepairs = (h: Hull) => effect(h, "dock");
 export const battleRepair = (h: Hull) =>
-  (fitted(h, "carpenters") ? 55 : 30) + bonus(h).repair;
+  30 + effect(h, "repair") + bonus(h).repair;
 export const sightRange = (h: Hull) =>
-  (h.kind === "scout" ? 5 : 3) +
-  Number(fitted(h, "compass")) +
-  Number(fitted(h, "lookout")) +
-  bonus(h).sight;
+  (h.kind === "scout" ? 5 : 3) + effect(h, "sight") + bonus(h).sight;

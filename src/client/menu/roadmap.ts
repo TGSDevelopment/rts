@@ -63,10 +63,11 @@ export const entries: Entry[] = [
     status: "unearthed",
     date: "2026-12-21",
     summary:
-      "Fit individual ships from four upgrade branches: gunnery, sailing, hull and logistics.",
+      "Every ship design has its own tree, from 10 scout fittings to 40 for a ship of the line.",
     notes: [
-      "Three tiers per branch. Tier II locks the other path in that branch.",
-      "Each fitting raises a ship's rank, up to 13.",
+      "Picking a fitting at a fork closes the other path. On warships, whole branches depend on earlier choices.",
+      "Train idle fleets for up to 40 XP. Veteran crews can qualify for six tiers of fittings.",
+      "A navy can commission one ship of the line, including ships in recovery.",
       "Fleet analytics compare broadside damage and remaining range.",
       "Every hull keeps its own service record across merges and detachments.",
     ],
@@ -103,9 +104,11 @@ export const entries: Entry[] = [
     status: "unearthed",
     date: "2026-12-21",
     summary:
-      "Every engagement ends with a debrief: damage and accuracy per ship, sinking times, loot and how the odds swung.",
+      "See who survived, who withdrew and which disabled ships are coming home.",
     notes: [
-      "The five most recent reports stay in the log archive.",
+      "Withdraw before combat to concede the battle and preserve your ships.",
+      "Adjacent fleets help tow disabled ships. Check Your fleets for their return turns.",
+      "The log keeps five recent reports. Each crew remembers its first battle and recent actions.",
       "Charter progress and island defenses have their own illustrated panels.",
     ],
   },
@@ -383,6 +386,7 @@ export const entries: Entry[] = [
       "Compare the last 24 campaigns on this device and revisit your favorite maps.",
     notes: [
       "Review your fleet, ports, deliveries and battles after victory or defeat.",
+      "A distinguished crew and its first recorded engagement stay in the Hall of Fame.",
       "Replay a solo map with the original rules and choose a new faction.",
     ],
   },
@@ -441,6 +445,18 @@ export const entries: Entry[] = [
     notes: [
       "Supply meters and queue labels show which ports need attention. Inspect income, wages, maintenance and net gold in the Treasury.",
       "Roomier mobile map controls, readable fleet panels and separate scrolling for wide tables.",
+    ],
+  },
+  {
+    id: "captains-desk",
+    title: "The captain’s desk",
+    status: "unearthed",
+    date: "2026-12-23",
+    summary:
+      "Hoist the black flag. Your ship register, port accounts and sailing orders now share the captain’s chart table.",
+    notes: [
+      "Look for the galleon to inspect fleets, the fort to visit ports, cargo to arrange trade and the book to read your log.",
+      "Open the ship register to compare plans on parchment. A red leather tab marks the page you’re reading.",
     ],
   },
   {
@@ -519,6 +535,7 @@ const symbols: Record<string, string> = {
   "maiden-voyage": "fleet",
   paintings: "compass",
   "title-screen": "compass",
+  "captains-desk": "compass",
 };
 function painting(e: Entry) {
   switch (symbols[e.id]) {

@@ -1,0 +1,477 @@
+/* The upper half of cabin.webp holds two materials, the lower half two objects.
+   Keep texture sampling inside its quadrant even on very shallow controls. */
+:root {
+  --timber: url(../images/cabin.webp) left top / 202% max(202%, 410px) no-repeat;
+  --hide: url(../images/cabin.webp) right top / 202% max(202%, 270px) no-repeat;
+  --rail: linear-gradient(#1a0d05aa, #160d08b8), var(--timber), #382312;
+  --binding: linear-gradient(#31130cca, #1f100bed), var(--hide), #281610;
+  --morocco: linear-gradient(#a0331712, #3304016b), var(--hide), #812217;
+  --sheet:
+    linear-gradient(115deg, #fff5d369, #fff3d769 45%, #fce6bb30),
+    url(../images/desk.png) center/137% 142% no-repeat, #e3c291;
+  --bevel:
+    inset 0 1px 0 #fedb8d73, inset 0 -2px 0 #190b07a1, 0 2px 5px #1006004f;
+  --type: Georgia, "Times New Roman", serif;
+  --capitals: Cinzel, Georgia, serif;
+}
+#menu .tide {
+  background:
+    linear-gradient(90deg, #140b07ad, transparent 65%),
+    linear-gradient(0deg, #120d0bc9, transparent 25%);
+}
+#menu .mark p,
+#menu .item small,
+#menu .edition,
+#menu figcaption span {
+  color: #e2c9a6;
+}
+#menu .mark::after {
+  display: none;
+}
+#menu .mark h1 {
+  letter-spacing: 0.028em;
+  color: #ffe8bd;
+  text-shadow:
+    0 2px 1px #211109,
+    0 4px 10px #000a;
+}
+#menu .list + .list {
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, #d8b179aa, transparent) 1;
+}
+#menu .item {
+  align-items: center;
+  font-family: var(--type);
+  color: #f9eacb;
+  text-shadow: 0 1px 4px #000;
+}
+#menu .item svg {
+  color: #edcc92;
+}
+#menu .list:first-child .item:first-child,
+#menu .item:is(:enabled:hover, :focus-visible) {
+  background: var(--morocco);
+  box-shadow:
+    inset 0 0 0 2px #500b0673,
+    inset 0 0 0 3px #fcc37563;
+  color: #fff2d4;
+  border-color: #f6ca737a;
+  clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
+}
+#menu .item:is(:enabled:hover, :focus-visible) {
+  filter: brightness(1.28);
+}
+#menu .edition {
+  font: italic 13px/1.3 var(--type);
+  text-shadow: 0 1px 5px #000;
+}
+#menu .plate {
+  padding: 10px 0 0;
+  text-shadow: 0 1px 4px #000;
+}
+#menu figcaption b {
+  color: #ffe5b3;
+}
+#menu .gallery button::after {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: 1px solid #e7c282;
+  background: #27160d99;
+}
+#menu .gallery [aria-current]::after {
+  background: #eec584;
+  box-shadow: inset 0 0 0 2px #532c19;
+}
+@media (orientation: landscape) and (min-height: 541px) {
+  #menu .helm:has(.deck:not(.sub)) {
+    --sail: clamp(375px, min(46vw, 65dvh), 690px);
+    margin-left: clamp(0px, 4vw, 90px);
+    width: var(--sail);
+    padding: 16.6dvh calc(var(--sail) * 0.147) 7.5dvh;
+    align-items: center;
+    text-align: center;
+  }
+  #menu .helm:has(.deck:not(.sub))::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url(../images/pennant.webp) center/100% 100% no-repeat;
+    filter: drop-shadow(8px 12px 12px #160b05a6);
+    pointer-events: none;
+  }
+  #menu .helm:has(.deck:not(.sub)) .mark h1 {
+    font-size: calc(var(--sail) * 0.101);
+  }
+  #menu .mark p {
+    margin-top: 5px;
+    font-size: clamp(15px, 2dvh, 21px);
+  }
+  #menu .deck:not(.sub) {
+    margin-top: clamp(10px, 2.6dvh, 28px);
+    max-width: none;
+  }
+  #menu .list {
+    gap: clamp(1px, 0.3dvh, 4px);
+  }
+  #menu .list + .list {
+    margin-top: 1.15dvh;
+    padding-top: 1.15dvh;
+  }
+  #menu .item {
+    padding: 0.45dvh 8%;
+    min-height: clamp(30px, 5dvh, 59px);
+    font-size: clamp(16px, 2.66dvh, 26px);
+    grid-template-columns: clamp(17px, 2.7dvh, 25px) 1fr;
+    column-gap: 6%;
+  }
+  #menu .item svg {
+    width: 100%;
+    height: auto;
+  }
+  #menu .item small {
+    font-size: clamp(12px, 1.65dvh, 16px);
+  }
+  #menu .edition {
+    padding-top: 1.4dvh;
+  }
+  #menu .helm:has(.sub) {
+    padding-left: 6vw;
+  }
+}
+@media (orientation: portrait), (max-height: 540px) {
+  #menu .tide {
+    background: linear-gradient(
+      0deg,
+      #0f0805 0%,
+      #1b100aec 44%,
+      transparent 78%
+    );
+  }
+  #menu .deck:not(.sub) {
+    max-width: none;
+    padding: 10px clamp(8px, 3vw, 24px);
+    background:
+      linear-gradient(#140c0799, #140d09c9),
+      url(../images/pennant.webp) center / 140% 160%;
+    border-block: 3px double #9b764b;
+    box-shadow: 0 8px 24px #10060090;
+  }
+  #menu .item {
+    padding-inline: 6%;
+    font-size: clamp(14px, 4vw, 20px);
+  }
+  #menu .mark h1 {
+    font-size: clamp(30px, 10vw, 54px);
+  }
+  #menu .mark p {
+    color: #ffe5ad;
+  }
+  #menu .list + .list {
+    padding-top: 3px;
+    margin-top: 3px;
+  }
+  #menu .edition {
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #menu .tide {
+    background: linear-gradient(90deg, #1b100aee, transparent);
+  }
+  #menu .mark h1 {
+    font-size: 32px;
+  }
+  #menu .item {
+    font-size: 16px;
+    min-height: 36px;
+  }
+  #menu .deck:not(.sub) {
+    max-width: min(82vw, 535px);
+  }
+}
+
+/* The captain's rail. Keep the world canvas and its hit areas unchanged. */
+.campaign header,
+.battleHead {
+  background: var(--rail);
+  border-bottom: 1px solid #bc904d;
+  box-shadow:
+    inset 0 -6px 9px #140800aa,
+    inset 0 -3px 0 #b378293f;
+  text-shadow: 0 1px 3px #110901;
+}
+.campaign aside,
+.battleBar {
+  background: var(--binding);
+  border-block: 1px solid #1f0e05;
+  box-shadow:
+    inset 0 2px 0 #b599614f,
+    inset 0 -2px 0 #c6a36066,
+    0 4px 10px #1308006e;
+}
+.identity .binnacle,
+.newsHead .rose {
+  display: block;
+  width: clamp(30px, 4.2vw, 54px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: url(../images/cabin.webp) 96.5% 95.8% / 214% 214%;
+  box-shadow:
+    0 0 0 2px #1e0f06,
+    0 2px 5px #060300ca;
+}
+#menu .newsHead .rose {
+  stroke: transparent;
+  color: transparent;
+}
+.identity b {
+  color: #ffedc3;
+}
+.identity small,
+.resource small,
+.campaign header svg,
+.maptools button,
+.campaign .plain {
+  color: #ebc992;
+}
+.resource small,
+.identity small,
+.tool span {
+  font-family: var(--capitals);
+  font-weight: 700;
+}
+.resource em {
+  color: #bedca1;
+}
+.resource {
+  border-color: #cf99556b;
+}
+.campaign header button:hover,
+.campaign .tool:hover,
+.maptools button:hover {
+  background: #ffd3931f;
+}
+.campaign .tool {
+  padding-block: 4px;
+}
+.tool i {
+  display: block;
+  flex: none;
+  width: clamp(22px, 2.85vw, 38px);
+  aspect-ratio: 1;
+  background: url(../images/instruments.webp) 0 0 / 200% 200%;
+  filter: drop-shadow(0 2px 2px #100700c2);
+}
+.tool[data-act="ports"] i {
+  background-position: 100% 0;
+}
+.tool[data-act="routes"] i {
+  background-position: 0 100%;
+}
+.tool[data-act="log"] i {
+  background-position: 100% 100%;
+}
+.tool span {
+  font-size: 12px;
+  letter-spacing: 0.7px;
+}
+.maptools button,
+.turn,
+.battleBar button {
+  font-family: var(--type);
+}
+.maptools button.chosen,
+.battleBar button.chosen {
+  border-color: #bd8f50;
+  color: #ffebc1;
+  background: var(--morocco);
+  box-shadow: var(--bevel);
+  border-radius: 4px;
+}
+#hud .turn button,
+#overlay button.gold,
+#menu button.gold,
+button.gold {
+  background: var(--morocco);
+  color: #fff0c7;
+  border: 1px solid #d2a663;
+  border-radius: 4px 8px;
+  box-shadow:
+    var(--bevel),
+    inset 0 0 0 3px #4f0e0880,
+    inset 0 0 0 4px #ffcb7738;
+  text-shadow: 0 1px 3px #220900;
+  font-family: var(--type);
+}
+#hud .turn button:enabled:hover,
+button.gold:enabled:hover {
+  background: var(--morocco);
+  filter: brightness(1.24);
+}
+@media (min-width: 1151px) and (max-width: 1360px) {
+  .campaign .tool {
+    padding-inline: clamp(4px, calc(5vw - 54px), 14px);
+    gap: 6px;
+  }
+}
+@media (min-width: 921px) {
+  .campaign .turn button {
+    height: 40px;
+    font-weight: bold;
+    padding-inline: 8px 16px;
+  }
+  .turn button svg {
+    display: none;
+  }
+  .turn button::before {
+    filter: brightness(1.35);
+    content: "";
+    width: 33px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: url(../images/cabin.webp) 2.6% 96% / 214% 214%;
+    box-shadow: 0 1px 3px #1b0402;
+  }
+  .maptools button {
+    font-size: 15px;
+  }
+}
+@media (max-width: 700px) {
+  .campaign .tool {
+    padding: 0;
+  }
+  .campaign .turn button {
+    gap: 4px;
+  }
+  .campaign .turn svg {
+    display: none;
+  }
+}
+#hud #controls,
+#hud .zoom,
+#ledger,
+#toast,
+#tooltip,
+.paused,
+button.leaveExercise,
+button.supplyKey {
+  background: var(--rail);
+  border-color: #ae864f;
+  color: var(--ivory);
+}
+#hud .zoom button {
+  color: #ffdfa5;
+  border-bottom: 1px solid #ba96576b;
+}
+#hud .zoom button:hover {
+  background: #b46d3933;
+}
+#hud #ledger {
+  background: var(--binding);
+  box-shadow:
+    inset 0 0 0 4px #08050188,
+    0 8px 20px #10070387;
+}
+#ledger .entry.chosen {
+  background: var(--morocco);
+}
+#hud .ship {
+  background: linear-gradient(#180e09ad, #1b0c04d9), var(--timber), #291b0e;
+  border: 1px solid #d6ad69;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 3px #251308,
+    inset 0 0 0 4px #c5915266,
+    0 5px 13px #12080299;
+  text-shadow: 0 1px 2px #100703;
+}
+#hud .ship h2 {
+  color: #ffedc4;
+}
+#hud .ship .summary small {
+  color: #e9c48a;
+}
+#hud .ship .roster button:not(.member),
+#hud .ship .actions button:not(.gold),
+.battleBar button:not(.chosen) {
+  background: var(--binding);
+  color: #f5dca8;
+  border: 1px solid #986e41;
+  border-radius: 4px;
+  font-family: var(--type);
+  font-size: 14px;
+  box-shadow: var(--bevel);
+}
+#hud .ship .actions button:not(.gold):hover,
+#hud .ship .roster button:not(.member):hover,
+.battleBar button:hover {
+  filter: brightness(1.45);
+}
+#hud .ship .actions button.chosen {
+  background: var(--morocco);
+  color: #ffedbf;
+}
+#hud .ship .dismiss {
+  color: #fae6b5;
+}
+@media (min-width: 961px) {
+  #hud .ship {
+    padding-left: 108px;
+    background: var(--rail);
+  }
+  .onPaper #hud .ship {
+    width: min(886px, 96vw);
+    grid-template-columns: minmax(132px, 1fr) max-content auto;
+  }
+  #hud .ship::before {
+    content: "";
+    position: absolute;
+    width: 86px;
+    aspect-ratio: 1;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    border: 2px solid #c7a066;
+    background:
+      url(../images/etchings.png) right bottom/200% 200%,
+      var(--sheet);
+    box-shadow:
+      0 0 0 3px #311806,
+      inset 0 0 13px #592f0b9e,
+      0 2px 8px #150904cc;
+  }
+  .onPaper #hud .ship:not(:has(.actions)) {
+    padding-left: 77px;
+  }
+  .onPaper #hud .ship:not(:has(.actions))::before {
+    width: 52px;
+  }
+  .campaign:not(.onPaper) #hud .ship {
+    width: 440px;
+  }
+}
+@media (orientation: portrait), (max-height: 540px) {
+  #menu .helm:has(.deck:not(.sub)) .mark h1::before {
+    content: "";
+    display: inline-block;
+    width: 0.92em;
+    aspect-ratio: 1;
+    vertical-align: -0.08em;
+    background: url(../images/cabin.webp) 2.6% 96%/214% 214%;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px #130603;
+    filter: brightness(1.45);
+    margin-right: 0.22em;
+  }
+}
+@media (max-width: 960px) {
+  #hud .ship .actions button:not(.gold),
+  #hud .ship .roster button:not(.member),
+  .battleBar button:not(.chosen) {
+    font-size: 12px;
+  }
+}

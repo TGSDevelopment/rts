@@ -5,11 +5,13 @@ import {
   detached,
   reconcile,
 } from "../fleet/automation.js";
+import { setTraining, trainFleets } from "../fleet/training.js";
 import { forecast, weatherDamage } from "../environment/weather.js";
 import { commandRegistry } from "../fleet/captains.js";
 
 import { startSalvo, playSalvo } from "../combat/salvo.js";
-import { recordBattle, rewards, sampleOdds } from "../combat/reports.js";
+import { returnFleets, settleBattle } from "../combat/recovery.js";
+import { rewards, sampleOdds } from "../combat/reports.js";
 import {
   tradeGold,
   specialties,
@@ -37,6 +39,7 @@ import {
 import { journal, visible, passage } from "./sight.js";
 import {
   type Game,
+  rng,
   cell,
   sailingLeg,
   sailingCost,
@@ -156,7 +159,10 @@ export function create(seed: number, humans: number[], custom?: unknown) {
 }
 export function upgradeSave(g: Game) {
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
-  for (const s of g.ships) {
+  const recovering = g.players.flatMap(
+    (p) => p.recovery?.map((r) => r.fleet) ?? [],
+  );
+  for (const s of [...g.ships, ...recovering]) {
     if (s.members) {
       for (const h of s.members) register(g, h);
       continue;
@@ -191,7 +197,7 @@ function organize(g: Game, s: Fleet, a: Order) {
     const h = s.members[index],
       reason = unavailable(h, t, port);
     requireRule(!reason, reason);
-    const cost = requirement(t),
+    const cost = requirement(h.kind, t)!,
       before = maxHull(h);
     spend(g, s.owner, cost.gold, cost.wood);
     (h.tech ??= []).push(t);
@@ -204,7 +210,7 @@ function organize(g: Game, s: Fleet, a: Order) {
         " #" +
         h.serial +
         " fitted " +
-        fittings[t][0] +
+        fittings[t].name +
         " · Rank " +
         shipRank(h),
       s.owner,
@@ -681,6 +687,12 @@ export function order(g: Game, i: number, a: Order) {
     s.mp = Math.min(s.mp, stats(s).speed);
     return;
   }
+  if (a.type === "exercise") return setTraining(g, s, a.enabled);
+  if (
+    s.training &&
+    ["restock", "explore", "route", "escort", "claim"].includes(a.type)
+  )
+    throw Error("End fleet exercises first.");
   if (a.type === "restock" || a.type === "explore")
     return standingOrder(g, s, a);
   requireRule(!s.shuttle, "End the supply run first.");
@@ -1160,6 +1172,7 @@ function nextEncounter(g: Game) {
     }
     if (o.breach) o.breach = Math.max(0, o.breach - guns.recovery);
   }
+  trainFleets(g);
   weatherDamage(g);
   // Preserve end-of-turn values before new supplies and dockyard repairs.
   for (const s of g.ships) {
@@ -1174,6 +1187,7 @@ function nextEncounter(g: Game) {
   for (const p of g.players) p.done = false;
   season(g);
   g.players.forEach((_, i) => closeBooks(g, i));
+  returnFleets(g, log.bind(null, g));
   for (const s of g.ships) {
     const dock = openPorts(g, s.owner).find((o) => dist(s.p, o.p) === 1);
     if (dock) refuel(s, dock);
@@ -1193,7 +1207,11 @@ function nextEncounter(g: Game) {
 function encounter(g: Game, a: Fleet, b: Fleet) {
   g.duel = { ids: [a.id, b.id], fast: [], deadline: Date.now() + 45000 };
 }
+function checkAssignment(g: Game, w: Fleet) {
+  if ((!has(w, "trade") && w.route) || (!warship(w) && w.escort)) cancel(g, w);
+}
 function award(g: Game, w: Fleet, l: Fleet, manual: boolean) {
+  checkAssignment(g, w);
   const { gold, food, xp } = rewards(w, manual, g.players[w.owner]);
   advance(w, "hunt");
   g.players[w.owner].victories = (g.players[w.owner].victories ?? 0) + 1;
@@ -1215,7 +1233,12 @@ function award(g: Game, w: Fleet, l: Fleet, manual: boolean) {
   g.ships = g.ships.filter((s) => s.id !== l.id);
   reconcile(g);
   const title =
-      w.name + " defeated " + l.name + " · " + w.members.length + " survived",
+      w.name +
+      " defeated " +
+      l.name +
+      " · " +
+      w.members.length +
+      " remained afloat",
     detail =
       factions[w.owner].name +
       " gained " +
@@ -1231,23 +1254,32 @@ function award(g: Game, w: Fleet, l: Fleet, manual: boolean) {
   delete g.duel;
   checkWin(g);
 }
-function quick(g: Game, a: Fleet, b: Fleet) {
-  const [w, l] = Math.random() * 100 < odds(a, b) ? [a, b] : [b, a];
-  let loss = Math.min(
-    stats(w).hp - 1,
-    Math.round(rating(l) * (0.7 + Math.random())),
+function quick(g: Game, a: Fleet, b: Fleet, withdraw?: number) {
+  const roll = rng(
+    g.seed ^ Math.imul(a.id, 2654435761) ^ Math.imul(b.id, 2246822519) ^ g.turn,
   );
-  const remaining = w.members.map((h) => h.hp);
+  const side =
+    withdraw === undefined ? Number(roll() * 100 >= odds(a, b)) : 1 - withdraw;
+  const ships = [a, b],
+    w = ships[side],
+    l = ships[1 - side];
+  let loss =
+    withdraw === undefined
+      ? Math.min(stats(w).hp - 1, Math.round(rating(l) * (0.7 + roll())))
+      : 0;
+  const hp = ships.map((s) => s.members.map((h) => h.hp));
+  const remaining = hp[side];
   for (let n = remaining.length - 1; n >= 0; n--) {
     const damage = Math.min(loss, remaining[n]);
     remaining[n] -= damage;
     loss -= damage;
   }
-  recordBattle(g, [a, b], a === w ? 0 : 1, remaining);
-  w.members.forEach((h, n) => (h.hp = remaining[n]));
-  w.members = w.members.filter((h) => h.hp > 0);
-  if ((!has(w, "trade") && w.route) || (!warship(w) && w.escort)) cancel(g, w);
-  w.food = Math.min(w.food, stats(w).cap);
+  hp[1 - side] = l.members.map((h) =>
+    withdraw === undefined
+      ? Math.max(0, h.hp - Math.ceil(0.6 * maxHull(h)))
+      : Math.ceil(0.8 * h.hp),
+  );
+  settleBattle(g, ships, side, { hp, withdrew: withdraw !== undefined });
   award(g, w, l, false);
 }
 function duelOrder(g: Game, i: number, a: Order) {
@@ -1256,6 +1288,15 @@ function duelOrder(g: Game, i: number, a: Order) {
   requireRule(side !== -1, "Only combatants can give orders.");
   if (d.salvo) return gridTurn(g, side, a);
   if (!d.live) {
+    if (a.type === "retreat") {
+      requireRule(
+        !g.practice && ports(g, i).length,
+        "Withdrawal needs a home port.",
+      );
+      quick(g, vessel(g, d.ids[0])!, vessel(g, d.ids[1])!, side);
+      nextEncounter(g);
+      return;
+    }
     if (a.type === "salvo") {
       const ships = d.ids.map((id) => vessel(g, id)!);
       const human = ships.map((s) => g.players[s.owner].human);
@@ -1319,26 +1360,8 @@ export function tick(g: Game, dt: number) {
   complete(g, ships, side);
 }
 function complete(g: Game, ships: Fleet[], side: number) {
-  const d = g.duel!;
-  recordBattle(g, ships, side);
+  settleBattle(g, ships, side);
   const w = ships[side];
-  w.members = w.members.flatMap((h, index) => {
-    const result = d.salvo?.boards[side].ships[index];
-    const u = result
-      ? { hp: result.end, service: result }
-      : d.live!.units.find((v) => v.side === side && v.slot === index)!;
-    if (!u.hp) return [];
-    const service = h.service ?? emptyService();
-    if (u.service) {
-      service.shots += u.service.shots;
-      service.hits += u.service.hits;
-      service.damage += u.service.damage;
-    }
-    return [{ ...h, hp: u.hp, service }];
-  });
-
-  if ((!has(w, "trade") && w.route) || (!warship(w) && w.escort)) cancel(g, w);
-  w.food = Math.min(w.food, stats(w).cap);
   award(g, w, ships[1 - side], true);
   nextEncounter(g);
 }

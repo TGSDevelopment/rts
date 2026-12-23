@@ -302,10 +302,9 @@ const menuMark: Record<string, string> = {
   roadmap: "routes",
   settings: "settings",
   help: "help",
-  signin: "hp",
 };
-const item = (act: string, label: string, note = "", disabled = false) =>
-  `<button class="item" data-menu="${act}"${disabled ? " disabled" : ""}>${icon(menuMark[act])}<span>${label}</span>${note ? "<small>" + note + "</small>" : ""}</button>`;
+const item = (act: string, label: string, note = "") =>
+  `<button class="item" data-menu="${act}">${icon(menuMark[act])}<span>${label}</span>${note ? "<small>" + note + "</small>" : ""}</button>`;
 const field = (name: string, label: string, value: string, extra = "") =>
   `<label>${label}<input name="${name}" value="${esc(value)}" ${extra}></label>`;
 const pennant = (seat: number) =>
@@ -405,12 +404,6 @@ function draw() {
         item("roadmap", "Roadmap & news", roadmapNote()) +
         item("settings", "Settings") +
         item("help", "How to play") +
-        item(
-          "signin",
-          "Sign in",
-          "Captain accounts arrive in a later update",
-          true,
-        ) +
         "</div>";
       break;
     case "honors":
@@ -536,7 +529,7 @@ function draw() {
         '<div class="setting">Title screen paintings<div class="segments">' +
         choice("backdrop-moving", "Drift and rotate", motion) +
         choice("backdrop-still", "Hold still", !motion) +
-        "</div></div>";
+        "</div></div><p>Captain accounts arrive in a later update.</p>";
       break;
     }
     case "help":

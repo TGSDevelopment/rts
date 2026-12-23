@@ -98,17 +98,28 @@ try {
   await history.evaluate(() => {
     const key = "blackwake-local-" + JSON.parse(sessionStorage.seat).code;
     const saved = JSON.parse(localStorage.getItem(key));
+    const ship = saved.game.ships.find((s) => s.owner === 2).members[0];
+    ship.name = "The Endurance";
+    ship.xp = 90;
     saved.game.winner = 2;
     saved.game.turn = 31;
     localStorage.setItem(key, JSON.stringify(saved));
   });
   await history.reload();
   await history.locator(".recordStats").waitFor();
+  await history
+    .locator(".veteran")
+    .filter({ hasText: "The Endurance" })
+    .waitFor();
   await history.reload();
   await click(history, "mainMenu");
   await choose("honors");
   await history.getByText(/Fastest win on turn 31/).waitFor();
   assert.equal(await history.locator(".honor").count(), 1);
+  assert.match(
+    await history.locator(".honor .veteran").innerText(),
+    /The Endurance.*90 XP/,
+  );
   await choose("replay-0");
   assert.equal(await history.inputValue('[name="seed"]'), "0");
   assert.equal(await history.inputValue('[name="pace"]'), "epic");
@@ -222,6 +233,20 @@ try {
   chartroom.setDefaultTimeout(7000);
   chartroom.on("pageerror", (e) => errors.push(e));
   await chartroom.goto(url);
+  // The title banner, painted tools and material atlas also ship in static builds.
+  await chartroom.evaluate(async () => {
+    for (const asset of ["pennant", "instruments", "cabin"]) {
+      const image = new Image();
+      image.src = "images/" + asset + ".webp";
+      await image.decode();
+    }
+  });
+  assert.match(
+    await chartroom
+      .locator("#menu .helm")
+      .evaluate((el) => getComputedStyle(el, "::before").backgroundImage),
+    /pennant\.webp/,
+  );
   await chartroom.click('[data-menu="roadmap"]');
   const rows = chartroom.locator("#menu .newsRow");
   const title = () => chartroom.textContent("#menu .storyArt h3");
@@ -349,6 +374,9 @@ try {
   await phone.close();
 
   const refit = await player(1280, 720);
+  const log = await refit.locator("#hud .tool[data-act=log]").boundingBox();
+  const mapTools = await refit.locator("#hud .maptools").boundingBox();
+  assert.ok(log.x + log.width <= mapTools.x, "Chart controls cover the log");
   const panelAction = (key) =>
     refit
       .locator(
@@ -363,6 +391,10 @@ try {
   await panelAction("page-tech");
   assert.equal(await refit.locator(".techNode").count(), 20);
   assert.equal(await refit.locator(".purchase button").isDisabled(), true);
+  await panelAction("member-2");
+  assert.equal(await refit.locator(".techNode").count(), 10);
+  await panelAction("tech-topsails");
+  await refit.getByText(/Permanently closes Extra gun deck/).waitFor();
   await click(refit, "close");
   await click(refit, "fleet");
   await click(refit, "find-4");
@@ -375,6 +407,42 @@ try {
     .getByText(/installed · Rank 2/)
     .waitFor();
   await panelAction("tech-optics");
+  assert.match(await refit.locator(".purchase button").innerText(), /10 XP/);
+  await panelAction("page-analytics");
+  await refit.locator(".snapshot").waitFor();
+  await click(refit, "close");
+  await click(refit, "menu");
+  await click(refit, "diplomacy");
+  await click(refit, "commercial-1");
+  await refit.getByText("Peace through turn 6").waitFor();
+  await click(refit, "close");
+  await click(refit, "automation");
+  await click(refit, "exercise");
+  await refit.getByText("Stop training").waitFor();
+  await click(refit, "close");
+  for (let turn = 2; turn <= 6; turn++) {
+    await click(refit, "end");
+    await refit.waitForFunction(
+      (n) => {
+        const decision = document.querySelector(
+          '[data-act="fast"]:enabled,[data-act="dismissReport"]',
+        );
+        if (decision) {
+          decision.click();
+          return false;
+        }
+        return document
+          .querySelector(".turn")
+          ?.textContent.includes("Turn " + n);
+      },
+      turn,
+      { timeout: 8000 },
+    );
+  }
+  await click(refit, "fleet");
+  await click(refit, "find-4");
+  await click(refit, "page-tech");
+  await panelAction("tech-optics");
   await panelAction("refit-optics");
   await refit.locator('[data-act="tech-shot"].closed').waitFor();
   await panelAction("tech-shot");
@@ -384,7 +452,10 @@ try {
   await panelAction("plan-deck");
   await refit.locator(".diagram").getByText("Cannons").waitFor();
   await panelAction("page-analytics");
-  await refit.locator(".snapshot").waitFor();
+  await refit
+    .locator(".serviceLog")
+    .getByText(/5 turns training/)
+    .waitFor();
   await refit.reload();
   await click(refit, "fleet");
   await click(refit, "find-4");
@@ -481,6 +552,29 @@ try {
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   );
   await admiral.close();
+
+  const retreat = await player(1280, 800);
+  const enemyPosition = await retreat.evaluate(async () =>
+    (await import("/client/render/map.js")).screen(1139),
+  );
+  await retreat.mouse.click(enemyPosition.x, enemyPosition.y);
+  await click(retreat, "attackNow-5");
+  await click(retreat, "retreat");
+  await retreat
+    .locator(".debrief")
+    .getByText(/Withdrawal/)
+    .waitFor();
+  assert.equal(
+    await retreat
+      .locator(".returnShip")
+      .filter({ hasText: "Retreated" })
+      .count(),
+    3,
+  );
+  await click(retreat, "dismissReport");
+  await click(retreat, "fleet");
+  await retreat.getByText("Returning for repairs").waitFor();
+  await retreat.close();
 
   const captain = await player(1280, 800);
   await click(captain, "fleet");

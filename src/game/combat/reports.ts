@@ -19,11 +19,13 @@ export type ShipOutcome = {
   hits: number;
   damage: number;
   lostAt?: number;
+  recovery?: "Retreated" | "Rescued";
 };
 export type BattleReport = {
   id: number;
   turn: number;
   manual: boolean;
+  withdrew?: boolean;
   seconds: number;
   rounds?: number;
   winner: number;
@@ -67,25 +69,25 @@ export function recordBattle(
   g: Game,
   ships: Fleet[],
   winner: number,
-  quickHP?: number[],
+  resolution?: { hp: number[][]; withdrew?: boolean },
 ) {
-  if (!ships.some((s) => g.players[s.owner].human)) return;
-  const d = g.duel!,
-    b = d.live;
+  const d = g.duel,
+    b = d?.live;
   const report: BattleReport = {
     id: ships[1 - winner].id,
     turn: g.turn,
     manual: !!b,
-    rounds: d.salvo?.round,
+    rounds: d?.salvo?.round,
+    withdrew: resolution?.withdrew,
     winner,
     seconds: b ? Math.round((150 - Math.max(0, b.time)) * 100) / 100 : 0,
-    track: d.track ?? [[0, odds(ships[0], ships[1])]],
+    track: d?.track ?? [[0, odds(ships[0], ships[1])]],
     loot: { gold: 0, food: 0, xp: 0 },
     sides: ships.map((s, j) => ({
       owner: s.owner,
       name: s.name,
       ships:
-        d.salvo?.boards[j].ships ??
+        d?.salvo?.boards[j].ships ??
         s.members.map((h, slot) => {
           const u = b?.units.find((v) => v.side === j && v.slot === slot);
           return {
@@ -94,7 +96,7 @@ export function recordBattle(
             captain: h.captain,
             serial: h.serial,
             start: h.hp,
-            end: u?.hp ?? (j === winner ? quickHP![slot] : 0),
+            end: u?.hp ?? resolution!.hp[j][slot],
             shots: u?.service?.shots ?? 0,
             hits: u?.service?.hits ?? 0,
             damage: u?.service?.damage ?? 0,
@@ -112,7 +114,7 @@ export function recordBattle(
   );
   report.loot = rewards(
     w,
-    !!b || !!d.salvo,
+    !!b || !!d?.salvo,
     g.players[w.owner],
     survivors.length,
   );
@@ -122,6 +124,7 @@ export function recordBattle(
       Math.max(0, stats({ members: survivors }).cap - w.food),
     );
   }
+  if (!ships.some((s) => g.players[s.owner].human)) return report;
   (g.reports ??= []).unshift(report);
   // Keep a private five-battle archive per participant.
   const counts = g.players.map(() => 0);
@@ -131,4 +134,5 @@ export function recordBattle(
       if (g.players[side.owner].human && ++counts[side.owner] <= 5) keep = true;
     return keep;
   });
+  return report;
 }

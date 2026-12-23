@@ -9,11 +9,16 @@ import {
 import {
   type Tech,
   shipRank,
-  techKeys,
+  trees,
+  unavailable,
+  blockedBy,
+  fittings,
   battleRepair,
   requirement,
 } from "../../../src/game/fleet/refit.js";
 import {
+  hull,
+  type Kind,
   cell,
   stats,
   ports,
@@ -44,6 +49,59 @@ function docked() {
     });
   return { g, s, p, home, install };
 }
+test("every design has reachable fittings, real effects, and permanent forks", () => {
+  const { home } = docked();
+  const counts = {
+    scout: 10,
+    supply: 15,
+    trade: 15,
+    brig: 20,
+    frigate: 30,
+    line: 40,
+  };
+  for (const kind of Object.keys(counts) as Kind[]) {
+    const keys = trees[kind].flatMap((f) => f.keys);
+    assert.equal(new Set(keys).size, counts[kind]);
+    for (const key of keys) {
+      const h = hull(kind);
+      h.xp = 120;
+      const fit = (t: Tech) => {
+        const rule = requirement(kind, t)!;
+        if (rule.parent) fit(rule.parent);
+        assert.equal(unavailable(h, t, home), "", kind + " " + t);
+        (h.tech ??= []).push(t);
+        if (rule.alternative) assert.equal(blockedBy(h, rule.alternative), t);
+      };
+      fit(key);
+      assert.ok(fittings[key].value);
+    }
+  }
+});
+test("the upper deck choice closes the opposite school, even at maximum XP", () => {
+  const { s, install } = docked();
+  const h = (s.members[0] = {
+    ...hull("line"),
+    serial: s.members[0].serial,
+    xp: 40,
+  });
+  for (const t of ["canvas", "topsails", "royals"] as const) install(t);
+  assert.throws(() => install("flagship"), /50 XP/);
+  h.xp = 120;
+  for (const t of [
+    "gunDeck",
+    "carronades",
+    "citadel",
+    "knees",
+    "belt",
+  ] as const)
+    assert.throws(() => install(t), /Other path/);
+  assert.throws(() => install("boarding"), /Wrong ship/);
+  install("flagship");
+  install("lighter");
+  install("clipper");
+  assert.equal(stats({ members: [h] }).speed, 6);
+  assert.equal(h.xp, 120);
+});
 test("validate cost, branch exclusivity, base tier and identity before spending", () => {
   const { g, s, p, home, install } = docked(),
     h = s.members[0];
@@ -80,7 +138,10 @@ test("validate cost, branch exclusivity, base tier and identity before spending"
   assert.equal(shipRank(h), 2);
   assert.equal(shipRank(s.members[1]), 1);
   fail("carriages");
+  fail("optics");
+  h.xp = 30;
   install("optics");
+  assert.equal(h.xp, 30);
   fail("shot");
   fail("ordnance");
   home.level = 1;
@@ -101,16 +162,16 @@ test("validate cost, branch exclusivity, base tier and identity before spending"
   order(g, 0, { type: "end" });
   fail("frames");
 });
-test("all 20 upgrades are reachable, one permanent specialization per branch", () => {
+test("all 20 brigantine upgrades are reachable, one permanent specialization per branch", () => {
   const found = new Set<Tech>();
   for (const row of [1, 2]) {
     const { s, install } = docked(),
       h = s.members[0],
       other = s.members[1];
     const before = stats(s);
-    for (const t of techKeys) {
-      const r = requirement(t);
-      if (r.row === 0 || r.row === row || r.row === row + 2) {
+    h.xp = 30;
+    for (const { keys } of trees.brig) {
+      for (const t of [keys[0], keys[row], keys[row + 2]]) {
         install(t);
         found.add(t);
       }
@@ -131,18 +192,16 @@ test("all 20 upgrades are reachable, one permanent specialization per branch", (
 test("refits preserve damage, movement, provisions and service across splits, merges and saves", () => {
   const { g, s, install } = docked(),
     h = s.members[2];
+  // Retain hull and cargo refits from an earlier campaign.
+  h.tech = ["frames", "caulking", "barrels"];
+  h.hp = maxHull(h);
+  upgradeSave(g);
   const startFood = s.food,
     mp = s.mp;
   h.hp -= 32;
-  for (const t of [
-    "frames",
-    "caulking",
-    "barrels",
-    "compass",
-    "lookout",
-    "canvas",
-    "topsails",
-  ] as const)
+  h.xp = 30;
+  assert.throws(() => install("carriages", 2));
+  for (const t of ["lead", "compass", "lookout", "canvas", "topsails"] as const)
     install(t, 2);
   assert.equal(radius(s), 7);
   assert.equal(maxHull(h) - h.hp, 32);
@@ -173,11 +232,12 @@ test("refits preserve damage, movement, provisions and service across splits, me
   const contact = perspective(g, 1).ships.find((v) => v.id === s.id)!;
   assert.equal(contact.history, undefined);
   assert.equal(contact.members[2].service, undefined);
-  assert.equal(shipRank(contact.members[2]), 8);
+  assert.equal(shipRank(contact.members[2]), 9);
 });
 test("fitted guns affect quick odds and actual live damage, and service counts hits once", () => {
   const { g, s, install } = docked(),
     enemy = g.ships[4];
+  s.members[0].xp = 30;
   const chance = odds(s, enemy);
   install("carriages");
   install("shot");
@@ -202,8 +262,8 @@ test("fitted guns affect quick odds and actual live damage, and service counts h
   const service = s.members[0].service!;
   assert.equal(service.shots, 1);
   assert.equal(service.hits, 1);
-  assert.equal(service.damage, 25);
+  assert.equal(service.damage, 26);
   assert.equal(service.wins, 1);
   assert.equal(shipRank(s.members[0]), 4);
-  assert.equal(s.members[0].xp, 40);
+  assert.equal(s.members[0].xp, 70);
 });

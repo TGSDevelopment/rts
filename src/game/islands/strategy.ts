@@ -1,3 +1,4 @@
+import { effect } from "../fleet/refit.js";
 import {
   type Fleet,
   type Game,
@@ -141,6 +142,9 @@ export type Voyage = {
 export const tradeGold = (s: Fleet, from: number, to: number) =>
   50 +
   dist(from, to) * 5 +
+  (s.route?.cargo
+    ? s.members.reduce((n, h) => n + effect(h, "profit"), 0)
+    : 0) +
   (s.owner === 3 ? 25 : 0) +
   (s.honors?.includes("trade") ? 20 : 0);
 export const accepts = (s: Fleet, k: Charter) =>

@@ -28,11 +28,12 @@ import {
 import {
   type Tech,
   fittings,
-  techKeys,
+  trees,
+  blockedBy,
   fitted,
   shipRank,
   fleetRank,
-  branches,
+  effect,
   requirement,
   unavailable,
   battleRepair,
@@ -76,11 +77,28 @@ export const hullName = (h: Hull) =>
 const stat = (name: string, value: string | number) =>
   `<div><small>${name}</small><strong>${value}</strong></div>`;
 const equipment = (t: Tech) => {
-  const { row, branch } = requirement(t);
+  const tile = {
+    power: 4,
+    hull: 6,
+    range: 8,
+    stores: 3,
+    speed: 1,
+    move: 5,
+    turn: 9,
+    reload: 16,
+    sight: 11,
+    repair: 18,
+    dock: 10,
+    tow: 7,
+    profit: 15,
+    ration: 3,
+  }[fittings[t].stat];
+  const row = Math.floor(tile / 4),
+    branch = tile % 4;
   return `<i class="gear" style="background-position:${(branch * 100) / 3}% ${row * 25}%" aria-hidden="true"></i>`;
 };
 function manifest(s: Fleet, slot: number) {
-  return `<div class="manifest"><h3>Ship register</h3>${s.members.map((h, j) => `<button data-act="member-${j}" aria-pressed="${j === slot}">${miniature(h.kind)}<span>${hullName(h)}${h.captain ? `<small>${officers[h.captain].name}</small>` : ""}${badge(shipRank(h))}${meter((100 * h.hp) / maxHull(h), h.hp / maxHull(h) < 0.35 ? "#eb9566" : "#84c4ab")}</span></button>`).join("")}</div>`;
+  return `<div class="manifest"><h3>Ship register</h3>${s.members.map((h, j) => `<button data-act="member-${j}" aria-pressed="${j === slot}">${miniature(h.kind)}<span>${hullName(h)}${h.captain ? `<small>${officers[h.captain].name}</small>` : ""}${badge(shipRank(h))}${meter((100 * h.hp) / maxHull(h), h.hp / maxHull(h) < 0.35 ? "var(--warning)" : "var(--mint)")}</span></button>`).join("")}</div>`;
 }
 
 function registry(g: Game, s: Fleet, h: Hull) {
@@ -148,9 +166,9 @@ function overview(h: Hull, s: Fleet, d: Inspector, own: boolean) {
   ];
   const installed = h.tech
     ?.map((t) =>
-      own
-        ? `<button data-act="tech-${t}" title="${fittings[t][1]}">${equipment(t)}${fittings[t][0]}</button>`
-        : `<span>${fittings[t][0]}</span>`,
+      own && requirement(h.kind, t)
+        ? `<button data-act="tech-${t}" title="${fittings[t].label}">${equipment(t)}${fittings[t].name}</button>`
+        : `<span>${fittings[t].name}</span>`,
     )
     .join("");
   return `<div class="vesselView"><div class="drawing">${plate(h.kind, d.deck)}
@@ -162,9 +180,7 @@ function overview(h: Hull, s: Fleet, d: Inspector, own: boolean) {
 }
 
 function preview(h: Hull, t: Tech, s: Fleet) {
-  const { parent, alternative } = requirement(t);
-  if ((parent && !fitted(h, parent)) || (alternative && fitted(h, alternative)))
-    return "";
+  if (blockedBy(h, t)) return "";
   const before = { ...h, tech: h.tech?.filter((v) => v !== t) },
     after = { ...h, tech: [...(before.tech ?? []), t] };
   const speed = (member: Hull) =>
@@ -186,9 +202,13 @@ function preview(h: Hull, t: Tech, s: Fleet) {
     ["Repair", battleRepair(before), battleRepair(after)],
     ["Capacity", capacity(before), capacity(after)],
     ["Sight", sightRange(before), sightRange(after)],
+    ["Stores / hex", consumption(before), consumption(after)],
+    ["Tow bonus", effect(before, "tow"), effect(after, "tow")],
+    ["Trade bonus", effect(before, "profit"), effect(after, "profit")],
   ];
   const rows = fields.filter(([, a, b]) => a !== b);
-  if (t === "topsails") rows.push(["Fleet speed", speed(before), speed(after)]);
+  if (fittings[t].stat === "move")
+    rows.push(["Fleet speed", speed(before), speed(after)]);
   return (
     '<div class="refitDelta">' +
     rows
@@ -199,55 +219,70 @@ function preview(h: Hull, t: Tech, s: Fleet) {
     "</div>"
   );
 }
-function tree(g: Game, i: number, s: Fleet, h: Hull, t: Tech) {
-  const dock = openPorts(g, i).find((o) => dist(o.p, s.p) === 1),
-    wallet = g.players[i],
-    r = requirement(t);
-  const node = (key: Tech) => {
-    const rule = requirement(key),
-      done = fitted(h, key);
-    const locked = rule.alternative && fitted(h, rule.alternative);
-    const state = done
-      ? "installed"
-      : locked
-        ? "closed"
-        : rule.parent && !fitted(h, rule.parent)
-          ? "needs"
-          : "open";
-    return `<button class="techNode ${state}" data-act="tech-${key}" aria-pressed="${key === t}" title="${fittings[key][1]} · ${done ? "Installed" : locked ? "Other path chosen" : rule.tier === 3 ? "Base required" : "Tier " + rule.tier}">${equipment(key)}<span>${fittings[key][0]}</span>${done ? "<b>✓</b>" : locked ? "<b>×</b>" : ""}</button>`;
-  };
-  const tree = branches
-    .map(
-      (
-        b,
-        j,
-      ) => `<div class="techBranch ${j === r.branch ? "current" : ""}"><h3>${b}</h3>
- <div class="fork">${node(techKeys[j])}<span class="junction"></span>${node(techKeys[j + 4])}${node(techKeys[j + 8])}${node(techKeys[j + 12])}${node(techKeys[j + 16])}</div></div>`,
-    )
+function node(h: Hull, key: Tech, selected: Tech) {
+  const rule = requirement(h.kind, key)!,
+    done = fitted(h, key),
+    lock = blockedBy(h, key);
+  const needs = (rule.parent && !fitted(h, rule.parent)) || h.xp < rule.xp;
+  const state = done ? "installed" : lock ? "closed" : needs ? "needs" : "open";
+  const f = fittings[key];
+  return `<button class="techNode ${state}" data-act="tech-${key}" aria-pressed="${key === selected}" title="${f.label} · ${rule.xp} XP">${equipment(key)}<span>${f.name}</span>${done ? "<b>✓</b>" : lock ? "<b>×</b>" : ""}</button>`;
+}
+
+function pathRule(h: Hull, t: Tech) {
+  const r = requirement(h.kind, t)!,
+    lock = blockedBy(h, t);
+  const notes = [r.tier >= 3 ? "Naval base" : "Friendly port"];
+  if (r.parent) notes.push("Requires " + fittings[r.parent].name);
+  if (lock) notes.push("Closed by " + fittings[lock].name);
+  else if (r.alternative) {
+    const choice = { ...h, tech: [...(h.tech ?? []), t] };
+    const lost = trees[h.kind]
+      .filter((f) => f.from && blockedBy(choice, f.keys[0]) === t)
+      .map((f) => f.name);
+    notes.push(
+      "Permanently closes " +
+        [fittings[r.alternative].name, ...lost].join(" and "),
+    );
+  }
+  const next = trees[h.kind].find((b) => b.from === t);
+  if (next) notes.push("Opens " + next.name);
+  return `<div class="pathRule">${notes.join("<br>")}</div>`;
+}
+function purchaseBlock(g: Game, s: Fleet, h: Hull, t: Tech) {
+  const wallet = g.players[s.owner],
+    r = requirement(h.kind, t)!;
+  if (fitted(h, t)) return "Installed";
+  if (g.paused || wallet.done) return "Waiting for orders";
+  if (s.route || s.escort || s.shuttle) return "End assignment first";
+  const dock = openPorts(g, s.owner).find((o) => dist(o.p, s.p) === 1);
+  return (
+    unavailable(h, t, dock) ||
+    (wallet.gold < r.gold || wallet.wood < r.wood
+      ? "Insufficient resources"
+      : "")
+  );
+}
+function tree(g: Game, i: number, s: Fleet, h: Hull, selected: Tech) {
+  const branches = trees[h.kind];
+  const t = requirement(h.kind, selected) ? selected : branches[0].keys[0];
+  const r = requirement(h.kind, t)!;
+  const detail = fittings[t],
+    reason = purchaseBlock(g, s, h, t);
+  const rows = branches
+    .map((b) => {
+      const [root, ...paths] = b.keys;
+      return `<div class="techBranch ${b === r.fork ? "current" : ""}"><h3>${b.name} ${b.from ? " · From " + fittings[b.from].name + " · IV–VI" : ""}</h3>
+   <div class="fork">${node(h, root, t)}<span class="junction"></span>${paths.map((key) => node(h, key, t)).join("")}</div></div>`;
+    })
     .join("");
-  const lock = unavailable(h, t, dock);
-  const reason = fitted(h, t)
-    ? "Installed"
-    : g.paused
-      ? "Battle in progress"
-      : wallet.done
-        ? "Turn ended"
-        : s.route || s.escort
-          ? "End assignment first"
-          : lock ||
-            (wallet.gold < r.gold || wallet.wood < r.wood
-              ? "Insufficient resources"
-              : "");
-  const [name, bonus, description] = fittings[t];
-  const path = r.alternative
-    ? `<div class="pathRule">Requires <b>${fittings[r.parent!][0]}</b> · ${r.tier === 3 ? "Naval base" : "Any port"}<br>${r.tier === 2 ? "Permanently excludes " + fittings[r.alternative][0] + "." : "Final fitting on this path."}</div>`
-    : '<div class="pathRule">Available at any friendly port. Choose one permanent specialization in the next tier.</div>';
-  return `<div class="techLayout">
- <div class="branchPicker">${branches.map((b, j) => `<button data-act="tech-${techKeys[j]}" aria-pressed="${r.branch === j}">${b}</button>`).join("")}</div>
- <div class="tree"><div class="treeKey"><small>I · Foundation</small><small>II · Choose one</small><small>III · Naval base</small></div>${tree}</div>
- <div class="techDetail"><small>${branches[r.branch]} · Tier ${r.tier}</small>${equipment(t)}<h2>${name}</h2>
- <strong>${bonus}</strong><p>${description}</p>${preview(h, t, s)}${path}
- <div class="purchase">${fitted(h, t) ? badge(shipRank(h)) : cost(r, wallet)}
+  return `<div class="treeSummary"><b>${specs[h.kind].name} · ${branches.length * 5} fittings</b> · ${h.xp} XP · Choose one path per fork. XP stays with the crew. <button data-act="automation" ${g.paused || g.players[i].done ? "disabled" : ""}>${s.training ? "Training · On" : "Fleet exercises"}</button></div>
+ <div class="techLayout">
+ <div class="branchPicker">${branches.map((b) => `<button data-act="branch-${b.keys[0]}" aria-pressed="${r.fork === b}">${b.name}</button>`).join("")}</div>
+ <div class="tree"><div class="treeKey"><small>Foundation</small><small>Choose one</small><small>Naval base</small></div>${rows}</div>
+ <div class="techDetail"><small>${r.fork.name} · Tier ${r.tier} · ${r.xp} XP</small>${equipment(t)}<h2>${detail.name}</h2>
+ <strong>${detail.label}</strong><p>${detail.description}</p>${preview(h, t, s)}${pathRule(h, t)}
+ <div class="purchase">${fitted(h, t) ? badge(shipRank(h)) : cost(r, g.players[i])}
  <button class="gold" data-act="refit-${t}" ${reason ? "disabled" : ""}>${reason || "Install · Rank " + (shipRank(h) + 1)}</button></div></div></div>`;
 }
 
@@ -268,10 +303,12 @@ function analytics(s: Fleet, h: Hull, g: Game) {
   const bars = s.members
     .map(
       (m, j) =>
-        `<button data-act="member-${j}" aria-pressed="${m === h}"><span>${hullName(m)}</span>${meter((100 * damageRate(m)) / peak, m === h ? "#e1c680" : "#71bca8")}<b>${damageRate(m).toFixed(1)}</b></button>`,
+        `<button data-act="member-${j}" aria-pressed="${m === h}"><span>${hullName(m)}</span>${meter((100 * damageRate(m)) / peak, m === h ? "var(--brass)" : "var(--mint)")}<b>${damageRate(m).toFixed(1)}</b></button>`,
     )
     .join("");
   return `<div class="service">${stat("Hexes sailed", service.sailed)}${stat("Victories", service.wins)}${stat("Combat damage", service.damage)}${stat("Volleys hit", service.hits + " / " + service.shots)}${stat("Accuracy", service.shots ? percent(service.hits, service.shots) + "%" : "—")}${stat("XP", h.xp)}</div>
+ <div class="serviceLog"><h3>Crew log · ${service.drills ?? 0} turns training</h3>
+ ${service.battles?.map((b) => `<p>Turn ${b.turn} · <b>${b.fate}</b> against ${b.opponent}${b.captain ? " · " + officers[b.captain].name : ""}${b.hp ? " · " + b.hp + " HP left" : ""}${b.damage ? " · " + b.damage + " damage dealt" : ""}</p>`).join("") || "Awaiting first engagement"}</div>
  <div class="analyticsBody"><div><h3>Broadside damage per second</h3>${bars}<p>Maximum sustained damage against a target in the firing arc, before raking bonuses.</p></div>
  <div><h3>Fleet endurance</h3>${meter(percent(s.food, k.cap), hue.food)}<p>${amount("food", s.food + " / " + k.cap)} · ${k.burn} stores per hex</p>
  <h2>${Math.floor(s.food / k.burn)} hexes remaining</h2><p>${Math.floor(s.food / k.burn / k.speed)} full turns at ${k.speed} moves per turn. ${s.members.length > 1 ? "Formation costs " + (Math.min(...s.members.map(campaignSpeed)) - k.speed) + " moves per turn." : ""}</p></div></div>

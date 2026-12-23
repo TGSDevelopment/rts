@@ -7,7 +7,7 @@ import type {
   Charter,
   Specialty,
 } from "../islands/strategy.js";
-import { type Tech, fitted } from "../fleet/refit.js";
+import { type Tech, effect } from "../fleet/refit.js";
 export const W = 80,
   H = 56;
 export const factions = [
@@ -74,8 +74,8 @@ export const specs = {
     name: "Ship of the line",
     speed: 4,
     burn: 8,
-    hp: 205,
-    power: 52,
+    hp: 245,
+    power: 62,
     cap: 80,
     crew: 85,
     gold: 430,
@@ -117,6 +117,15 @@ export type Hull = {
   service?: Service;
 };
 export type Service = {
+  drills?: number;
+  battles?: {
+    turn: number;
+    opponent: string;
+    captain?: Officer;
+    hp: number;
+    fate: "Victory" | "Retreated" | "Rescued";
+    damage: number;
+  }[];
   stormTurns?: number;
   stormLoss?: number;
   sailed: number;
@@ -165,6 +174,7 @@ export type Fleet = {
   trail: number[];
   route?: { from: number; to: number; cargo: number };
   escort?: number;
+  training?: boolean;
   explore?: boolean;
   restock?: number;
   shuttle?: {
@@ -255,6 +265,7 @@ export type Port = {
   history?: Census[];
 };
 export type Player = {
+  recovery?: { fleet: Fleet; ready: number }[];
   accounts?: import("../islands/economy.js").Accounts;
   dispatch?: import("../diplomacy/dispatches.js").Dispatch;
   chronicle?: { turn: number; text: string }[];
@@ -416,7 +427,7 @@ export const relief = (g: Game, o: Port) =>
 export const fleet = (g: Game, i: number) =>
   g.ships.filter((s) => s.owner === i);
 export const consumption = (h: Hull) =>
-  Math.max(1, specs[h.kind].burn - bonus(h).ration);
+  Math.max(1, specs[h.kind].burn + effect(h, "ration") - bonus(h).ration);
 export function stats(s: Pick<Fleet, "members">) {
   const t = {
     hp: 0,
@@ -440,18 +451,10 @@ export function stats(s: Pick<Fleet, "members">) {
   t.speed = Math.max(1, t.speed - s.members.length + 1);
   return t;
 }
-export const maxHull = (h: Hull) =>
-  specs[h.kind].hp +
-  (fitted(h, "frames") ? 12 : 0) +
-  (fitted(h, "bracing") ? 20 : 0) +
-  (fitted(h, "plating") ? 30 : 0);
-export const capacity = (h: Hull) =>
-  specs[h.kind].cap +
-  (fitted(h, "barrels") ? 20 : 0) +
-  (fitted(h, "nets") ? 35 : 0) +
-  (fitted(h, "hold") ? 50 : 0);
+export const maxHull = (h: Hull) => specs[h.kind].hp + effect(h, "hull");
+export const capacity = (h: Hull) => specs[h.kind].cap + effect(h, "stores");
 export const campaignSpeed = (h: Hull) =>
-  specs[h.kind].speed + Number(fitted(h, "topsails")) + bonus(h).speed;
+  specs[h.kind].speed + effect(h, "move") + bonus(h).speed;
 export const reach = (h: Hull) =>
   (h.kind === "line"
     ? 375
@@ -460,7 +463,7 @@ export const reach = (h: Hull) =>
       : h.kind === "brig"
         ? 305
         : 260) +
-  (fitted(h, "optics") ? 45 : 0) +
+  effect(h, "range") +
   bonus(h).reach;
 export const reloadTime = (h: Hull) =>
   ((h.kind === "scout"
@@ -469,31 +472,24 @@ export const reloadTime = (h: Hull) =>
       ? 98
       : h.kind === "line"
         ? 118
-        : 82) -
-    (fitted(h, "drill") ? 8 : 0) -
+        : 82) +
+    10 * effect(h, "reload") -
     10 * bonus(h).reload) /
   10;
 export const sailingSpeed = (h: Hull) =>
   specs[h.kind].speed * 6 +
   (h.kind === "frigate" || h.kind === "line" ? 0 : 8) +
-  (fitted(h, "canvas") ? 6 : 0) +
-  (fitted(h, "royals") ? 9 : 0);
+  effect(h, "speed");
 export const turnRate = (h: Hull) =>
   specs[h.kind].speed * 0.13 +
   0.18 +
-  (((fitted(h, "wheel") ? 15 : 0) +
-    (fitted(h, "rudder") ? 20 : 0) +
-    bonus(h).turn) *
-    Math.PI) /
-    180;
+  ((effect(h, "turn") + bonus(h).turn) * Math.PI) / 180;
 export const volley = (h: Hull, bonus = 1) =>
   Math.round(power(h) * 0.61 * bonus);
 export const power = (h: Hull) =>
   specs[h.kind].power +
   bonus(h).power +
-  (fitted(h, "carriages") ? 3 : 0) +
-  (fitted(h, "shot") ? 5 : 0) +
-  (fitted(h, "ordnance") ? 7 : 0) +
+  effect(h, "power") +
   Math.min(12, Math.floor(h.xp / 20));
 export const has = (s: Fleet, k: Kind) => s.members.some((h) => h.kind === k);
 export const warship = (s: Fleet) =>

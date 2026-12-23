@@ -16,7 +16,7 @@ import {
   recruitment,
   level,
 } from "../islands/colony.js";
-import { build, train, tuition } from "../islands/production.js";
+import { build, train, tuition, capitalLimit } from "../islands/production.js";
 import { ironFor } from "../islands/economy.js";
 
 const profiles = {
@@ -83,12 +83,13 @@ export function equipRival(g: Game, i: number, bases: Port[]) {
       : scout
         ? ["scout"]
         : expert || g.rules?.goal === "navy"
-          ? ["frigate", "brig", "scout"]
+          ? ["line", "frigate", "brig", "scout"]
           : ["brig", "scout"];
   for (const kind of designs) {
     const cost = buildCost(i, [kind]);
     if (
       !canBuild(yard, kind) ||
+      capitalLimit(g, i, [kind]) ||
       player.gold < cost.gold + 40 ||
       player.wood < cost.wood ||
       (player.accounts && player.accounts.iron < ironFor(player, [kind]))

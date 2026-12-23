@@ -121,7 +121,7 @@ export function refresh(b: Arena) {
         " / " +
         maxHull(u) +
         ((u.rigging ?? 100) < 100 ? " · Sail " + u.rigging + "%" : "")
-      : "Sunk";
+      : "Disabled";
     node.querySelector("i")!.style.width = (100 * u.hp) / maxHull(u) + "%";
   }
   for (const k of ["line", "column", "wedge", "preserve"])

@@ -96,6 +96,11 @@ test("sunk ships reduce salvo size and grid victories pay campaign rewards with 
   assert.equal(report.loot.gold, 175);
   assert.equal(report.sides[0].ships[0].end, 67);
   assert.ok(report.sides[1].ships.every((h) => !h.end));
+  assert.equal(
+    report.sides[1].ships.filter((h) => h.recovery === "Rescued").length,
+    2,
+  );
+  assert.equal(g.players[1].recovery?.[0].fleet.members.length, 2);
 });
 test("solo AI fires for itself while multiplayer timeouts advance deployment and play", () => {
   const { g, grid } = battle(true);

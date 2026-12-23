@@ -176,6 +176,24 @@ function put(
   const id = (o.lastJob = (o.lastJob ?? 0) + 1);
   (o[lane] ??= []).push({ ...order, id, progress: 0 });
 }
+function capitalAfloat(g: Game, i: number) {
+  const ships = [
+    ...fleet(g, i),
+    ...(g.players[i].recovery ?? []).map((job) => job.fleet),
+  ];
+  return ships.some((s) => s.members.some((h) => h.kind === "line"));
+}
+export function capitalLimit(g: Game, i: number, kinds: Kind[]) {
+  const count = kinds.filter((k) => k === "line").length;
+  return (
+    count > 1 ||
+    (count === 1 &&
+      (capitalAfloat(g, i) ||
+        ports(g, i).some((o) =>
+          o.yard?.some((j) => j.kinds?.includes("line")),
+        )))
+  );
+}
 export function build(
   g: Game,
   o: Port,
@@ -188,6 +206,8 @@ export function build(
   const kinds = [k, ...escorts];
   if (!kinds.every((v) => canBuild(o, v)))
     throw Error("This port cannot build that design yet.");
+  if (capitalLimit(g, o.owner, kinds))
+    throw Error("Only one ship of the line can be commissioned at a time.");
   const cost = buildCost(o.owner, kinds);
   put(g, o, "yard", { ...cost, kinds, fleet, work: workFor(kinds) });
 }
@@ -288,6 +308,8 @@ function destination(g: Game, o: Port, j: Project) {
 }
 export function waiting(g: Game, o: Port, j: Project) {
   if (!j.kinds || j.progress < j.work) return "";
+  if (j.kinds.includes("line") && capitalAfloat(g, o.owner))
+    return "Ship of the line already committed";
   const short = j.crew - g.players[o.owner].crew;
   if (short > 0) return "Needs " + short + " more crew";
   if (!destination(g, o, j) && berth(g, o) === undefined)
@@ -399,7 +421,10 @@ export function govern(g: Game, o: Port, report: (text: string) => void) {
     .flatMap((j) => j.kinds ?? [])
     .filter((k) => k === kind).length;
   const needShip =
-    afloat + underway < quota && canBuild(o, kind) && !o.yard?.length;
+    afloat + underway < quota &&
+    canBuild(o, kind) &&
+    !o.yard?.length &&
+    !capitalLimit(g, i, [kind]);
   const cost = buildCost(i, [kind]);
   const r = recruitment(o);
   if (

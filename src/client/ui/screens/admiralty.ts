@@ -21,7 +21,11 @@ import {
   coastalLimit,
   defenseCost,
 } from "../../../game/islands/strategy.js";
-import { type BattleReport } from "../../../game/combat/reports.js";
+import { returnDelay } from "../../../game/combat/recovery.js";
+import {
+  type BattleReport,
+  type ShipOutcome,
+} from "../../../game/combat/reports.js";
 import { amount, cost } from "../widgets/resources.js";
 import { miniature } from "./harbor.js";
 
@@ -84,7 +88,7 @@ export function fortifications(g: Game, o: Port) {
 const percent = (n: number, total: number) =>
   total ? Math.round((n * 100) / total) + "%" : "—";
 function oddsChart(r: BattleReport, side: number) {
-  if (r.rounds) return "";
+  if (r.rounds || r.withdrew) return "";
   const points = r.track.map(([t, p]) => ({
     t,
     p: side ? 100 - p : p,
@@ -124,24 +128,37 @@ function oddsChart(r: BattleReport, side: number) {
                "&lt;br&gt;" +
                (j === side ? "Your " : "Enemy ") +
                (h.name ?? specs[h.kind].name) +
-               " sunk",
+               " disabled",
            )
            .join(""),
        )
        .join("")}" x="${left}" y="10" width="${right - left}" height="113"/>`;
    })
    .join("")}</svg><div class="tip"></div>
- <p>Estimated each second from hull, power and supplies. <span style="color:#fc997c">▼ Your losses</span> &nbsp; <span style="color:#ebcb88">▼ Enemy losses</span></p></figure>`;
+ <p>Estimated each second from hull, power and supplies. <span style="color:#fc997c">▼ Yours disabled</span> &nbsp; <span style="color:#ebcb88">▼ Enemy disabled</span></p></figure>`;
 }
 export function reportLink(r: BattleReport, i: number) {
   const mine = r.sides[0].owner === i ? 0 : 1;
   return `<button class="archive wide" data-act="report-${r.id}">T${r.turn} · ${mine === r.winner ? "Victory" : "Defeat"} against ${r.sides[1 - mine].name} →</button>`;
 }
+function outcome(h: ShipOutcome, victor: boolean, r: BattleReport) {
+  if (h.recovery)
+    return (
+      h.recovery +
+      " · T" +
+      (r.turn + returnDelay) +
+      (r.withdrew ? "" : " · +10 XP")
+    );
+  if (h.end) return victor ? "Survived" : "Lost";
+  return h.lostAt === undefined
+    ? "Lost"
+    : "Sunk · " + h.lostAt.toFixed(1) + "s";
+}
 export function debrief(r: BattleReport, i: number) {
   const mine = r.sides[0].owner === i ? 0 : 1,
     won = mine === r.winner,
     prize = r.loot;
-  return `<div class="cover">${scene(5)}<small>Battle report &nbsp; / &nbsp; Turn ${r.turn} &nbsp; / &nbsp; ${r.rounds ? "Fog Salvo · " + r.rounds + " rounds" : r.manual ? "Manual · " + r.seconds + "s" : "Fast resolution"}</small>
+  return `<div class="cover">${scene(5)}<small>Battle report &nbsp; / &nbsp; Turn ${r.turn} &nbsp; / &nbsp; ${r.rounds ? "Fog Salvo · " + r.rounds + " rounds" : r.manual ? "Manual · " + r.seconds + "s" : r.withdrew ? "Withdrawal" : "Fast resolution"}</small>
  <h1>${won ? "Victory" : "Defeat"}</h1>${r.sides[r.winner].name} defeated ${r.sides[1 - r.winner].name}${r.seconds >= 150 ? " at the time limit" : ""}</div>
  ${oddsChart(r, mine)}
  <div class="returns">${[mine, 1 - mine]
@@ -151,15 +168,15 @@ export function debrief(r: BattleReport, i: number) {
      const ships = side.ships,
        shots = ships.reduce((a, h) => a + h.shots, 0),
        hits = ships.reduce((a, h) => a + h.hits, 0);
-     const lost = victor ? ships.filter((h) => !h.end).length : ships.length;
+     const lost = ships.filter((h) => !h.recovery && !(victor && h.end)).length;
      return `<section><small>${factions[side.owner].name} · ${j === mine ? "You" : "Opponent"}</small><h2>${side.name}</h2>
  <div class="readings">${metric("Ships lost", lost + " / " + ships.length)}${metric(
    "Hull left",
    ships.reduce((n, h) => n + h.end, 0),
  )}${r.manual || r.rounds ? metric("Hits / shots", hits + " / " + shots) + metric("Accuracy", percent(hits, shots)) : ""}</div>
- ${ships.map((h) => `<div class="returnShip">${miniature(h.kind)}<span>${h.name ?? specs[h.kind].name}${h.serial ? " #" + h.serial : ""}${h.captain ? `<small>${officers[h.captain].name}</small>` : ""}${r.manual || r.rounds ? `<small>${h.damage} damage dealt</small>` : ""}</span><span>${h.start} → ${h.end} HP<small>${h.end ? (victor ? "Survived" : "Lost at time limit") : h.lostAt === undefined ? "Lost" : "Sunk · " + h.lostAt.toFixed(1) + "s"}</small></span></div>`).join("")}
+ ${ships.map((h) => `<div class="returnShip">${miniature(h.kind)}<span>${h.name ?? specs[h.kind].name}${h.serial ? " #" + h.serial : ""}${h.captain ? `<small>${officers[h.captain].name}</small>` : ""}${r.manual || r.rounds ? `<small>${h.damage} damage dealt</small>` : ""}</span><span>${h.start} → ${h.end} HP<small>${outcome(h, victor, r)}</small></span></div>`).join("")}
  </section>`;
    })
    .join("")}</div>
- <footer><div>${won ? "You recovered" : "Enemy recovered"} &nbsp; ${amount("gold", prize.gold)} &nbsp; ${amount("food", prize.food)} &nbsp; +${prize.xp} XP per survivor</div><button data-act="dismissReport" class="gold"></button></footer>`;
+ <footer><div>${won ? "You recovered" : "Enemy recovered"} &nbsp; ${amount("gold", prize.gold)} &nbsp; ${amount("food", prize.food)} &nbsp; +${prize.xp} XP per ship still afloat</div><button data-act="dismissReport" class="gold"></button></footer>`;
 }

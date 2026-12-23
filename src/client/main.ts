@@ -2,7 +2,15 @@ import { record, result, summary as finalStats } from "./menu/honors.js";
 import { playCues, liveCues, campaignCues, sound } from "./audio/effects.js";
 import { initSound, battleMusic, soundSettings } from "./audio/audio.js";
 import { phase } from "../game/environment/weather.js";
-import { automation, fogSalvo, plot, resetPlot } from "./ui/screens/orders.js";
+import {
+  rescueNotice,
+  recoveryList,
+  returnNotice,
+  automation,
+  fogSalvo,
+  plot,
+  resetPlot,
+} from "./ui/screens/orders.js";
 import { debrief, reportLink } from "./ui/screens/admiralty.js";
 import type { BattleReport } from "../game/combat/reports.js";
 import { site, battery } from "../game/islands/strategy.js";
@@ -372,7 +380,7 @@ function connect(first?: object) {
       toast(
         hullName(promoted) +
           " · " +
-          fittings[upgraded][0] +
+          fittings[upgraded].name +
           " installed · Rank " +
           shipRank(promoted),
       );
@@ -667,6 +675,16 @@ function panel() {
           "Estimated chance of victory · " + odds(me, enemy) + "%",
           d.fast.includes(i),
         );
+      if (!g.practice) {
+        body += hint(rescueNotice(g, me));
+        if (ports(g, i).length)
+          body +=
+            button("retreat", "Withdraw · Concede victory", "wide") +
+            hint(
+              "Keep 80% of current hull and half your stores. " +
+                returnNotice(g.turn),
+            );
+      }
     } else body += hint("Waiting for the captains to decide.");
     if (g.practice) body += button("mainMenu", "Exit practice", "wide");
     body += '<center id="deadline"></center>';
@@ -704,11 +722,14 @@ function panel() {
                   stats(v).hp +
                   " hull · " +
                   v.food +
-                  " supplies</small>",
+                  " supplies" +
+                  (v.training ? " · Training" : "") +
+                  "</small>",
                 button("find-" + v.id, v.mp + " moves " + icon("target")),
               ),
             )
             .join("") || hint("Build ships at a friendly port.");
+        body += recoveryList(g, i);
         break;
       case "research":
         wide = true;
@@ -857,7 +878,7 @@ function panel() {
               : "") +
             hint("Estimated fast victory chance · " + odds(s, defender) + "%") +
             hint(
-              "Engaging spends all remaining movement. Choose real time, Fog Salvo or fast resolution after engaging.",
+              "Engaging spends all remaining movement. Nearby friendly fleets can tow disabled ships. A supply fleet provides two tows.",
             ) +
             button(
               "attackNow-" + enemy.id,
@@ -1246,6 +1267,9 @@ document.addEventListener("click", (e) => {
     num = Number(n),
     s = selected();
   switch (act) {
+    case "exercise":
+      send(act, { id: s?.id, enabled: !s?.training });
+      break;
     case "explore":
       send("explore", { id: s?.id, enabled: !s?.explore });
       break;
@@ -1422,6 +1446,7 @@ document.addEventListener("click", (e) => {
       inspector.page = n as FleetPage;
       show("manage");
       break;
+    case "branch":
     case "tech":
       if (!isTech(n) || !s || s.owner !== i) break;
       inspector.page = "tech";
@@ -1468,6 +1493,7 @@ document.addEventListener("click", (e) => {
       break;
     case "start":
     case "end":
+    case "retreat":
     case "fast":
     case "manual":
     case "scatter":

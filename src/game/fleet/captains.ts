@@ -69,7 +69,10 @@ const bonuses = Object.fromEntries(
 );
 export const bonus = (h: Hull) => (h.captain ? bonuses[h.captain] : base);
 export function posting(g: Game, owner: number, id: Officer) {
-  for (const s of g.ships)
+  for (const s of [
+    ...g.ships,
+    ...(g.players[owner].recovery ?? []).map((r) => r.fleet),
+  ])
     if (s.owner === owner) {
       const h = s.members.find((m) => m.captain === id);
       if (h) return { s, h };
