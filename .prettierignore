@@ -1,0 +1,12 @@
+dist/
+site/
+coverage/
+saves/
+.preview/
+node_modules/
+package-lock.json
+eslint-suppressions.json
+public/images/
+public/audio/
+docs/screenshots/
+*.md
