@@ -14,6 +14,7 @@ import {
   fleet,
   dist,
 } from "../../../game/core/world.js";
+import { miniature, shipHistory } from "../widgets/logbook.js";
 import { ironFor } from "../../../game/islands/economy.js";
 import { workshop } from "./workshop.js";
 import {
@@ -101,11 +102,6 @@ export const design: Record<
     cannon: [234, 391],
   },
 };
-// The engraved plates are six separate drawings in a 3 × 2 sheet.
-export function miniature(k: Kind) {
-  const n = designs.indexOf(k);
-  return `<span class="profile" style="background-position:${(n % 3) * 50}% ${n < 3 ? 0 : 100}%" aria-hidden="true"></span>`;
-}
 function leader(
   label: string,
   x: number,
@@ -184,10 +180,10 @@ function deckPlan(k: Kind) {
     leader("Mast", d.masts.at(-1)!, 160, true, 278)
   );
 }
-export function plate(k: Kind, deck: boolean) {
+export function plate(k: Kind, deck: boolean, flag: number) {
   return `<div class="blueprint"><div class="plateHead"><small>Plate 0${designs.indexOf(k) + 1}</small><div><button data-act="plan-side" aria-pressed="${!deck}">Profile</button><button data-act="plan-deck" aria-pressed="${deck}">Deck plan</button></div></div>
  <svg viewBox="0 0 600 320" class="diagram" role="img" aria-label="${specs[k].name} ${deck ? "upper deck with helm, cannons, mast and hold" : "profile with sails, stern, bowsprit and gunports"}">${deck ? deckPlan(k) : elevation(k)}</svg>
- <div class="plateFoot"><strong>${specs[k].name}</strong><span>${design[k].role}</span></div></div>`;
+ <div class="plateFoot"><strong>${specs[k].name} ${shipHistory(k, flag)}</strong><span>${design[k].role}</span></div></div>`;
 }
 function particulars(k: Kind) {
   const v = specs[k],
@@ -263,7 +259,7 @@ export function harbor(g: Game, i: number, o: Port, d: Draft) {
   const docked = fleet(g, i).filter((s) => dist(o.p, s.p) === 1);
   return `<div class="harbor">
  <div class="catalog"><h3>Hull designs</h3>${ships}</div>
- <div class="drawing">${plate(k, d.deck)}<p>${design[k].use}</p>
+ <div class="drawing">${plate(k, d.deck, i)}<p>${design[k].use}</p>
  <div class="addHull">${cost(buildCost(i, [k]), p)}<button data-act="stage" ${locked || limit || d.launching || list.length >= LIMIT ? "disabled" : ""}>${locked ? "Level " + requiredRank[k] + " required" : limit ? "One per navy" : list.length >= LIMIT ? "Fleet full" : "+ Stage ship"}</button></div></div>
  ${particulars(k)}</div>
  <div class="slip"><div><h3>Fleet staging &nbsp; ${d.ships.length} / ${LIMIT}</h3><div class="slots">${slots}</div></div>

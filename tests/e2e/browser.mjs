@@ -48,7 +48,14 @@ try {
   await drill.selectOption('[name="officer0"]', "nelson");
   assert.equal(await power(), baseline + 5);
   await drill.getByText(/faster reload/).waitFor();
-  await drill.tap('form[data-submit="exercise"] button');
+  await drill.tap('[data-reading="hull00"] .historyMark');
+  await drill.getByRole("dialog", { name: "Ship of the line" }).waitFor();
+  await drill.keyboard.press("Escape");
+  await drill.tap('[data-reading="officer0"] .historyMark');
+  await drill.getByRole("dialog", { name: "Horatio Nelson" }).waitFor();
+  await drill.getByRole("button", { name: "Close history" }).tap();
+  assert.equal(await power(), baseline + 5);
+  await drill.tap('form[data-submit="exercise"] button[type="submit"]');
   await click(drill, "fast");
   await drill.locator(".debrief").waitFor();
   await click(drill, "dismissReport");
@@ -107,6 +114,17 @@ try {
   await history.goto(url);
   const choose = (name) => history.tap('[data-menu="' + name + '"]');
   await choose("new");
+  const browse = history.getByRole("button", {
+    name: "Browse ships · Sunfall Raiders",
+  });
+  await browse.tap();
+  const catalogue = history.locator("dialog.logbook");
+  await catalogue.getByRole("button", { name: /Previous/ }).tap();
+  assert.equal(await catalogue.locator("h2").textContent(), "Ship of the line");
+  assert.equal(await catalogue.locator("select").inputValue(), "2");
+  await catalogue.getByRole("button", { name: /Next/ }).tap();
+  assert.equal(await catalogue.locator("h2").textContent(), "Scout sloop");
+  await history.keyboard.press("Escape");
   await history.tap(".campaignOptions summary");
   await history.fill('[name="seed"]', "0");
   await history.selectOption('[name="pace"]', "epic");
@@ -615,6 +633,19 @@ try {
     .locator(".shipTitle h2")
     .filter({ hasText: "HMS Vanguard" })
     .waitFor();
+  await admiral.tap('.officers [data-history="cook"]');
+  const book = admiral.getByRole("dialog", { name: "James Cook" });
+  await book.getByText(/Tupaia, a Polynesian navigator/).waitFor();
+  assert.ok(
+    await book.evaluate(
+      (el) =>
+        el.querySelector("h2").getBoundingClientRect().top >=
+        el.querySelector("header").getBoundingClientRect().bottom,
+    ),
+  );
+  assert.ok(await book.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await admiral.keyboard.press("Escape");
+  assert.equal(await admiral.locator(".officers .posted").count(), 0);
   await click(admiral, "captain-nelson");
   await admiral.locator(".officers .posted").waitFor();
   assert.ok(
@@ -622,11 +653,54 @@ try {
       .locator("article")
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   );
+  await click(admiral, "navies");
+  await click(admiral, "postCaptain-2");
+  await click(admiral, "captain-cook");
+  await admiral.locator(".officers .posted").waitFor();
+  await click(admiral, "navies");
+  await click(admiral, "editNavy");
+  await admiral.fill("#navyName", "Channel Guard");
+  await click(admiral, "navyMember-2");
+  await click(admiral, "navyFlag-vane");
+  assert.match(
+    await admiral.locator('[data-act="navyMember-1"]').innerText(),
+    /84 power/i,
+  );
+  assert.ok(
+    await admiral
+      .locator("article")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  // Preview heavy guns, then preserve the flagship's reach for the opening attack.
+  await click(admiral, "navyFlag-march");
+  assert.match(
+    await admiral.locator('[data-act="navyMember-1"]').innerText(),
+    /63 power/i,
+  );
+  await click(admiral, "saveNavy");
+  await admiral
+    .locator(".flagCard")
+    .filter({ hasText: "Channel Guard" })
+    .waitFor();
   await admiral.reload();
   await admiral
     .locator(".ship h2")
     .filter({ hasText: "The Western Squadron" })
     .waitFor();
+  await click(admiral, "manage");
+  await admiral
+    .locator(".flagLine")
+    .filter({ hasText: "Silas March" })
+    .waitFor();
+  await click(admiral, "editNavy-1");
+  await click(admiral, "navyFlag-reed");
+  await click(admiral, "saveNavy");
+  await admiral.locator(".flagCard").filter({ hasText: "Mara Reed" }).waitFor();
+  await click(admiral, "editNavy-1");
+  await admiral.locator(".flagBook summary").click();
+  await click(admiral, "disbandNavy-1");
+  await admiral.locator(".flagCard").waitFor({ state: "detached" });
+  await click(admiral, "close");
   await click(admiral, "page-analytics");
   await admiral
     .locator(".weatherStats tr")
@@ -796,6 +870,17 @@ try {
   await a.locator('[data-act="tab-improve"]').press("ArrowRight");
   await a.locator('[data-act="tab-shipyard"][aria-selected="true"]').waitFor();
   await click(a, "design-line");
+  await a.click('.plateFoot [data-history="line"]');
+  const note = a.getByRole("dialog", { name: "Ship of the line" });
+  const flag = note.locator("select");
+  assert.equal(await flag.inputValue(), "0");
+  await flag.selectOption("3");
+  await note.getByText(/busy strait/).waitFor();
+  await a.keyboard.press("Escape");
+  assert.equal(
+    await a.locator('[data-act="design-line"]').getAttribute("aria-pressed"),
+    "true",
+  );
   assert.equal(await a.isDisabled('[data-act="stage"]'), true);
   await click(a, "design-frigate");
   await click(a, "plan-deck");

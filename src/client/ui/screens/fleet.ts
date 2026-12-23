@@ -1,4 +1,10 @@
-import { officers, posting, roster } from "../../../game/fleet/captains.js";
+import { navyLink } from "./navies.js";
+import {
+  admirals,
+  officers,
+  posting,
+  roster,
+} from "../../../game/fleet/captains.js";
 import { stormRisk } from "../../../game/environment/weather.js";
 
 import { radius } from "../../../game/core/sight.js";
@@ -40,7 +46,8 @@ import {
   sightRange,
   extraRepairs,
 } from "../../../game/fleet/refit.js";
-import { miniature, plate, design } from "./harbor.js";
+import { miniature, captainHistory, shipHistory } from "../widgets/logbook.js";
+import { plate, design } from "./harbor.js";
 import { hue, lineChart, meter } from "../widgets/charts.js";
 import { cost, amount } from "../widgets/resources.js";
 
@@ -114,6 +121,7 @@ function registry(g: Game, s: Fleet, h: Hull) {
     ${field("renameFleet", "Fleet name", s.name, "Fleet name")}
     ${field("renameShip", specs[h.kind].name + " №" + h.serial, h.name ?? "", specs[h.kind].name)}
     </div>
+    ${navyLink(g, s) || '<div class="commandLink"><span>One captain qualifies this fleet for a navy group.</span><button data-act="navies">Navy groups →</button></div>'}
     <div class="commission"><h3>Royal Navy · ${roster.filter((id) => !posting(g, s.owner, id)).length} available</h3><span>Storm risk here · ${stormRisk(g, s.p, h)}% per active turn</span></div>
     <div class="officers">${roster
       .map((id) => {
@@ -128,10 +136,9 @@ function registry(g: Game, s: Fleet, h: Hull) {
               ? "Replace"
               : "Assign";
         return `<section class="${assigned ? "posted" : ""}">
-        <div><div><small>${captain.specialty}</small><strong>${captain.name}</strong></div>
+        <div><div><small>${captain.specialty}</small><strong>${captain.name} ${captainHistory(id)}</strong></div>
         <button data-act="captain-${assigned ? "none" : id}"${disabled || (post && !assigned ? " disabled" : "")}>${action}</button></div>
         <b>${captain.effect}</b>
-        <p>${captain.note}</p>
         ${post ? `<small>${assigned ? "In command" : post.s.name + " · " + hullName(post.h)}</small>` : ""}
       </section>`;
       })
@@ -171,9 +178,9 @@ function overview(h: Hull, s: Fleet, d: Inspector, own: boolean) {
         : `<span>${fittings[t].name}</span>`,
     )
     .join("");
-  return `<div class="vesselView"><div class="drawing">${plate(h.kind, d.deck)}
+  return `<div class="vesselView"><div class="drawing">${plate(h.kind, d.deck, s.owner)}
  <div class="shipRole">${designInfo.use}</div>
- <div class="commandLink">${h.captain ? officers[h.captain].name + " · " + officers[h.captain].effect : "Unassigned command"}${own ? '<button data-act="page-command">Names &amp; captains →</button>' : ""}</div>
+ <div class="commandLink">${h.captain ? `<span>${officers[h.captain].name} ${captainHistory(h.captain)} · ${officers[h.captain].effect}</span>` : "Unassigned command"}${own ? '<button data-act="page-command">Names &amp; captains →</button>' : ""}</div>
  <div class="outfit"><h3>Installed upgrades</h3>${installed || "Standard fittings"}${own ? '<button data-act="page-tech">View tech tree →</button>' : ""}</div></div>
  <div class="specs">${rows.map(([label, value], j) => (j === 0 ? "<h3>Ship particulars</h3>" : j === 6 ? "<h3>Weaponry & handling</h3>" : "") + `<div>${label}<b>${value}</b></div>`).join("")}</div></div>
  <div class="fleetFoot">${stat("Fleet speed", k.speed + " hex / turn")}${stat("Fleet hull", k.hp + " / " + k.max)}${stat("Stores per hex", k.burn)}${stat("Full range", Math.floor(k.cap / k.burn) + " hex")}${stat("Fleet sight", radius(s) + " hex")}</div>`;
@@ -309,7 +316,7 @@ function analytics(s: Fleet, h: Hull, g: Game) {
   return `<div class="service">${stat("Hexes sailed", service.sailed)}${stat("Victories", service.wins)}${stat("Combat damage", service.damage)}${stat("Volleys hit", service.hits + " / " + service.shots)}${stat("Accuracy", service.shots ? percent(service.hits, service.shots) + "%" : "—")}${stat("XP", h.xp)}</div>
  <div class="serviceLog"><h3>Crew log · ${service.drills ?? 0} turns training</h3>
  ${service.discoveries?.map((d) => `<p>Turn ${d.turn} · <b>First ashore</b> at ${d.island}</p>`).join("") ?? ""}
- ${service.battles?.map((b) => `<p>Turn ${b.turn} · <b>${b.fate}</b> against ${b.opponent}${b.captain ? " · " + officers[b.captain].name : ""}${b.hp ? " · " + b.hp + " HP left" : ""}${b.damage ? " · " + b.damage + " damage dealt" : ""}</p>`).join("") || "Awaiting first engagement"}</div>
+ ${service.battles?.map((b) => `<p>Turn ${b.turn} · <b>${b.fate}</b> against ${b.opponent}${b.captain ? " · " + officers[b.captain].name : ""}${b.admiral ? " · Adm. " + admirals[b.admiral].name : ""}${b.hp ? " · " + b.hp + " HP left" : ""}${b.damage ? " · " + b.damage + " damage dealt" : ""}</p>`).join("") || "Awaiting first engagement"}</div>
  <div class="analyticsBody"><div><h3>Broadside damage per second</h3>${bars}<p>Maximum sustained damage against a target in the firing arc, before raking bonuses.</p></div>
  <div><h3>Fleet endurance</h3>${meter(percent(s.food, k.cap), hue.food)}<p>${amount("food", s.food + " / " + k.cap)} · ${k.burn} stores per hex</p>
  <h2>${Math.floor(s.food / k.burn)} hexes remaining</h2><p>${Math.floor(s.food / k.burn / k.speed)} full turns at ${k.speed} moves per turn. ${s.members.length > 1 ? "Formation costs " + (Math.min(...s.members.map(campaignSpeed)) - k.speed) + " moves per turn." : ""}</p></div></div>
@@ -355,11 +362,11 @@ export function dossier(
           ? tree(g, i, s, h, d.tech)
           : tab === "analytics"
             ? analytics(s, h, g)
-            : overview(h, s, d, own);
+            : navyLink(g, s) + overview(h, s, d, own);
   return `<div class="fleetHead"><div><small>${own ? (dock ? dock.name : "At sea") : "Enemy fleet"} · ${s.members.length} / ${LIMIT} ships</small><h1>${s.name} ${fleetBadge(s)}</h1></div>
  <div class="fleetStats">${stat("Power", k.power)}${stat(
    "Broadside",
    s.members.reduce((v, m) => v + volley(m), 0),
  )}${stat("Speed", k.speed + " hex")}${own ? stat("Stores", amount("food", s.food)) : ""}</div></div>${tabs}
- ${tab === "campaigns" ? campaigns(g, s) : tab === "organize" ? '<div class="organize">' + organize + "</div>" : `<div class="inspection">${manifest(s, d.slot)}<div class="record"><div class="shipTitle"><h2>${hullName(h)} ${badge(shipRank(h))}</h2>${tab === "tech" ? cost({ gold: g.players[i].gold, wood: g.players[i].wood }) : tab === "analytics" ? "<small>Service record</small>" : "<small>" + h.xp + " XP · " + (extraRepairs(h) ? "Enhanced dock repair" : "Active service") + "</small>"}</div>${info}</div></div>`}`;
+ ${tab === "campaigns" ? campaigns(g, s) : tab === "organize" ? '<div class="organize">' + organize + "</div>" : `<div class="inspection">${manifest(s, d.slot)}<div class="record"><div class="shipTitle"><h2>${hullName(h)} ${badge(shipRank(h))} ${tab === "overview" ? "" : shipHistory(h.kind, s.owner)}</h2>${tab === "tech" ? cost({ gold: g.players[i].gold, wood: g.players[i].wood }) : tab === "analytics" ? "<small>Service record</small>" : "<small>" + h.xp + " XP · " + (extraRepairs(h) ? "Enhanced dock repair" : "Active service") + "</small>"}</div>${info}</div></div>`}`;
 }

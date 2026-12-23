@@ -5,7 +5,7 @@ export const officers = {
   nelson: {
     name: "Horatio Nelson",
     specialty: "Close action",
-    note: "At Cape St Vincent in 1797, Nelson boarded two Spanish ships in succession.",
+    note: "At Cape St Vincent, Commodore Horatio Nelson commanded a 74-gun ship in Admiral Sir John Jervis’s fleet.",
     effect: "+5 power · 0.4 s faster reload",
     power: 5,
     reload: 0.4,
@@ -13,7 +13,7 @@ export const officers = {
   cook: {
     name: "James Cook",
     specialty: "Surveying",
-    note: "Cook commanded Endeavour on the voyage that charted New Zealand’s coastline.",
+    note: "James Cook commanded Endeavour on a voyage that charted the coastline of Aotearoa New Zealand.",
     effect: "+2 sight hexes · +20 gun range",
     sight: 2,
     reach: 20,
@@ -21,7 +21,7 @@ export const officers = {
   pellew: {
     name: "Edward Pellew",
     specialty: "Heavy weather",
-    note: "During a gale at Plymouth in 1796, Pellew carried a line out to the wreck of Dutton.",
+    note: "During a gale at Plymouth, Edward Pellew carried a line from shore to the wreck of Dutton.",
     effect: "Half storm risk · +12 battle repair",
     risk: 0.5,
     repair: 12,
@@ -29,7 +29,7 @@ export const officers = {
   cochrane: {
     name: "Thomas Cochrane",
     specialty: "Maneuver",
-    note: "In 1801, Cochrane’s 14-gun Speedy captured the 32-gun El Gamo off Barcelona.",
+    note: "Cochrane’s 14-gun Speedy captured the Spanish frigate El Gamo, which carried 32 guns.",
     effect: "+1 campaign speed · +12°/s turn rate",
     speed: 1,
     turn: 12,
@@ -37,7 +37,7 @@ export const officers = {
   collingwood: {
     name: "Cuthbert Collingwood",
     specialty: "Line of battle",
-    note: "Collingwood led the leeward column at Trafalgar in Royal Sovereign in 1805.",
+    note: "Collingwood was Nelson’s second in command at Trafalgar. He led the leeward column aboard Royal Sovereign.",
     effect: "+30 gun range · 0.8 s faster reload",
     reach: 30,
     reload: 0.8,
@@ -45,7 +45,7 @@ export const officers = {
   bligh: {
     name: "William Bligh",
     specialty: "Endurance",
-    note: "Bligh navigated a 23-foot launch for thousands of miles after the Bounty mutiny in 1789.",
+    note: "After the mutiny on Bounty, William Bligh navigated a 23-foot launch for thousands of miles.",
     effect: "−1 store per hex (minimum 1) · +1 sight hex",
     ration: 1,
     sight: 1,
@@ -79,7 +79,34 @@ export function posting(g: Game, owner: number, id: Officer) {
     }
 }
 
-function cleanName(value: unknown) {
+// Fictional flag officers. Each trade-off applies once per hull, alongside its captain.
+export const admirals = {
+  vane: {
+    name: "Eleanor Vane",
+    doctrine: "Heavy line",
+    power: 4,
+    speed: -1,
+    ration: 0,
+  },
+  march: {
+    name: "Silas March",
+    doctrine: "Flying squadron",
+    power: -3,
+    speed: 1,
+    ration: 0,
+  },
+  reed: {
+    name: "Mara Reed",
+    doctrine: "Long passage",
+    power: -2,
+    speed: 0,
+    ration: 1,
+  },
+};
+export type Admiral = keyof typeof admirals;
+export const flag = (h: Hull) => (h.admiral ? admirals[h.admiral] : base);
+
+export function cleanName(value: unknown) {
   if (typeof value !== "string") throw Error("Enter a name.");
   const name = value.trim().normalize("NFC").replace(/ +/g, " ");
   // Names are also used in map labels, HTML attributes and journal entries.

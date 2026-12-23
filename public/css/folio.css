@@ -364,3 +364,341 @@ article .tabs button.active {
     font-size: 14px;
   }
 }
+
+/* A small brass mark opens an independent page over the ship or captain. */
+:is(#menu .deck.sub, #overlay article)
+  button.historyMark[data-history]:enabled {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  margin: 0;
+  vertical-align: middle;
+  border: 1px solid #6f4016;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 25%, #fff1b9, #dba559 70%, #a66b2d);
+  color: #51250f;
+  box-shadow:
+    inset 0 0 0 2px #fff0bb94,
+    inset 0 0 0 3px #78471b9c,
+    0 1px 2px #4e1d114d;
+  font:
+    bold 17px/1 Georgia,
+    serif;
+  text-shadow: none;
+  cursor: help;
+  flex: none;
+}
+:is(#menu, #overlay) button.historyMark:hover {
+  filter: brightness(1.13);
+}
+#menu :is(.flagChoice, .drillChoice) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+#menu .drillChoice > span:empty {
+  display: none;
+}
+#menu .drillChoice label {
+  min-width: 0;
+}
+#menu .flagChoice .pick {
+  min-width: 0;
+}
+.officers section > small {
+  display: block;
+  margin-top: 6px;
+}
+dialog.logbook {
+  position: fixed;
+  width: min(510px, calc(100vw - 30px));
+  max-width: none;
+  max-height: min(86dvh, 720px);
+  padding: 0;
+  border: 1px solid #c48a45;
+  color: #341e10;
+  background: var(--sheet);
+  box-shadow:
+    0 0 0 4px #331609,
+    0 0 0 5px #c18e4b,
+    0 18px 54px #100804a3;
+  color-scheme: light;
+  text-align: left;
+  overflow: hidden;
+}
+dialog.logbook[open] {
+  display: flex;
+  flex-direction: column;
+}
+.logbook::backdrop {
+  background: #100a05a8;
+}
+.logbook header,
+.logbook footer {
+  position: static;
+  flex: none;
+  height: auto;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  background: var(--binding);
+  color: #ffe5b0;
+  gap: 10px;
+}
+.logbook header b {
+  font: 700 13px var(--capitals);
+  letter-spacing: 1.2px;
+}
+.logbook button {
+  padding: 6px 11px;
+  min-height: 36px;
+  border: 1px solid #c79557a1;
+  background: #29100359;
+  color: #ffe6b4;
+  font: bold 15px var(--type);
+}
+.logbook button:hover {
+  background: #71351d;
+}
+.logbook button:focus-visible {
+  outline: 2px solid #ffdf8e;
+}
+.logbook header button {
+  border-radius: 50%;
+  font: 24px/1 var(--type);
+  width: 36px;
+  flex: none;
+  padding: 0;
+}
+.logbook .leaf {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #95613b transparent;
+  padding: clamp(16px, 4vw, 26px);
+  user-select: text;
+  font: 17px/1.48 var(--type);
+}
+.logbook h2 {
+  font: 700 clamp(22px, 5vw, 29px)/1.18 var(--capitals);
+  margin: 0 0 4px;
+  color: #641f12;
+}
+.logbook em {
+  color: #754222;
+  font-size: 16px;
+}
+.logbook .profile {
+  float: right;
+  width: 94px;
+  height: 94px;
+  margin: -7px -4px 0 8px;
+  mix-blend-mode: multiply;
+}
+.logbook p {
+  margin: 12px 0;
+  color: inherit;
+  font: inherit;
+}
+.logbook section {
+  clear: both;
+  background: #78421a12;
+  border-block: 3px double #94572685;
+  padding: 10px 12px;
+  margin: 16px 0 12px;
+}
+.logbook section p {
+  font-size: 16px;
+  margin: 5px 0 0;
+}
+.logbook section label,
+.logbook section b,
+.logbook .references b {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  color: #74321b;
+  gap: 6px;
+  font:
+    700 11px/1.5 Inter,
+    sans-serif;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 0;
+}
+.logbook select {
+  width: auto;
+  max-width: 100%;
+  background: #fff3cc77;
+  border: 1px solid #936339;
+  color: #45200b;
+  font: bold 15px var(--type);
+  padding: 6px;
+  margin: 0;
+  min-height: 34px;
+}
+.logbook .references a {
+  display: inline-block;
+  color: #254938;
+  font: 15px/1.7 var(--type);
+  text-underline-offset: 3px;
+  margin-right: 9px;
+}
+.logbook :is(select, a):focus-visible {
+  outline: 2px solid #732714;
+}
+@media (max-width: 420px) {
+  .logbook .profile {
+    width: 68px;
+    height: 68px;
+  }
+  .logbook .leaf {
+    font-size: 16px;
+  }
+}
+
+/* Flag orders stay in the fleet book, leaving the chart untouched. */
+#overlay article:has(.flagBook) {
+  width: min(880px, 94vw);
+}
+.flagBook {
+  overflow-wrap: anywhere;
+}
+.flagBook .flagBack {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.flagBook h1 {
+  margin: 10px 0;
+}
+.flagBook h2 {
+  font: 700 20px var(--type);
+  color: var(--emphasis);
+  margin: 8px 0;
+}
+.flagBook p,
+.flagBook small {
+  font: 14px/1.45 var(--type);
+  color: var(--muted);
+}
+.flagBook small {
+  white-space: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  display: block;
+  margin-top: 3px;
+}
+.flagBook .registry {
+  display: block;
+  padding: 8px 12px;
+}
+.flagRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--rule);
+  padding: 10px 0;
+}
+.flagRow button {
+  flex-shrink: 0;
+  max-width: 46%;
+  padding: 9px 13px;
+}
+.flagGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 12px 0;
+}
+.flagCard,
+.flagBook button[aria-pressed] {
+  background: var(--well);
+  color: var(--ivory);
+  padding: 12px;
+  border: 1px solid var(--rule);
+  box-shadow: none;
+  text-align: left;
+  text-shadow: none;
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 16px;
+}
+.flagCard .flagRow {
+  border: 0;
+  padding: 0;
+}
+.flagCard p,
+.flagCard > div + div {
+  margin: 7px 0;
+}
+.flagBook button[aria-pressed] {
+  white-space: normal;
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding-left: 36px;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.flagBook button[aria-pressed]::before {
+  content: "○";
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  color: var(--muted);
+}
+.flagBook button[aria-pressed="true"]::before {
+  content: "✓";
+  color: var(--mint);
+}
+.flagBook button[aria-pressed="true"] {
+  background: var(--selected);
+  box-shadow: inset 4px 0 var(--mint);
+}
+.flagBook button[aria-pressed]:hover:not(:disabled) {
+  border-color: var(--brass);
+}
+.flagLine {
+  padding: 8px 12px;
+  background: var(--well);
+  border-left: 3px solid var(--brass);
+  overflow-wrap: anywhere;
+}
+.flagBook b,
+.flagLine b {
+  color: var(--mint);
+}
+.flagBook em,
+.flagLine em {
+  color: var(--warning);
+  font-weight: 700;
+  font-style: normal;
+}
+.flagBook summary {
+  cursor: pointer;
+  color: var(--warning);
+  padding-block: 9px;
+}
+@media (max-width: 680px) {
+  .flagGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .flagBook button[aria-pressed] {
+    padding-block: 8px;
+  }
+  .flagBook .flagRow button {
+    font-size: 13px;
+    padding: 7px 9px;
+    white-space: normal;
+  }
+}

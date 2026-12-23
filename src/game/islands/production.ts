@@ -1,3 +1,4 @@
+import { syncNavies } from "../fleet/navies.js";
 import {
   type Game,
   type Player,
@@ -350,6 +351,7 @@ export function produce(g: Game, o: Port, report: (message: string) => void) {
       p.crew -= job.crew;
       if (dest) {
         dest.members.push(register(g, hull(first)));
+        syncNavies(g, dest.owner);
         dest.food += specs[first].cap;
         dest.mp = Math.min(dest.mp, stats(dest).speed);
       }

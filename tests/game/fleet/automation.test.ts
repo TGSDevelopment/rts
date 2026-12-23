@@ -36,6 +36,19 @@ test("a real tender tracks a moving parent, burning stores and preserving its re
   g.whales = []; // Isolate the tender’s cargo and fuel from fishing income.
   const hull = parent.members[1],
     id = parent.id;
+  order(g, 0, {
+    type: "captain",
+    id,
+    serial: parent.members[0].serial,
+    captain: "nelson",
+  });
+  order(g, 0, {
+    type: "navy",
+    units: [id],
+    name: "West Indies",
+    admiral: "reed",
+  });
+  assert.equal(hull.admiral, "reed");
   hull.tech = ["frames"];
   hull.hp = 40;
   const start = parent.p;
@@ -47,6 +60,7 @@ test("a real tender tracks a moving parent, burning stores and preserving its re
   end(g);
   const tender = detached(g, parent)!;
   assert.equal(tender.members[0], hull);
+  assert.equal(hull.admiral, undefined);
   assert.equal(tender.steps, 4);
   assert.equal(parent.food + tender.food, 92 - 4 * 2);
   assert.equal(canMove(tender), 0);
@@ -73,6 +87,7 @@ test("a real tender tracks a moving parent, burning stores and preserving its re
   assert.equal(s.p, start + 4);
   assert.equal(detached(save, s), undefined);
   assert.equal(s.members[1].serial, hull.serial);
+  assert.equal(s.members[1].admiral, "reed");
   assert.equal(s.members[1].hp, 44); // One night of harbor repairs.
   assert.deepEqual(s.members[1].tech, ["frames"]);
   assert.equal(s.food, parent.food + load - 13 * 2);

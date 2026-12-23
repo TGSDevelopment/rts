@@ -27,6 +27,7 @@ rts/
 │  │  │                      fittings.ts    fitting catalog and individual effects
 │  │  │                      training.ts    standing fleet exercises and experience limits
 │  │  │                      captains.ts    officers, fleet and ship naming
+│  │  │                      navies.ts      navy group membership and admiral assignments
 │  │  │                      automation.ts  standing orders (explore, resupply)
 │  │  │                      research.ts    studies, doctrine and campaign bonuses
 │  │  ├─ combat/             tactics.ts     real-time ship battles and captain orders
@@ -51,14 +52,17 @@ rts/
 │  │  │                      battlefield.ts terrain and currents
 │  │  │                      gunnery.ts     broadside animation and impact effects
 │  │  ├─ ui/                 ui.ts          HUD, panels, shared HTML helpers, help text
-│  │  │  ├─ screens/         fleet.ts, harbor.ts, admiralty.ts, orders.ts, academy.ts (research),
+│  │  │                      history.ts     historical readings and faction tactics
+│  │  │  ├─ screens/         fleet.ts, navies.ts, harbor.ts, admiralty.ts, orders.ts, academy.ts (research),
 │  │  │  │                   dispatch.ts, embassy.ts (diplomacy), workshop.ts (shipyards and governors)
-│  │  │  └─ widgets/         charts.ts (analytics), resources.ts (resource icons)
+│  │  │  └─ widgets/         charts.ts (analytics), resources.ts (resource icons), logbook.ts (history reader)
 │  │  ├─ menu/               menu.ts        title screen
 │  │  │                      roadmap.ts     Roadmap & news entries and page
 │  │  │                      exercise.ts    battle simulator setup
 │  │  │                      honors.ts      Hall of Fame and map replays
-│  │  ├─ audio/              audio.ts       music and volume settings
+│  │  ├─ audio/              audio.ts       local mixer and volume settings
+│  │  │                      score.ts       music selection, pauses and fades
+│  │  │                      sea.ts         surf, open water and gull calls
 │  │  │                      effects.ts     synthesized sound effects
 │  │  └─ tsconfig.json       Type-checks client/ with DOM and without Node types
 │  └─ server/                main.ts        HTTP and WebSocket host, rooms, saves
@@ -74,10 +78,10 @@ rts/
 │  ├─ css/                   style.css (layout and palette), cabin.css (title and HUD), folio.css (documents and dialogs)
 │  ├─ images/                sprite sheets and textures
 │  │  └─ paintings/          title and loading screen paintings
-│  └─ audio/music/           music tracks
+│  └─ audio/                 music/ for the score, sea/ for ambience
 ├─ docs/                     ARCHITECTURE.md, CONTRIBUTING.md, ART.md (art prompts),
 │                            AUDIO.md (music credits), screenshots/
-├─ scripts/                  pages.mjs (static site), debt.mjs (lint debt report), score.py (music)
+├─ scripts/                  pages.mjs (static site), debt.mjs (lint debt report), score.py (legacy arrangements)
 ├─ .github/                  workflows/ci.yml, dependabot.yml, pull request template
 └─ Play.cmd                  Windows launcher
 ```
@@ -110,7 +114,7 @@ These rules are enforced, not just documented. ESLint (`no-restricted-imports`, 
 | A reusable piece of UI (icon set, chart, control) | `src/client/ui/widgets/` |
 | Canvas drawing or camera code | `src/client/render/` |
 | Title screen, simulator or roadmap changes | `src/client/menu/` |
-| Music or sound | `src/client/audio/`, with tracks in `public/audio/music/` |
+| Music or sound | `src/client/audio/`, with recordings in `public/audio/music/` or `public/audio/sea/` |
 | Server-only behaviour | `src/server/` |
 | Images | `public/images/` (paintings in `public/images/paintings/`). Record prompts in `docs/ART.md`. |
 | Styles | `public/css/` |

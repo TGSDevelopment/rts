@@ -1,3 +1,4 @@
+import { shipHistory } from "./widgets/logbook.js";
 import { shoreIndex } from "../render/shores.js";
 import { report, bounty } from "../../game/environment/explorers.js";
 import { warning } from "../../game/environment/weather.js";
@@ -453,6 +454,7 @@ function organize(g: Game, i: number, s: Fleet) {
       rowItem(
         hullName(h) +
           badge(shipRank(h)) +
+          shipHistory(h.kind, s.owner) +
           "<small>" +
           h.hp +
           " / " +
@@ -495,6 +497,7 @@ function organize(g: Game, i: number, s: Fleet) {
       const v = specs[kind];
       out += rowItem(
         v.name +
+          shipHistory(kind, i) +
           "<small>" +
           amount("crew", v.crew) +
           " · +" +

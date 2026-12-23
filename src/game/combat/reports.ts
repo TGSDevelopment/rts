@@ -29,7 +29,12 @@ export type BattleReport = {
   seconds: number;
   rounds?: number;
   winner: number;
-  sides: { name: string; owner: number; ships: ShipOutcome[] }[];
+  sides: {
+    name: string;
+    owner: number;
+    admiral?: import("../fleet/captains.js").Admiral;
+    ships: ShipOutcome[];
+  }[];
   track: OddsPoint[];
   loot: { gold: number; food: number; xp: number };
 };
@@ -86,6 +91,7 @@ export function recordBattle(
     sides: ships.map((s, j) => ({
       owner: s.owner,
       name: s.name,
+      admiral: s.members[0].admiral,
       ships:
         d?.salvo?.boards[j].ships ??
         s.members.map((h, slot) => {

@@ -1,13 +1,7 @@
 // Audio belongs to the local player, never to the campaign save or server.
-const songs = [
-  ["black-nag", "The Black Nag"],
-  ["drunken-sailor", "Drunken Sailor"],
-  ["greensleeves", "Greensleeves"],
-  ["blow-the-man-down", "Blow the Man Down"],
-  ["narrows", "Guns off the Narrows"],
-] as const;
-const battleIndex = songs.length - 1;
-type Channel = "music" | "effects";
+import { Score } from "./score.js";
+import { Sea } from "./sea.js";
+type Channel = "music" | "effects" | "ambience";
 const setting = (channel: Channel, fallback: number) => {
   try {
     const stored = localStorage.getItem("blackwake-" + channel);
@@ -19,121 +13,99 @@ const setting = (channel: Channel, fallback: number) => {
 const volumes = {
   music: setting("music", 35),
   effects: setting("effects", 65),
+  ambience: setting("ambience", 55),
 };
-let ctx: AudioContext | undefined, music: GainNode, effects: GainNode;
-let index = 0,
-  battle = false,
-  track: AudioBufferSourceNode | undefined;
-let request: AbortController | undefined;
-let failed = false;
+let battle = false,
+  coast = 0;
+type Mix = {
+  ctx: AudioContext;
+  channels: Record<Channel, GainNode>;
+  score: Score;
+  sea: Sea;
+};
+let mix: Mix | undefined;
 
 function nowPlaying() {
-  return !volumes.music
-    ? "Music off"
-    : failed
-      ? "Track unavailable"
-      : songs[battle ? battleIndex : index][1];
+  return volumes.music ? (mix?.score.title ?? "Between tracks") : "Music off";
 }
 function refresh() {
   document
     .querySelectorAll("[data-current-song]")
     .forEach((label) => (label.textContent = nowPlaying()));
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-skip-song]")
+    .forEach((button) => (button.disabled = battle || !volumes.music));
 }
 function gain(channel: Channel) {
-  return (
-    Math.pow(volumes[channel] / 100, 1.45) * (channel === "music" ? 0.85 : 0.78)
-  );
+  const balance = { music: 0.85, ambience: 0.24, effects: 0.78 };
+  return (volumes[channel] / 100) ** 1.45 * balance[channel];
+}
+function setup() {
+  const ctx = new AudioContext();
+  const channels = {
+    music: ctx.createGain(),
+    ambience: ctx.createGain(),
+    effects: ctx.createGain(),
+  };
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -14;
+  channels.effects.connect(limiter).connect(ctx.destination);
+  channels.music.connect(ctx.destination);
+  channels.ambience.connect(ctx.destination);
+  for (const key of Object.keys(channels) as Channel[])
+    channels[key].gain.value = gain(key);
+  const score = new Score(ctx, channels.music, refresh);
+  const sea = new Sea(ctx, channels.ambience);
+  score.enable(!!volumes.music);
+  sea.enable(!!volumes.ambience);
+  sea.view(coast, battle);
+  score.battle(battle);
+  window.setInterval(() => {
+    if (document.hidden || ctx.state !== "running") return;
+    score.tick();
+    void sea.tick();
+  }, 500);
+  return { ctx, channels, score, sea };
 }
 function unlock() {
   if (!window.AudioContext || document.hidden) return;
-  if (!ctx) {
+  if (!mix) {
     try {
-      ctx = new AudioContext();
-      music = ctx.createGain();
-      effects = ctx.createGain();
-      music.connect(ctx.destination);
-      const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -14;
-      effects.connect(limiter).connect(ctx.destination);
-      music.gain.value = gain("music");
-      effects.gain.value = gain("effects");
+      mix = setup();
+      refresh();
     } catch {
-      ctx = undefined;
       return;
     }
   }
-  if (ctx.state !== "running") void ctx.resume().catch(() => {});
-  if (!track && !request && !failed) void play();
+  if (mix.ctx.state !== "running") void mix.ctx.resume().catch(() => {});
 }
 
-// Decode one local piece at a time. An obsolete download or decode may finish
-// after a battle begins, a track is skipped, or the user turns music off.
-async function play() {
-  request?.abort();
-  request = undefined;
-  if (track && ctx) {
-    track.onended = null;
-    track.stop(ctx.currentTime + 0.18);
-    track = undefined;
-    music.gain.cancelScheduledValues(ctx.currentTime);
-    music.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
-  }
-  failed = false;
-  refresh();
-  if (!ctx || !volumes.music) return;
-  const pending = (request = new AbortController());
-  const selected = battle ? battleIndex : index;
-  try {
-    const file = await fetch(
-      new URL("audio/music/" + songs[selected][0] + ".mp3", document.baseURI),
-      { signal: pending.signal },
-    );
-    if (!file.ok) throw Error("Missing music");
-    const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
-    if (request !== pending) return;
-    const current = (track = ctx.createBufferSource());
-    current.buffer = buffer;
-    current.connect(music);
-    current.loop = battle;
-    current.onended = () => {
-      if (track === current) {
-        track = undefined;
-        nextSong();
-      }
-    };
-    music.gain.setTargetAtTime(gain("music"), ctx.currentTime, 0.12);
-    current.start();
-  } catch {
-    if (request === pending) {
-      failed = true;
-      refresh();
-    }
-  } finally {
-    if (request === pending) request = undefined;
-  }
-}
-function nextSong() {
-  index = (index + 1) % battleIndex;
-  void play();
+export function shoreSound(amount: number) {
+  if (coast === amount) return;
+  coast = amount;
+  mix?.sea.view(coast, battle);
 }
 export function battleMusic(on: boolean) {
   if (on === battle) return;
   battle = on;
-  if (!on) index = (index + 1) % battleIndex;
-  void play();
+  mix?.sea.view(coast, on);
+  mix?.score.battle(on);
+  refresh();
 }
-
 function change(channel: Channel, level: number) {
-  const before = volumes[channel];
   volumes[channel] = level;
   try {
     localStorage.setItem("blackwake-" + channel, String(level));
   } catch {}
-  if (ctx) {
-    const node = channel === "music" ? music : effects;
-    node.gain.setTargetAtTime(gain(channel), ctx.currentTime, 0.015);
-  }
-  if (channel === "music" && (!before || !level || failed)) void play();
+  if (!mix) return;
+  mix.channels[channel].gain.setTargetAtTime(
+    gain(channel),
+    mix.ctx.currentTime,
+    0.025,
+  );
+  if (channel === "music") mix.score.enable(level > 0);
+  if (channel === "ambience") mix.sea.enable(level > 0);
+  refresh();
 }
 export function soundSettings() {
   const row = (
@@ -143,9 +115,9 @@ export function soundSettings() {
     <output>${volumes[key]}%</output>
     <input type="range" data-volume="${key}" aria-label="${label}" min="0" max="100" value="${volumes[key]}"></label>`;
   return `<div class="soundPanel">
-    ${row("music", "Music volume")}${row("effects", "Sound effects")}
-    <div class="playing"><span><small>Now playing</small><b data-current-song>${nowPlaying()}</b></span>
-    <button type="button" data-skip-song aria-label="Next track"${!volumes.music ? " disabled" : ""}>Next track ›</button></div>
+    ${row("music", "Music volume")}${row("ambience", "Sea ambience")}${row("effects", "Sound effects")}
+    <div class="playing"><span><small>Soundtrack</small><b data-current-song>${nowPlaying()}</b></span>
+    <button type="button" data-skip-song aria-label="Next track"${battle || !volumes.music ? " disabled" : ""}>Next track ›</button></div>
   </div>`;
 }
 
@@ -154,32 +126,28 @@ export function initSound() {
   for (const name of ["pointerdown", "keydown", "click"])
     document.addEventListener(name, unlock, { capture: true });
   document.addEventListener("visibilitychange", () => {
-    if (!ctx) return;
-    if (document.hidden) void ctx.suspend().catch(() => {});
+    if (!mix) return;
+    if (document.hidden) void mix.ctx.suspend().catch(() => {});
     else unlock();
   });
   document.addEventListener("input", (event) => {
     const slider = event.target;
     if (!(slider instanceof HTMLInputElement)) return;
     const key = slider.dataset.volume;
-    if (key !== "music" && key !== "effects") return;
+    if (key !== "music" && key !== "effects" && key !== "ambience") return;
     change(key, slider.valueAsNumber);
     slider.closest("label")!.querySelector("output")!.textContent =
       slider.value + "%";
-    if (key === "music")
-      slider
-        .closest(".soundPanel")!
-        .querySelector<HTMLButtonElement>("[data-skip-song]")!.disabled =
-        !volumes.music;
   });
   document.addEventListener("click", (event) => {
     if (
       event.target instanceof Element &&
       event.target.closest("[data-skip-song]")
     )
-      nextSong();
+      mix?.score.skip();
   });
 }
 export function effectsBus() {
-  if (ctx && volumes.effects && !document.hidden) return { ctx, effects };
+  if (mix && volumes.effects && !document.hidden)
+    return { ctx: mix.ctx, effects: mix.channels.effects };
 }

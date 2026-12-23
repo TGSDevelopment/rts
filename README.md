@@ -25,9 +25,9 @@ The painted tools above the chart open your **fleets** (galleon), **ports** (for
 
 ## Sound
 
-Open **Settings** on the title screen or **Audio settings** in the campaign menu. Music and sound effects have separate volume sliders. Set either to zero to mute it. This browser remembers both settings. Music starts with your first interaction and pauses when the tab is hidden.
+Open **Settings** on the title screen or **Audio settings** during a campaign to mix **Music volume**, **Sea ambience** and **Sound effects** independently. Set any slider to zero to mute it. This browser remembers all three settings. Sound begins on your first interaction and pauses when the tab is hidden.
 
-The four sailing tracks alternate period tunes and instrumental sea shanties. Use **Next track** to skip one. Combat has its own score. Sailing, construction, refits, storms and battles also have distinct sound effects. See [the recording notes](docs/AUDIO.md) for credits and how to render the music. After building, run `npm run test:audio` with Playwright Chromium installed to check playback and settings.
+Listen for water against the hull and occasional gulls. Zoom in over an island to hear waves breaking on the beach. Four sailing pieces play in shuffled order with stretches of sea ambience between them. Choose **Next track** to start a piece early. Manual and Fog Salvo battles have their own score. See [the recording notes](docs/AUDIO.md) for credits, timing and playback checks.
 
 ## Roadmap and news
 
@@ -116,6 +116,8 @@ Every ship ending a turn inside rolls separately for 6–14 hull damage. A ship 
 
 ## Ship register and captains
 
+Select the brass **!** beside a captain or ship to open a historical account with links for further reading. **Previous** and **Next** turn the pages. On ship pages, the **In Blackwake** selector compares all four factions without changing your campaign. Use **×** or Escape to return. You can also browse the ships beside each faction on the new campaign screen, or read about your selections in the battle simulator.
+
 In **Overview → Captains**, select a ship in the register. Use the two name fields to rename the fleet or the selected ship independently. Clear the ship name to restore its class label. The registry number, name, captain and service record stay with a ship when it detaches, joins a fleet or makes a supply run.
 
 Each faction has access to the same six Royal Navy officers. Each player can assign a given officer to one ship at a time. Relieve a captain to post them elsewhere. When a ship is lost, its slot in the roster reopens. Bonuses apply to the commanded ship. Campaign speed is still limited by the slowest ship in formation and extra movement becomes available next turn.
@@ -130,6 +132,20 @@ The roster draws on different periods of Royal Navy service. The links below doc
 | Thomas Cochrane | [Speedy and El Gamo](https://www.rmg.co.uk/collections/objects/rmgc-object-147935) | +1 campaign speed and +12°/s turn rate |
 | Cuthbert Collingwood | [The leeward column at Trafalgar](https://www.rmg.co.uk/collections/objects/rmgc-object-12040) | +30 gun range and 0.8 s faster reload |
 | William Bligh | [The voyage in Bounty’s launch](https://www.rmg.co.uk/collections/objects/rmgc-object-68956) | +1 sight hex and −1 store per hex, minimum 1 |
+
+## Navy groups and admirals
+
+Open **Fleets → Navy groups & admirals**. Assign a captain to at least one ship in each fleet, choose **Form group**, name it and select the fleets. You can appoint an admiral immediately or leave the post open. The preview shows each fleet's power, speed and stores per hex. Each fleet keeps its own movement, automation and battle orders.
+
+The three admirals are fictional. Each player can post each admiral to one group at a time. Their effects apply once to every ship in the group, including ships without captains, and stack with captain and refit bonuses.
+
+| Admiral | Benefit per ship | Cost per ship |
+| --- | --- | --- |
+| Eleanor Vane | +4 power | −1 campaign speed |
+| Silas March | +1 campaign speed | −3 power |
+| Mara Reed | −1 store per hex, minimum 1 | −2 power |
+
+Use **Manage** to release or add fleets, change admirals, rename or disband. Speed penalties cap remaining movement immediately. Reassigning the admiral cannot restore moves this turn. A speed increase grants extra movement next turn. Newly commissioned and merged ships follow the receiving fleet's orders. Detached ships sail independently. A retreating fleet keeps its group through repairs if a captain returns with it. Losing the last captain releases that fleet and empty groups dissolve.
 
 ## Fleet command
 
