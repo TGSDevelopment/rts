@@ -32,13 +32,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^22.19.17",
+    "@types/node": "^26.6.12",
     "@types/ws": "^8.18.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "jscpd": "^5.4.4",
     "knip": "^6.57.0",
-    "playwright": "1.62.1",
+    "playwright": "1.66.1",
     "prettier": "^3.6.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.77.0"
