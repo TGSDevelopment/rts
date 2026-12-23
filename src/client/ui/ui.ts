@@ -1,3 +1,5 @@
+import { shoreIndex } from "../render/shores.js";
+import { report, bounty } from "../../game/environment/explorers.js";
 import { warning } from "../../game/environment/weather.js";
 import { officers } from "../../game/fleet/captains.js";
 import { fortifications, scene } from "./screens/admiralty.js";
@@ -15,6 +17,7 @@ import {
   type Inspector,
 } from "./screens/fleet.js";
 import { shipRank } from "../../game/fleet/refit.js";
+import { channel } from "../../game/combat/waters.js";
 import { peaceful } from "../../game/diplomacy/diplomacy.js";
 import { bombardment } from "../../game/fleet/research.js";
 import { budget, ironFor, powderFor } from "../../game/islands/economy.js";
@@ -43,6 +46,7 @@ import {
   specs,
   factions,
   ports,
+  land,
   openPorts,
   besieging,
   relief,
@@ -78,7 +82,7 @@ import {
   morale,
   recruitment,
   repairCost,
-  repairRate,
+  dockRepair,
   workCost,
   workOrder,
   works,
@@ -93,6 +97,8 @@ export const esc = (s: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const shapes: Record<string, string> = {
+  fit: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/>',
+  map: '<path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/>',
   settings:
     '<path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
   music:
@@ -165,15 +171,10 @@ export const button = (
 export const rowItem = (left: string, right: string) =>
   '<div class="row"><div>' + left + "</div>" + right + "</div>";
 export const hint = (s: string) => '<p class="hint">' + s + "</p>";
-export function header(g: Game, i: number, name: string, code: string) {
+function resourcesBar(g: Game, i: number) {
   const p = g.players[i],
     inc = income(g, i);
-  const resources = [
-    p.gold,
-    p.wood,
-    ports(g, i).reduce((n, o) => n + o.stock, 0),
-    p.crew,
-  ]
+  return [p.gold, p.wood, ports(g, i).reduce((n, o) => n + o.stock, 0), p.crew]
     .map((v, j) => {
       const label = ["Gold", "Timber", "Stores", "Crew"][j],
         gain = [
@@ -199,6 +200,15 @@ export function header(g: Game, i: number, name: string, code: string) {
       );
     })
     .join("");
+}
+export function header(
+  g: Game,
+  i: number,
+  name: string,
+  code: string,
+  ledger: boolean,
+) {
+  const p = g.players[i];
   return (
     '<header><button data-act="factions" title="' +
     esc(name) +
@@ -207,7 +217,7 @@ export function header(g: Game, i: number, name: string, code: string) {
     "<span><b>Blackwake</b><small>" +
     factions[i].name +
     '</small></span></button><div class="riches">' +
-    resources +
+    resourcesBar(g, i) +
     "</div><nav>" +
     button(
       "multi",
@@ -217,7 +227,7 @@ export function header(g: Game, i: number, name: string, code: string) {
     ) +
     button("help", icon("help"), "plain", "How to play") +
     button("menu", icon("menu"), "plain", "Game menu") +
-    "</nav></header><aside>" +
+    "</nav><aside>" +
     ["fleet", "ports", "routes", "log"]
       .map((k, j) =>
         button(
@@ -232,16 +242,13 @@ export function header(g: Game, i: number, name: string, code: string) {
         ),
       )
       .join("") +
-    "</aside>"
-  );
-}
-export function bottom(g: Game, i: number) {
-  return (
-    '<div id="controls"><div class="zoom">' +
-    button("home", icon("target"), "plain", "Center selection") +
-    button("in", "+", "plain", "Zoom in") +
-    button("out", "−", "plain", "Zoom out") +
-    '</div><canvas id="mini" title="Click to navigate" width="420" height="218"></canvas></div><div class="turn"><span>Turn ' +
+    button(
+      "ledger",
+      icon("log") + "<span>Ledger</span>",
+      ledger ? "tool chosen" : "tool",
+      "Quartermaster’s ledger (L)",
+    ) +
+    '</aside><div class="turn"><span>Turn ' +
     g.turn +
     "</span>" +
     button(
@@ -251,7 +258,7 @@ export function bottom(g: Game, i: number) {
       "End turn",
       g.players[i].done || !!g.duel || !!g.paused,
     ) +
-    "</div>"
+    "</div></header>"
   );
 }
 function portrait(k: Kind) {
@@ -522,8 +529,11 @@ export function battleHud(g: Game, b: Arena, side: number) {
       stats(g.ships.find((v) => v.id === id)!).hp +
       '"></small></div>',
   );
-  const action = (id: string, label: string) =>
-    '<button id="' + id + '" data-act="' + id + '">' + label + "</button>";
+  const action = (id: string, label: string, help = label) =>
+    `<button id="${id}" data-act="${id}" title="${help}">${label}</button>`;
+  const ground = b.banks?.[0];
+  const sea = ground ? channel[ground.kind] : ["Open sea", "Clear water"];
+  const conditions = sea[0] + (b.fog ? " · Fog" : "");
   const cards = b.units
     .map((u, n) =>
       u.side === side
@@ -537,7 +547,7 @@ export function battleHud(g: Game, b: Arena, side: number) {
           (u.name ?? specs[u.kind].name) +
           " · R" +
           shipRank(u) +
-          "<small></small><i></i></span></button>"
+          "<em></em><small></small><i></i></span></button>"
         : "",
     )
     .join("");
@@ -546,38 +556,62 @@ export function battleHud(g: Game, b: Arena, side: number) {
     groups[0] +
     `<strong class="windClock"><span id="timer"></span><small>Wind <b style="transform:rotate(${b.wind ?? Math.PI / 2}rad)">➜</b></small></strong>` +
     groups[1] +
-    '</div><div class="battleBar">' +
+    `</div><div class="seaState" title="${sea[1]}"><b>${conditions}</b><span>${sea[1]}</span></div>
+    <div class="battleView">${button("findFlag", icon("fleet"), "", "Find flagship (F)")}${button("battleFit", icon("fit"), "", "Fit battlefield (O)")}${button("battleZoom-1", "+", "", "Zoom in")}${button("battleZoom-0", "−", "", "Zoom out")}</div>
+    <div class="battleBar">` +
     (side < 0
       ? "Spectating"
       : '<div class="boats">' +
         cards +
         '</div><div class="orders"><div>' +
+        action(
+          "guard",
+          "Guard",
+          "Follow the flagship and intercept threats (G)",
+        ) +
+        action("engage", "Engage", "Pursue enemies and engage at will (E)") +
+        action(
+          "flagship",
+          "Take flag",
+          "Make this ship your flagship. The old flagship becomes its escort.",
+        ) +
+        action("stop", "Stop", "Take manual control and stop sailing (S)") +
+        "</div><div>" +
         action("line", "Line") +
         action("column", "Column") +
         action("wedge", "Wedge") +
         action("preserve", "Keep spacing") +
         "</div><div>" +
-        action("stop", "Stop") +
         action("hold", "Hold fire") +
         action("boost", "Full sail") +
         action("heal", "Repair") +
         action("chain", "Chain shot") +
         "</div></div>") +
-    '</div><div class="battleHint">Drag to select &nbsp; · &nbsp; Right-click to sail or attack &nbsp; · &nbsp; Right-drag to face &nbsp; · &nbsp; Shift queues waypoints &nbsp; · &nbsp; A selects all &nbsp; · &nbsp; Green arcs ready · Chain shot cuts sails · Highest % of starting hull wins at time</div>'
+    '</div><div class="battleHint"><b id="batteries"></b><span id="battleGuide"></span></div>'
   );
 }
+export function surveyNotice(g: Game) {
+  const d = g.discovery;
+  if (!d) return "";
+  const o = land(g, d.p)!;
+  return `<div class="surveyNotice" role="status">
+ <button data-act="locate-${o.p}"><small>Explorers’ report · Locate on chart</small><b>${o.name} · ${site(o).name}</b><span>First outpost earns ${bounty(g)}</span></button>
+ ${button("foldReport", icon("close"), "dismiss", "Keep report in ledger")}</div>`;
+}
 const islandPic = (o: Port, cl = "islandPic") =>
-  '<div class="' +
-  cl +
-  '" style="background-position:' +
-  (o.level === 2
-    ? "left top"
-    : o.level === 1
-      ? "right bottom"
-      : o.art === 1
-        ? "right top"
-        : "left bottom") +
-  '"></div>';
+  shoreIndex(o) >= 0
+    ? `<div class="${cl} wildShore" style="background-position:${["left top", "right top", "left bottom", "right bottom"][shoreIndex(o)]}"></div>`
+    : '<div class="' +
+      cl +
+      '" style="background-position:' +
+      (o.level === 2
+        ? "left top"
+        : o.level === 1
+          ? "right bottom"
+          : o.art === 1
+            ? "right top"
+            : "left bottom") +
+      '"></div>';
 export type PortTab =
   "overview" | "improve" | "shipyard" | "ledger" | "defense";
 const portTabs: [PortTab, string][] = [
@@ -717,7 +751,7 @@ function overview(g: Game, i: number, o: Port) {
   str += "<h3>Docked fleets</h3>";
   str += rowItem(
     "Dockside repairs<small>Docked ships regain " +
-      repairRate(level(o, "drydock")) +
+      dockRepair(o) +
       " hull each per turn</small>",
     '<span class="figure">' + cost(fix) + " to fully repair</span>",
   );
@@ -1118,7 +1152,11 @@ export function islandPanel(
         rank(o) +
         (level(o, "fort") ? " · Fort level " + level(o, "fort") : "")) +
     "</center>" +
-    hint(site(o).name + " · " + site(o).effect);
+    hint(
+      g.discovery?.p === o.p
+        ? report(g)
+        : site(o).name + " · " + site(o).effect,
+    );
   if (peaceful(g, i, o.owner))
     return (
       str +
@@ -1214,6 +1252,11 @@ export const help = `
 <p>Hatching marks uncharted water. Faded islands show your last report. Enemy fleets disappear outside current sight. Scouts see five hexes, bases four, and other fleets and outposts three. A sighting anywhere in your network lets you plan through that water. Use multiple short legs to explore.</p>
 <h3>Claim the archipelago</h3>
 <p>Open Faction standings for your campaign goal, or outlast every rival. Drag the sea to pan. Scroll or pinch to zoom. Use the minimap to jump, or the toolbar to find fleets, ports, routes and the log.</p>
+<h3>Map controls</h3>
+<p>Open the folded map at the edge of the screen. Choose Chart (F1) or Sea (F2), or press M to switch between them. Press F4 to toggle trade lanes, escorts and supply assignments alongside any overlay. Press the same overlay key again to clear it. Use the four corners (O) to fit your holdings, or the target to center your selection.</p>
+<p><b>F3 Supply</b> shows your ports’ supply scores. <b>F5 Pacts</b> shows rival fleets and ports, negotiations and turns left on agreements. Pending offers grant no protection.</p>
+<p><b>F6 Output</b> shows gold, timber and stores after upkeep per turn at your ports. <b>F7 Power</b> shows fleet power and battery strength (B). The bars show remaining hull or battery strength.</p>
+<p><b>F8 Storms</b> plots the remaining course of each moving storm and marks your fleets’ risk per ship now or next turn. Select Find storm to visit each forecast.</p>
 <h3>Sail & settle</h3>
 <p>Select a ship and click a dotted hex. Try Windrunner near Palm Key. Move alongside an island with a scout or warship, save one movement and click the island. Recruit and build by selecting a friendly port. A base doubles income and unlocks warships.</p>
 <h3>The Admiralty</h3>
@@ -1231,7 +1274,8 @@ export const help = `
 <h3>Coastal defenses</h3><p>Outposts begin with light guns. Open Defenses to strengthen batteries, block landings and extend sight. A base supports a third tier. Clear nearby defenders, then bombard from up to two hexes to prevent return fire, or storm the port at a cost in hull.</p>
 <h3>Land sieges</h3><p>Land troops from an adjacent scout or warship. Each point of landing strength uses one marine strength first, then one sailor if needed. The fleet stays offshore and feeds the camp. Outposts need two advances and bases three, plus one per fort level. End turns to advance, or commit extra crew after the first turn to storm the walls. Trade and dock services stop. Run out of stores or lose the supporting fleet and the landing fails.</p>
 <p>Defenders can use port stores to raise a barricade once. Finish a turn with a friendly warship or scout alongside the island to break the siege. The victor gets all stored supplies, gold and timber. Occupation cuts every route to that port.</p>
-<h3>Storms</h3><p>Dashed boundaries mark a storm brewing for next turn. Solid boundaries show an active storm. Open the ledger to locate each forecast. Entering or leaving a storm hex costs two moves, or your last move. Each ship ending the turn inside risks 6–14 hull damage, down to 1 HP. The chance falls from 40% to 10% beside any outpost or base.</p>
+<h3>Explorers and whales</h3><p>Look in the ledger for public surveys. A red star marks the island. Found the first outpost by the reported turn to win the find. The land stays on your chart even if the prize expires. In calm seas, finish on or beside a whale pod to net up to 8 stores from the fish it follows. Pods move each turn.</p>
+<h3>Storms</h3><p>Dashed boundaries mark a storm brewing for next turn. Solid boundaries show an active storm. Some stay put. Others move two hexes between active turns. Amber dashed hexes show where the storm will spread next turn. Open the ledger to locate each forecast. Entering or leaving a storm hex costs two moves, or your last move. Each ship ending the turn inside risks 6–14 hull damage, down to 1 HP. The chance falls from 40% to 10% beside any outpost or base.</p>
 <h3>Names and captains</h3><p>Choose Overview → Captains. Rename the fleet or the selected ship. Each player can post each historical Royal Navy officer to one ship. Orders follow that hull when it changes fleets. Relieve an officer to make them available again.</p>
 <h3>Fleet campaigns</h3><p>Open Overview and choose Campaigns at port. Complete an objective and return to a friendly harbor to claim resources or ship experience. Each fleet can earn each honor once. Review recent battle reports in the captain’s log.</p>
 <h3>Fleets</h3><p>Use Overview to inspect each hull, Analytics to compare performance and Organize to commission, merge or detach ships beside a friendly port. Up to five sail together at the slowest ship’s speed minus one per additional ship, down to one move. All consume stores. Detaching splits supplies by hold capacity.</p>
@@ -1241,7 +1285,9 @@ export const help = `
 <h3>Protect trade</h3>
 <p>At a port, select a merchant and set a route to another port. It shuttles supplies and earns gold each leg. Select a neighboring warship to escort it. An escort takes attacks first and can slow the convoy.</p>
 <h3>Battle</h3>
-<p>With movement and provisions, click an enemy within reach. Withdraw before fighting to concede and save the fleet. Defeated survivors and rescued ships return two turns later at an open friendly berth. Keep a port and sail with support. Adjacent fleets each tow one disabled vessel, or two with a supply ship. Without a port, losses are permanent. Either captain can choose manual combat. Drag a box or Shift-click ships to select. Right-click water to sail, Shift-right-click to queue waypoints or right-click a target to pursue. Choose a formation before moving. Right-drag from a destination to set the final heading. Ships fire automatically through their side arcs. Cross an enemy’s stern for maximum damage. A selects all, S stops, Ctrl + 1–9 saves groups. Scroll or pinch to zoom; middle-drag or two-finger drag to pan. Watch the wind arrow and keep friendly ships out of the line of fire. Each side reloads independently. Toggle Chain shot to damage sails at the cost of hull damage. Repair restores sails too. Highest percentage of starting hull wins after 150 seconds. Ties favor the defender. Each 20 XP adds 1 power, up to 12.</p>
+<p>With movement and provisions, click an enemy within reach. Withdraw before fighting to concede and save the fleet. Defeated survivors and rescued ships return two turns later at an open friendly berth. Keep a port and sail with support. Adjacent fleets each tow one disabled vessel, or two with a supply ship. Without a port, losses are permanent. Either captain can choose manual combat.</p>
+<p>Your first ship flies the flag. The others guard it and intercept nearby threats. G assigns guards and E lets captains hunt independently. Sail, pursue or stop to take back control. Select a ship and choose Take flag to change leaders. If the flagship falls, guards engage independently. F finds the flagship and O shows the whole battle.</p>
+<p>Drag a box or Shift-click ships to select. Click or tap water to sail or an enemy to pursue. Shift-click water to queue waypoints. Choose a formation before moving. Right-drag from a destination to set the final heading. Ships fire automatically through their side arcs. Cross an enemy’s stern for maximum damage. A selects all, S stops, Ctrl + 1–9 saves groups. Scroll or pinch to zoom. Middle-drag or use two fingers to pan. Mist cuts range by 35%, shoals slow heavy ships and tidal arrows show the fastest heading. Watch the wind arrow and keep friendly ships out of the line of fire. Each side reloads independently. Toggle Chain shot to damage sails at the cost of hull damage. Repair restores sails too. Highest percentage of starting hull wins after 150 seconds. Ties favor the defender. Each 20 XP adds 1 power, up to 12.</p>
 <h3>Fog Salvo</h3><p>Hide your fleet among the reefs. Fire on enemy squares or spend a shot on a flare to count unhit ship sections in a 3 × 3 area. Hit every section to sink a ship. The smaller fleet fires first and gets three flares instead of two. Three or more ships afloat give a third shot each round. Survivors keep their damage.</p>
 <h3>Multiplayer</h3>
 <p>Captains act simultaneously. End Turn locks your orders until everyone is ready. Battles pause the campaign. Keep the host server running. Reopen a recent seat through Menu → Resume saved game in the same browser.</p>`;

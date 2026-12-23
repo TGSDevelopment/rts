@@ -8,9 +8,14 @@ import {
 } from "../core/world.js";
 import { type Officer, officers } from "../fleet/captains.js";
 
+function waters(k: unknown) {
+  return k === "open" || k === "current" || k === "shoal" || k === "mist"
+    ? k
+    : undefined;
+}
 // An isolated two-fleet game exercises the same duel engine as a campaign.
-export function exercise(setup: Record<string, unknown>) {
-  const g = create(9, [0]);
+export function exercise(setup: Record<string, unknown>, seed = 9) {
+  const g = create(seed, [0]);
   g.ships = [];
   g.ports = [];
   g.next = 1;
@@ -39,6 +44,7 @@ export function exercise(setup: Record<string, unknown>) {
   g.practice = {
     wind: [0, 90, 180, 270].includes(wind) ? (wind * Math.PI) / 180 : undefined,
     fog: setup.visibility === "fog",
+    waters: waters(setup.waters),
   };
   g.duel = { ids: g.ships.map((s) => s.id), deadline: 0, fast: [] };
   return g;

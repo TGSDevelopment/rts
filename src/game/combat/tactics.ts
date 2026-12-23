@@ -1,3 +1,4 @@
+import { bankAt, field, edge, speedFactor } from "./waters.js";
 import { battleRepair } from "../fleet/refit.js";
 import {
   type Arena,
@@ -18,8 +19,8 @@ import {
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));
 const point = (x: number, y: number) => ({
-  x: clamp(x, 42, 1158),
-  y: clamp(y, 42, 678),
+  x: clamp(x, field.left + edge, field.right - edge),
+  y: clamp(y, field.top + edge, field.bottom - edge),
 });
 const distance = (a: Pos, b: Pos) => Math.hypot(a.x - b.x, a.y - b.y);
 const diff = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -35,6 +36,8 @@ export function deploy(fleets: Fleet[]): Arena {
       service: emptyService(),
       side,
       slot,
+      flagship: slot === 0,
+      auto: slot === 0 ? undefined : ("guard" as const),
       x: side ? 995 : 205,
       y: 360 + (slot - (s.members.length - 1) / 2) * 116,
       heading: side ? Math.PI : 0,
@@ -50,10 +53,40 @@ export function deploy(fleets: Fleet[]): Arena {
       heal: true,
     })),
   );
-  const wind =
-    ((Math.random() < 0.5 ? -1 : 1) * Math.PI) / 2 +
-    (Math.random() - 0.5) * 0.7;
-  return { units, time: 150, wind, fx: [], shots: [] };
+  return { units, time: 150, wind: Math.PI / 2, fx: [], shots: [] };
+}
+function manual(u: Fighter) {
+  delete u.auto;
+  delete u.target;
+  delete u.face;
+  u.course = [];
+}
+function transferFlag(b: Arena, group: Fighter[]) {
+  if (group.length !== 1) throw Error("Select one flagship.");
+  const next = group[0];
+  for (const u of b.units)
+    if (u.side === next.side && u.flagship && u !== next) {
+      u.flagship = false;
+      manual(u);
+      u.auto = "guard";
+    }
+  next.flagship = true;
+  manual(next);
+}
+function delegate(b: Arena, group: Fighter[], type: string) {
+  if (type === "flagship") return transferFlag(b, group);
+  if (
+    type === "guard" &&
+    !b.units.some((u) => u.side === group[0].side && u.flagship && u.hp > 0)
+  )
+    throw Error("Raise a flagship first.");
+  if (type === "guard" && group.every((u) => u.flagship))
+    throw Error("Select an escort to guard the flagship.");
+  for (const u of group) {
+    if (type === "guard" && u.flagship) continue;
+    manual(u);
+    if (type === "guard" || type === "engage") u.auto = type;
+  }
 }
 export function command(b: Arena, side: number, a: Order) {
   const ids = a.units;
@@ -66,6 +99,8 @@ export function command(b: Arena, side: number, a: Order) {
     throw Error("Select ships in your fleet.");
   const group = b.units.filter((u, n) => ids.includes(n) && u.hp > 0);
   if (!group.length) throw Error("Select a surviving ship.");
+  if (["guard", "engage", "flagship", "stop"].includes(a.type))
+    return delegate(b, group, a.type);
   if (a.type === "steer") {
     if (!Number.isFinite(a.x) || !Number.isFinite(a.y))
       throw Error("Invalid destination.");
@@ -95,22 +130,25 @@ export function command(b: Arena, side: number, a: Order) {
           };
     });
     // Fit the entire line inside the chart before assigning nearest stations.
-    const shift = (values: number[], max: number) =>
-      Math.max(0, 42 - Math.min(...values)) +
-      Math.min(0, max - Math.max(...values));
+    const shift = (values: number[], min: number, max: number) =>
+      Math.max(0, min + edge - Math.min(...values)) +
+      Math.min(0, max - edge - Math.max(...values));
     const dx = shift(
         destinations.map((p) => p.x),
-        1158,
+        field.left,
+        field.right,
       ),
       dy = shift(
         destinations.map((p) => p.y),
-        678,
+        field.top,
+        field.bottom,
       );
     for (const [j, u] of group.entries()) {
       const start = origins[j];
       if (a.formation !== "preserve")
         destinations.sort((p, q) => distance(p, start) - distance(q, start));
       const dst = destinations.shift()!;
+      delete u.auto;
       if (!a.append) u.course = [];
       if (u.course.length < 12) {
         u.course.push(point(dst.x + dx, dst.y + dy));
@@ -122,21 +160,19 @@ export function command(b: Arena, side: number, a: Order) {
   }
   if (a.type === "focus") {
     const target = b.units[a.target!];
-    if (!target || target.hp <= 0 || target.side === side)
+    if (
+      !Number.isInteger(a.target) ||
+      !target ||
+      target.hp <= 0 ||
+      target.side === side
+    )
       throw Error("Choose a hostile ship.");
     for (const u of group) {
+      delete u.auto;
       u.target = a.target;
       delete u.face;
       u.hold = false;
       u.course = [];
-    }
-    return;
-  }
-  if (a.type === "stop") {
-    for (const u of group) {
-      u.course = [];
-      delete u.face;
-      delete u.target;
     }
     return;
   }
@@ -172,8 +208,9 @@ function sail(
   destination: Pos | undefined,
   face: number | undefined,
   loaded: boolean,
-  wind: number,
+  b: Arena,
 ) {
+  const wind = b.wind ?? Math.PI / 2;
   const direction = destination
     ? Math.atan2(destination.y - u.y, destination.x - u.x)
     : (face ?? u.heading);
@@ -184,6 +221,7 @@ function sail(
   u.heading = diff(u.heading + clamp(delta, -turn, turn));
   const speed =
     sailingSpeed(u) *
+    speedFactor(bankAt(b, u), u) *
     (loaded ? 1 : 0.6) *
     (u.boost > 11 ? 1.6 : 1) *
     rig *
@@ -213,25 +251,39 @@ function screened(b: Arena, u: Fighter, target: Fighter) {
   });
 }
 export const firingRange = (b: Arena, u: Fighter) =>
-  reach(u) * (b.fog ? 0.65 : 1);
-function broadside(b: Arena, n: number, target: Fighter) {
-  const u = b.units[n],
-    range = distance(u, target);
-  if (range > firingRange(b, u) || u.hold) return false;
+  reach(u) * (b.fog || bankAt(b, u)?.kind === "mist" ? 0.65 : 1);
+export function fireControl(b: Arena, u: Fighter, target: Fighter) {
+  const range = distance(u, target);
   const bearing = Math.atan2(target.y - u.y, target.x - u.x);
-  if (Math.abs(Math.cos(bearing - u.heading)) > 0.61) return false;
   const port = Math.sin(bearing - u.heading) < 0;
-  if ((port ? (u.portReload ?? 0) : u.reload) > 0 || screened(b, u, target))
-    return false;
+  const reload = port ? (u.portReload ?? 0) : u.reload;
+  const status = u.hold
+    ? "hold"
+    : range > firingRange(b, u)
+      ? "range"
+      : Math.abs(Math.cos(bearing - u.heading)) > 0.61
+        ? "arc"
+        : screened(b, u, target)
+          ? "blocked"
+          : reload > 0
+            ? "loading"
+            : "ready";
+  return { range, bearing, port, status } as const;
+}
+function broadside(b: Arena, n: number, target: Fighter) {
+  const u = b.units[n];
+  const { range, bearing, port, status } = fireControl(b, u, target);
+  if (status !== "ready") return false;
   // Fire down the length of the enemy deck for a raking bonus.
   const rake = Math.cos(bearing - target.heading);
   const falloff =
     1 - 0.48 * clamp((range / firingRange(b, u) - 0.62) / 0.38, 0, 1);
   const bonus = (rake > 0.83 ? 2 : rake < -0.83 ? 1.4 : 1) * falloff;
-  const duration = 0.26 + range / 360;
+  const duration = 0.21 + range / 620;
   (u.service ??= emptyService()).shots++;
   b.shots.push({
     from: n,
+    heading: u.heading,
     start: { x: u.x, y: u.y },
     x: target.x + target.vx * duration * 0.88,
     y: target.y + target.vy * duration * 0.88,
@@ -244,6 +296,94 @@ function broadside(b: Arena, n: number, target: Fighter) {
   else u.reload = reloadTime(u);
   return true;
 }
+function station(u: Fighter, flag: Fighter) {
+  const gap = u.slot - flag.slot;
+  const side = gap > 0 ? gap : gap + 5;
+  const aft = side > 2 ? 164 : 72;
+  const beam = side % 2 ? 111 : -111;
+  const c = Math.cos(flag.heading),
+    s = Math.sin(flag.heading);
+  const dst = point(flag.x - aft * c - beam * s, flag.y - aft * s + beam * c);
+  return distance(u, dst) > 28
+    ? { dst, face: undefined }
+    : { dst: undefined, face: flag.heading };
+}
+function intercept(b: Arena, u: Fighter, target: Fighter, cruise: boolean) {
+  const range = distance(u, target);
+  const bearing = Math.atan2(target.y - u.y, target.x - u.x);
+  if (range > firingRange(b, u) * 0.75) return { dst: target, face: undefined };
+  if (screened(b, u, target)) {
+    const flank = u.y > target.y ? -1 : 1;
+    return {
+      dst: point(
+        u.x - flank * Math.sin(bearing) * 100,
+        u.y + flank * Math.cos(bearing) * 100,
+      ),
+      face: undefined,
+    };
+  }
+  const port = Math.sin(bearing - u.heading) < 0;
+  const face = bearing + ((port ? 1 : -1) * Math.PI) / 2;
+  const reload = port ? (u.portReload ?? 0) : u.reload;
+  // Make way along the enemy line while reloading, then steady the guns.
+  if (cruise && reload > 2 && range < firingRange(b, u) * 0.71) {
+    const dst = point(u.x + Math.cos(face) * 100, u.y + Math.sin(face) * 100);
+    if (distance(u, dst) > 40) return { dst, face };
+  }
+  return { dst: undefined, face };
+}
+function orders(b: Arena, u: Fighter, target: Fighter, ai: boolean) {
+  if (!ai && u.auto === "guard") {
+    const flag = b.units.find(
+      (v) => v.side === u.side && v.flagship && v.hp > 0,
+    );
+    if (
+      flag &&
+      (distance(u, flag) > 335 ||
+        (distance(flag, target) > 385 &&
+          distance(u, target) > firingRange(b, u)))
+    )
+      return station(u, flag);
+  }
+  if (ai || u.auto || u.target !== undefined)
+    return intercept(b, u, target, ai || !!u.auto);
+  return { dst: u.course[0], face: u.face };
+}
+export function hullLength(u: Fighter) {
+  return u.kind === "line"
+    ? 112
+    : u.kind === "frigate"
+      ? 94
+      : u.kind === "scout"
+        ? 68
+        : 83;
+}
+function separate(a: Fighter, b: Fighter) {
+  const gap = distance(a, b);
+  if (gap >= 112) return;
+  const direction = Math.atan2(b.y - a.y, b.x - a.x);
+  // Allow close parallel passes but leave room for each bow and stern when crossing.
+  const clearance = (u: Fighter) => {
+    const angle = direction - u.heading;
+    return Math.hypot(
+      hullLength(u) * 0.43 * Math.cos(angle),
+      27.5 * Math.sin(angle),
+    );
+  };
+  const shift = (clearance(a) + clearance(b) - gap) / 2;
+  if (shift <= 0) return;
+  const dx = Math.cos(direction) * shift,
+    dy = Math.sin(direction) * shift;
+  Object.assign(a, point(a.x - dx, a.y - dy));
+  Object.assign(b, point(b.x + dx, b.y + dy));
+}
+function disable(b: Arena, hit: Fighter) {
+  hit.sankAt = b.time;
+  if (!hit.flagship) return;
+  for (const escort of b.units)
+    if (escort.side === hit.side && escort.auto === "guard")
+      escort.auto = "engage";
+}
 export function simulate(
   b: Arena,
   fleets: Fleet[],
@@ -252,6 +392,7 @@ export function simulate(
 ) {
   b.time -= dt;
   const living = b.units.filter((u) => u.hp > 0);
+  const underway = b.shots.length;
   for (const [n, u] of b.units.entries()) {
     if (u.hp <= 0) continue;
     u.boost = Math.max(0, u.boost - dt);
@@ -264,24 +405,7 @@ export function simulate(
     if (u.target !== undefined && b.units[u.target].hp <= 0) delete u.target;
     const ai = !players[fleets[u.side].owner].human;
     const target = b.units[u.target!] ?? enemies[0];
-    const range = distance(u, target),
-      bearing = Math.atan2(target.y - u.y, target.x - u.x);
-    let dst: Pos | undefined = u.course[0],
-      face: number | undefined = u.face;
-    if (ai || u.target !== undefined) {
-      if (range > firingRange(b, u) * 0.72) dst = target;
-      else if (screened(b, u, target)) {
-        // Clear a friendly line of fire before turning to engage.
-        const flank = u.y > 360 ? -1 : 1;
-        dst = point(
-          u.x - flank * Math.sin(bearing) * 90,
-          u.y + flank * Math.cos(bearing) * 90,
-        );
-      } else {
-        const dir = Math.sin(bearing - u.heading) >= 0 ? 1 : -1;
-        face = bearing - (dir * Math.PI) / 2;
-      }
-    }
+    const { dst, face } = orders(b, u, target, ai);
     if (ai && u.heal && u.hp < maxHull(u) * 0.38) {
       u.heal = false;
       u.rigging = 100;
@@ -290,24 +414,15 @@ export function simulate(
     if (ai)
       u.chain =
         target.speed > 25 && (target.rigging ?? 100) > 80 && u.slot === 1;
-    sail(u, dt, dst, face, !!fleets[u.side].food, b.wind ?? Math.PI / 2);
+    sail(u, dt, dst, face, !!fleets[u.side].food, b);
     if (!broadside(b, n, target) && u.target === undefined)
       enemies.some((e) => broadside(b, n, e));
   }
   for (let j = 0; j < living.length; j++)
-    for (const other of living.slice(j + 1)) {
-      const u = living[j],
-        gap = distance(u, other);
-      if (gap >= 55) continue;
-      const direction = Math.atan2(other.y - u.y, other.x - u.x);
-      const dx = Math.cos(direction) * (55 - gap) * 0.5,
-        dy = Math.sin(direction) * (55 - gap) * 0.5;
-      Object.assign(u, point(u.x - dx, u.y - dy));
-      Object.assign(other, point(other.x + dx, other.y + dy));
-    }
+    for (const other of living.slice(j + 1)) separate(living[j], other);
   b.fx = b.fx.filter((f) => (f.t -= dt) > 0);
-  b.shots = b.shots.filter((shot) => {
-    if ((shot.time -= dt) > 0) return true;
+  b.shots = b.shots.filter((shot, index) => {
+    if (index >= underway || (shot.time -= dt) > 0) return true;
     const hit = living
       .filter(
         (u) =>
@@ -323,9 +438,9 @@ export function simulate(
       record.damage += Math.min(hit.hp, shot.damage);
       hit.hp = Math.max(0, hit.hp - shot.damage);
       if (shot.chain) hit.rigging = Math.max(35, (hit.rigging ?? 100) - 35);
-      if (!hit.hp) hit.sankAt = b.time;
+      if (!hit.hp) disable(b, hit);
     }
-    b.fx.push({ x: shot.x, y: shot.y, t: 0.85, hit: !!hit });
+    b.fx.push({ x: shot.x, y: shot.y, t: 0.85, hit: !!hit, volley: shot });
     return false;
   });
   const strength = fleets.map((_, side) =>

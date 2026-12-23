@@ -308,6 +308,7 @@ function analytics(s: Fleet, h: Hull, g: Game) {
     .join("");
   return `<div class="service">${stat("Hexes sailed", service.sailed)}${stat("Victories", service.wins)}${stat("Combat damage", service.damage)}${stat("Volleys hit", service.hits + " / " + service.shots)}${stat("Accuracy", service.shots ? percent(service.hits, service.shots) + "%" : "—")}${stat("XP", h.xp)}</div>
  <div class="serviceLog"><h3>Crew log · ${service.drills ?? 0} turns training</h3>
+ ${service.discoveries?.map((d) => `<p>Turn ${d.turn} · <b>First ashore</b> at ${d.island}</p>`).join("") ?? ""}
  ${service.battles?.map((b) => `<p>Turn ${b.turn} · <b>${b.fate}</b> against ${b.opponent}${b.captain ? " · " + officers[b.captain].name : ""}${b.hp ? " · " + b.hp + " HP left" : ""}${b.damage ? " · " + b.damage + " damage dealt" : ""}</p>`).join("") || "Awaiting first engagement"}</div>
  <div class="analyticsBody"><div><h3>Broadside damage per second</h3>${bars}<p>Maximum sustained damage against a target in the firing arc, before raking bonuses.</p></div>
  <div><h3>Fleet endurance</h3>${meter(percent(s.food, k.cap), hue.food)}<p>${amount("food", s.food + " / " + k.cap)} · ${k.burn} stores per hex</p>

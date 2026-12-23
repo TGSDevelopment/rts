@@ -55,6 +55,24 @@ try {
   await click(drill, "repeatDrill");
   await click(drill, "manual");
   await drill.locator(".battleBar").waitFor();
+  await drill.locator("#unit1.delegated").waitFor();
+  await drill.tap('[data-act="unit-1"]');
+  await drill.locator("#guard.chosen").waitFor();
+  await drill.tap("#engage");
+  await drill.locator("#engage.chosen").waitFor();
+  await drill.tap("#flagship");
+  await drill
+    .locator("#unit1 em")
+    .filter({ hasText: /Manual/ })
+    .waitFor();
+  await drill.locator("#unit0.delegated").waitFor();
+  await drill.tap('[data-act="unit-0"]');
+  await drill.keyboard.press("e");
+  await drill.locator("#engage.chosen").waitFor();
+  await drill.keyboard.press("g");
+  await drill.locator("#guard.chosen").waitFor();
+  await drill.keyboard.press("f");
+  await drill.locator("#unit1.chosen").waitFor();
   await click(drill, "mainMenu");
   await drill.locator('[data-menu="simulator"]').waitFor();
   assert.deepEqual(
@@ -353,6 +371,20 @@ try {
     await send("touchMove", [to / 2 + 60]);
     await send("touchEnd", []);
   }
+  assert.ok(await phone.locator("#mini").isHidden());
+  await phone.tap('[data-act="foldMap"]');
+  await phone.locator("#mini").waitFor();
+  await phone.tap('[data-act="sea"]');
+  await phone.tap('[data-act="supplyLayer"]');
+  await phone.tap(".supplyKey");
+  await phone.tap('[data-act="outputLayer"]');
+  assert.match(await phone.innerText(".layerLegend"), /Net stores/);
+  await phone.tap('[data-act="powerLayer"]');
+  assert.match(await phone.innerText(".layerLegend"), /battery/);
+  await phone.tap('[data-act="clearLayer"]');
+  await phone.tap('[data-act="chart"]');
+  await phone.tap('[data-act="foldMap"]');
+  assert.ok(await phone.locator("#mini").isHidden());
   const start = await camera();
   await pinch(80, 160);
   assert.ok(Math.abs((await camera()).zoom / start.zoom - 2) < 0.01);
@@ -377,6 +409,77 @@ try {
   const log = await refit.locator("#hud .tool[data-act=log]").boundingBox();
   const mapTools = await refit.locator("#hud .maptools").boundingBox();
   assert.ok(log.x + log.width <= mapTools.x, "Chart controls cover the log");
+  const mini = refit.locator("#mini");
+  await mini.waitFor();
+  const bounds = await mini.boundingBox();
+  const card = await refit.locator(".ship").boundingBox();
+  assert.ok(
+    card.x + card.width <= bounds.x && bounds.y + bounds.height <= mapTools.y,
+  );
+  assert.ok((await refit.locator("#hud header").boundingBox()).height <= 64);
+  // Stress the same rail with late-game totals until the next HUD render.
+  const endRight = await refit.evaluate(() => {
+    document.querySelector(".turn span").textContent = "Turn 124";
+    for (const v of document.querySelectorAll(".resource .amount"))
+      v.firstChild.data = "28,000";
+    for (const gain of document.querySelectorAll(".resource em"))
+      gain.textContent = "+480";
+    return document.querySelector(".turn button").getBoundingClientRect().right;
+  });
+  assert.ok(endRight <= refit.viewportSize().width);
+  const mode = (key) => refit.locator(`#controls [aria-keyshortcuts="${key}"]`);
+  const active = async (key) =>
+    (await mode(key).getAttribute("aria-pressed")) === "true";
+  const mapCamera = () =>
+    refit.evaluate(async () => ({
+      ...(await import("/client/render/map.js")).camera,
+    }));
+  const initial = await mapCamera();
+  await mini.click({ position: { x: 102, y: 50 } });
+  assert.notEqual((await mapCamera()).x, initial.x);
+  await click(refit, "home");
+  assert.deepEqual(await mapCamera(), initial);
+  await refit.keyboard.press("F2");
+  assert.ok((await active("F2")) && !(await active("F1")));
+  await refit.keyboard.down("F3");
+  await refit.keyboard.down("F3");
+  await refit.keyboard.up("F3");
+  assert.ok((await active("F3")) && (await active("F4")));
+  await refit.keyboard.press("F4");
+  await refit.keyboard.press("F1");
+  assert.ok(
+    (await active("F1")) && (await active("F3")) && !(await active("F4")),
+  );
+  assert.deepEqual(await mapCamera(), initial);
+  await click(refit, "foldMap");
+  assert.ok((await mini.isHidden()) && (await mode("F3").isVisible()));
+  await mode("F4").click();
+  await refit.keyboard.press("F3");
+  assert.ok((await active("F4")) && !(await active("F3")));
+  await click(refit, "foldMap");
+  await refit.keyboard.press("F5");
+  assert.ok(await active("F5"));
+  await refit.locator(".layerLegend [data-act=diplomacy]").click();
+  await refit
+    .locator("article")
+    .getByText("Diplomacy", { exact: true })
+    .first()
+    .waitFor();
+  await click(refit, "close");
+  await refit.keyboard.press("F6");
+  assert.ok((await active("F6")) && !(await active("F5")));
+  await refit.keyboard.press("F7");
+  assert.ok((await active("F7")) && !(await active("F6")));
+  await refit.keyboard.press("F8");
+  assert.ok(
+    (await active("F8")) && (await active("F4")) && !(await active("F7")),
+  );
+  assert.deepEqual(await mapCamera(), initial);
+  await click(refit, "nextStorm");
+  assert.notDeepEqual(await mapCamera(), initial);
+  await refit.keyboard.press("F8");
+  assert.ok(await refit.locator(".layerLegend").isHidden());
+  await click(refit, "home");
   const panelAction = (key) =>
     refit
       .locator(
@@ -388,6 +491,8 @@ try {
       .click();
   await click(refit, "manage");
   await refit.locator(".shipTitle").getByText("Rank 1").waitFor();
+  await refit.keyboard.press("F2");
+  assert.ok(await active("F1"), "Modal dialogs must not switch map view");
   await panelAction("page-tech");
   assert.equal(await refit.locator(".techNode").count(), 20);
   assert.equal(await refit.locator(".purchase button").isDisabled(), true);
@@ -420,6 +525,7 @@ try {
   await click(refit, "exercise");
   await refit.getByText("Stop training").waitFor();
   await click(refit, "close");
+  let announced = false;
   for (let turn = 2; turn <= 6; turn++) {
     await click(refit, "end");
     await refit.waitForFunction(
@@ -438,7 +544,30 @@ try {
       turn,
       { timeout: 8000 },
     );
+    const notice = refit.locator(".surveyNotice");
+    if (!announced && (await notice.isVisible())) {
+      announced = true;
+      const destination = notice.locator('[data-act^="locate-"]');
+      const target = await destination.getAttribute("data-act");
+      assert.match(await destination.innerText(), /First outpost earns/);
+      await destination.click();
+      await click(refit, "ledger");
+      const report = refit.locator('#ledger [data-act="' + target + '"]');
+      assert.match(await report.innerText(), /through turn/i);
+      await report.click();
+      const point = await refit.evaluate(
+        async (p) => (await import("/client/render/map.js")).screen(p),
+        Number(target.split("-")[1]),
+      );
+      await refit.mouse.click(point.x, point.y);
+      await refit
+        .locator("article")
+        .getByText(/First outpost earns/)
+        .waitFor();
+      await click(refit, "close");
+    }
   }
+  assert.ok(announced);
   await click(refit, "fleet");
   await click(refit, "find-4");
   await click(refit, "page-tech");

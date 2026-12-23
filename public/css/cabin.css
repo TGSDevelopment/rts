@@ -1,3 +1,91 @@
+/* Reports sit below the rail and fold away into the quartermaster’s ledger. */
+body:has(.surveyNotice) #toast {
+  top: clamp(228px, 31dvh, 260px);
+}
+.surveyNotice {
+  position: absolute;
+  top: calc(var(--rail-height) + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(445px, calc(100vw - 24px));
+  border: 1px solid #8d5525;
+  background: var(--sheet);
+  box-shadow:
+    0 0 0 3px #47230e,
+    0 5px 14px #14080180,
+    inset 0 0 16px #99551866;
+}
+.surveyNotice > button:first-child {
+  display: grid;
+  justify-items: start;
+  justify-content: start;
+  width: 100%;
+  padding: 10px 38px 10px 58px;
+  border: none;
+  color: #3b210f;
+  white-space: normal;
+  text-align: left;
+  font: 15px var(--type);
+  gap: 3px;
+}
+.surveyNotice > button:first-child::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 39px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url(../images/cabin.webp) 2.6% 96%/214% 214%;
+  filter: brightness(1.3);
+}
+.surveyNotice small {
+  color: #752b16;
+  font: 700 11px var(--capitals);
+  letter-spacing: 0.05em;
+}
+.surveyNotice b {
+  font-size: 19px;
+}
+.surveyNotice .dismiss {
+  right: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  color: #69230e;
+}
+.surveyNotice button:hover {
+  background-color: #af602119;
+}
+#tooltip {
+  max-width: min(390px, 95vw);
+  white-space: normal;
+}
+@media (max-width: 700px) {
+  .surveyNotice {
+    top: 103px;
+    width: calc(100vw - 65px);
+    left: 11px;
+    transform: none;
+  }
+  .surveyNotice > button:first-child {
+    padding: 8px 32px 8px 10px;
+    font-size: 13px;
+  }
+  .surveyNotice > button:first-child::before {
+    display: none;
+  }
+  .surveyNotice b {
+    font-size: 16px;
+  }
+  .surveyNotice small {
+    font-size: 10px;
+  }
+}
+.islandPic.wildShore {
+  background-image: url(../images/shores.webp);
+}
 /* The upper half of cabin.webp holds two materials, the lower half two objects.
    Keep texture sampling inside its quadrant even on very shallow controls. */
 :root {
@@ -202,7 +290,6 @@
     inset 0 -3px 0 #b378293f;
   text-shadow: 0 1px 3px #110901;
 }
-.campaign aside,
 .battleBar {
   background: var(--binding);
   border-block: 1px solid #1f0e05;
@@ -233,7 +320,6 @@
 .identity small,
 .resource small,
 .campaign header svg,
-.maptools button,
 .campaign .plain {
   color: #ebc992;
 }
@@ -250,13 +336,10 @@
   border-color: #cf99556b;
 }
 .campaign header button:hover,
-.campaign .tool:hover,
-.maptools button:hover {
+.campaign .tool:hover {
   background: #ffd3931f;
 }
-.campaign .tool {
-  padding-block: 4px;
-}
+
 .tool i {
   display: block;
   flex: none;
@@ -274,16 +357,6 @@
 .tool[data-act="log"] i {
   background-position: 100% 100%;
 }
-.tool span {
-  font-size: 12px;
-  letter-spacing: 0.7px;
-}
-.maptools button,
-.turn,
-.battleBar button {
-  font-family: var(--type);
-}
-.maptools button.chosen,
 .battleBar button.chosen {
   border-color: #bd8f50;
   color: #ffebc1;
@@ -311,13 +384,186 @@ button.gold:enabled:hover {
   background: var(--morocco);
   filter: brightness(1.24);
 }
-@media (min-width: 1151px) and (max-width: 1360px) {
-  .campaign .tool {
-    padding-inline: clamp(4px, calc(5vw - 54px), 14px);
-    gap: 6px;
+/* Keep these two heights in step with deskBounds() for chart clipping. */
+.campaign {
+  --rail-height: 60px;
+}
+.campaign header {
+  height: var(--rail-height);
+  padding-inline: clamp(8px, 1vw, 22px);
+  gap: 6px;
+}
+.campaign nav {
+  gap: 5px;
+  order: 1;
+}
+.campaign aside {
+  gap: 2px;
+}
+.campaign .tool {
+  padding: 2px 5px;
+  min-width: clamp(43px, 4vw, 68px);
+  flex-direction: column;
+  gap: 1px;
+}
+.campaign .tool span {
+  font-size: 10px;
+  letter-spacing: 0.45px;
+}
+.campaign .tool :is(i, svg) {
+  width: 29px;
+  height: 29px;
+}
+.campaign .tool.chosen {
+  background: var(--binding);
+  outline: 1px solid #ad834b;
+}
+.campaign .resource {
+  padding: 0 clamp(6px, 0.65vw, 16px);
+  font: 700 16px var(--type);
+  white-space: nowrap;
+  display: grid;
+  gap: 2px;
+}
+.campaign .resource small {
+  font-size: 9px;
+}
+.campaign .turn {
+  order: 2;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font: 16px var(--type);
+  gap: 9px;
+  white-space: nowrap;
+}
+.campaign .turn button {
+  height: 39px;
+  font-size: 16px;
+  gap: 5px;
+}
+.campaign .turn svg {
+  display: none;
+}
+@media (max-width: 1539px) {
+  .campaign .multiplayer span {
+    display: none;
+  }
+  .campaign .identity b {
+    font-size: 16px;
+    letter-spacing: 2px;
+  }
+  .campaign .identity small {
+    font-size: 9px;
+    letter-spacing: 0.65px;
   }
 }
-@media (min-width: 921px) {
+@media (max-width: 1359px) {
+  .campaign .identity span {
+    display: none;
+  }
+  .campaign .turn {
+    font-size: 14px;
+  }
+  .campaign nav {
+    gap: 0;
+  }
+}
+@media (min-width: 961px) and (max-width: 1159px) {
+  .campaign .resource em {
+    display: none;
+  }
+  .campaign .tool span {
+    display: none;
+  }
+  .campaign .tool {
+    min-width: 38px;
+  }
+}
+@media (max-width: 960px) {
+  .campaign {
+    --rail-height: 90px;
+  }
+  .campaign header {
+    height: 46px;
+  }
+  .campaign aside {
+    position: absolute;
+    left: 0;
+    top: 46px;
+    width: 100%;
+    padding-left: 5px;
+    height: 44px;
+    background: var(--binding);
+    border-bottom: 1px solid #bc904d;
+  }
+  .campaign .tool {
+    flex-direction: row;
+    padding-inline: 4px;
+    gap: 4px;
+    height: 40px;
+  }
+  .campaign .tool :is(i, svg) {
+    width: 25px;
+    height: 25px;
+  }
+  .campaign .turn {
+    position: absolute;
+    top: 49px;
+    right: 6px;
+    gap: 6px;
+  }
+  .campaign .turn button {
+    height: 37px;
+    font-size: 14px;
+    padding: 4px 8px;
+  }
+  .campaign .identity .binnacle {
+    width: 31px;
+  }
+}
+@media (max-width: 700px) {
+  .campaign .tool span {
+    display: none;
+  }
+  .campaign .tool {
+    min-width: clamp(32px, 10vw, 44px);
+  }
+  .campaign .resource {
+    font-size: 14px;
+    padding: 0 4px;
+  }
+  .campaign .resource em {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .campaign .resource small {
+    display: none;
+  }
+  .campaign .resource .amount {
+    flex-direction: column-reverse;
+    gap: 1px;
+  }
+}
+@media (max-width: 380px) {
+  .campaign header {
+    padding: 0 4px;
+    gap: 2px;
+  }
+  .campaign .resource {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+  .campaign .turn {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .campaign .turn button {
+    padding: 4px;
+  }
+}
+@media (min-width: 961px) {
   .campaign .turn button {
     height: 40px;
     font-weight: bold;
@@ -335,20 +581,6 @@ button.gold:enabled:hover {
     background: url(../images/cabin.webp) 2.6% 96% / 214% 214%;
     box-shadow: 0 1px 3px #1b0402;
   }
-  .maptools button {
-    font-size: 15px;
-  }
-}
-@media (max-width: 700px) {
-  .campaign .tool {
-    padding: 0;
-  }
-  .campaign .turn button {
-    gap: 4px;
-  }
-  .campaign .turn svg {
-    display: none;
-  }
 }
 #hud #controls,
 #hud .zoom,
@@ -362,12 +594,192 @@ button.supplyKey {
   border-color: #ae864f;
   color: var(--ivory);
 }
-#hud .zoom button {
-  color: #ffdfa5;
-  border-bottom: 1px solid #ba96576b;
+/* Map controls share a single corner, including when the paper chart is open. */
+#controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px;
+  border-radius: 5px;
+  box-shadow:
+    var(--bevel),
+    0 4px 12px #170a0499;
 }
-#hud .zoom button:hover {
-  background: #b46d3933;
+.navigator {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+#mini {
+  width: 186px;
+  height: 98px;
+  box-shadow: 0 0 0 1px #936634;
+  cursor: crosshair;
+}
+#controls .zoom {
+  display: grid;
+  width: 32px;
+  grid-template-rows: repeat(4, 1fr);
+}
+#controls button {
+  color: #ffdfa5;
+  padding: 0;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font: 18px var(--type);
+  line-height: 1;
+}
+#controls svg {
+  width: 16px;
+  height: 16px;
+}
+.maptools {
+  display: grid;
+  grid-template-columns: repeat(4, 46px) 30px;
+  gap: 2px;
+}
+#controls .maptools button {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: center;
+  height: 39px;
+  background: var(--binding);
+}
+#controls .maptools [data-act="foldMap"] {
+  grid-column: 5;
+  grid-row: 1 / 3;
+  height: auto;
+  grid-template-columns: auto;
+}
+.maptools span {
+  font-size: 11px;
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.maptools kbd {
+  font:
+    600 10px Inter,
+    sans-serif;
+}
+#controls button:hover {
+  filter: brightness(1.4);
+  border-color: #d6ad69;
+}
+#controls .maptools button[aria-pressed="true"] {
+  background: var(--morocco);
+  color: #fff2cb;
+  border-color: #c59456;
+  box-shadow: var(--bevel);
+}
+#controls button:focus-visible {
+  outline: 2px solid #ffe4aa;
+  outline-offset: -2px;
+}
+#controls.folded .navigator {
+  display: none;
+}
+.campaign:has(#ledger) #controls {
+  right: 302px;
+}
+@media (min-width: 1180px) {
+  .onPaper:not(:has(#ledger)) #hud .ship {
+    left: min(50%, calc(100% - 700px));
+  }
+  .campaign:has(#ledger) #controls {
+    top: calc(var(--rail-height) + 8px);
+    bottom: auto;
+  }
+}
+@media (max-width: 1179px), (max-height: 599px) {
+  #controls {
+    right: 5px;
+    top: calc(var(--rail-height) + 8px);
+    bottom: auto;
+    z-index: 4;
+  }
+  #controls.folded .maptools button[aria-pressed] {
+    display: none;
+  }
+  #controls.folded .maptools {
+    grid-template-columns: 36px;
+  }
+  #controls.folded {
+    padding: 1px;
+  }
+  #controls.folded .maptools [data-act="foldMap"] {
+    grid-column: 1;
+    grid-row: 1;
+    height: 36px;
+  }
+  #controls.folded svg {
+    width: 22px;
+    height: 22px;
+  }
+  #controls:not(.folded) .maptools {
+    grid-template-columns: repeat(4, 54px) 40px;
+  }
+  #controls .maptools button {
+    height: 44px;
+  }
+  #controls .zoom {
+    width: 40px;
+  }
+  #mini {
+    width: 220px;
+    height: 136px;
+  }
+  #controls.folded .layerLegend {
+    position: absolute;
+    right: 42px;
+    top: 0;
+    width: 225px;
+    height: 36px;
+    background: var(--rail);
+    border: 1px solid #ad834b;
+  }
+  .campaign:has(#controls:not(.folded)) .surveyNotice,
+  .campaign:has(.surveyNotice) #controls.folded .layerLegend {
+    display: none;
+  }
+}
+@media (max-height: 400px) {
+  #controls:not(.folded) #mini {
+    height: 100px;
+  }
+  #controls:not(.folded) .navigator {
+    margin-bottom: 2px;
+  }
+  #controls {
+    max-height: calc(100dvh - var(--rail-height) - 12px);
+  }
+  #controls:not(.folded) {
+    overflow: auto;
+  }
+}
+@media (max-width: 920px) {
+  .campaign:has(#ledger) #controls {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (min-width: 701px) {
+  .onPaper #hud .ship {
+    width: min(864px, 98vw);
+    bottom: 4px;
+    padding: 5px 30px 5px 10px;
+    column-gap: 8px;
+    max-height: 32dvh;
+    overflow-y: auto;
+  }
+  .onPaper #hud .ship::before {
+    display: none;
+  }
+  .onPaper #hud .ship h2 {
+    font-size: 16px;
+  }
+  .onPaper #hud .actions {
+    margin-top: 3px;
+  }
 }
 #hud #ledger {
   background: var(--binding);
@@ -473,5 +885,221 @@ button.supplyKey {
   #hud .ship .roster button:not(.member),
   .battleBar button:not(.chosen) {
     font-size: 12px;
+  }
+}
+
+/* Manual battle instruments */
+.seaState,
+.battleView {
+  position: absolute;
+  color: #ffedcb;
+  border: 1px solid #b8945e;
+  background: var(--rail);
+  border-radius: 4px;
+  box-shadow: var(--bevel);
+}
+.seaState {
+  top: 73px;
+  left: 12px;
+  padding: 7px 12px;
+  font: 14px var(--type);
+}
+.seaState span {
+  display: block;
+  font:
+    11px Inter,
+    sans-serif;
+  color: #f5d3a3;
+  margin-top: 2px;
+}
+.battleView {
+  top: calc(50% - 102px);
+  right: 12px;
+  display: grid;
+}
+.battleView button {
+  padding: 0;
+  width: 37px;
+  height: 37px;
+  color: inherit;
+  font: 21px var(--type);
+}
+.battleView svg {
+  width: 18px;
+}
+#hud .battleBar {
+  border: 1px solid #b28c58;
+  border-radius: 6px;
+  max-width: calc(100vw - 14px);
+  padding: 8px;
+  gap: 10px;
+  bottom: 30px;
+}
+#hud .orders {
+  flex: none;
+  width: min(414px, 48vw);
+}
+#hud .orders > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+#hud .orders button {
+  font: 13px var(--type);
+  padding: 0 3px;
+  min-width: 0;
+}
+#hud .orders > div:first-child button {
+  border-color: #bc985b;
+}
+#hud .boats {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+}
+#hud .boats button {
+  height: 93px;
+  min-width: 104px;
+  font: bold 14px var(--type);
+  border-radius: 4px;
+  justify-content: start;
+  padding: 7px;
+}
+#hud .boats button.chosen {
+  outline: 1px solid #ffd689;
+  outline-offset: -3px;
+}
+#hud .boats button > span:nth-child(2) {
+  display: block;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.boats em {
+  font: bold 10px var(--capitals);
+  letter-spacing: 0.45px;
+  display: block;
+  color: #ffdd95;
+  margin: 4px 0;
+  text-transform: uppercase;
+}
+.boats .delegated em {
+  color: #8de4d0;
+}
+#hud .boats small {
+  font:
+    11px Inter,
+    sans-serif;
+  letter-spacing: 0;
+  color: #efdcb9;
+}
+#hud .boats i {
+  height: 3px;
+  margin-top: 6px;
+  background: #82ddce;
+}
+#hud .battleHint {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  bottom: 7px;
+  font:
+    12px Inter,
+    sans-serif;
+}
+#batteries {
+  color: #ffdd95;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1200px) {
+  #hud .boats .hullIcon {
+    display: none;
+  }
+  #hud .battleHint span {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  #hud .orders button {
+    font-size: 12px;
+  }
+  #hud .boats button {
+    min-width: 86px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 720px) {
+  #hud .battleBar {
+    flex-direction: column;
+    width: calc(100vw - 8px);
+    padding: 5px;
+    gap: 6px;
+    bottom: 24px;
+  }
+  #hud .orders,
+  #hud .boats {
+    width: 100%;
+  }
+  #hud .boats button {
+    height: 57px;
+    flex: 1;
+    padding: 3px 6px;
+    min-width: 89px;
+  }
+  #hud .boats em {
+    margin: 1px 0;
+    font-size: 9px;
+  }
+  #hud .boats i {
+    margin-top: 2px;
+  }
+  #hud .orders button {
+    height: 31px;
+    font-size: clamp(10px, 3.1vw, 13px);
+  }
+  #hud .battleHint {
+    font-size: 10px;
+    max-width: 98vw;
+  }
+  .seaState {
+    top: 66px;
+    left: 5px;
+    padding: 5px;
+    font-size: 12px;
+  }
+  .seaState span {
+    font-size: 10px;
+  }
+  .battleView {
+    right: 4px;
+    top: 105px;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .battleView button {
+    width: 33px;
+    height: 33px;
+  }
+}
+@media (max-height: 530px) and (min-width: 721px) {
+  #hud .battleBar {
+    bottom: 3px;
+    flex-direction: row;
+    padding: 4px;
+  }
+  #hud .battleHint {
+    display: none;
+  }
+  .seaState {
+    top: 64px;
+    padding: 5px;
+  }
+  .seaState span {
+    display: none;
+  }
+  .battleView {
+    right: 5px;
+    top: 106px;
+  }
+  .battleView button {
+    height: 32px;
   }
 }

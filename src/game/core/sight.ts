@@ -44,6 +44,12 @@ function record(g: Game, i: number, tiles: Set<number>) {
     if (tiles.has(o.p)) memory.islands[o.p] = facade(o, g.turn);
   return memory;
 }
+// A public survey charts one island. It grants no vision of fleets or adjacent water.
+export function announceIsland(g: Game, o: Port, message: string) {
+  const humans = g.players.flatMap((p, i) => (p.human ? [i] : []));
+  for (const i of humans) record(g, i, new Set([o.p]));
+  journal(g, "Turn " + g.turn + " · " + message, humans);
+}
 export function passage(g: Game, v: Fleet, path: number[]) {
   if (!g.players[v.owner].human || !path.length) return;
   const tiles = new Set<number>();
@@ -71,7 +77,8 @@ export function perspective(g: Game, i: number): Game {
       // Only the two belligerents see the siege. Never save it in chart memory.
       if (o.siege?.attacker === i) port.siege = { ...o.siege };
       islands.push(port);
-    } else if (memory.islands[o.p]) islands.push(memory.islands[o.p]);
+    } else if (g.discovery?.p === o.p) islands.push(facade(o));
+    else if (memory.islands[o.p]) islands.push(memory.islands[o.p]);
   }
   // Explicit allow-list. Seeds, private journals, queued encounters and other
   // captains' supply lines must never cross the wire.
@@ -82,6 +89,8 @@ export function perspective(g: Game, i: number): Game {
     practice: g.practice,
     standings: standings(g),
     storms: g.storms,
+    discovery: g.discovery,
+    whales: g.whales?.filter((p) => tiles.has(p)),
     turn: g.turn,
     next: 0,
     resolving: false,

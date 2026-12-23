@@ -29,21 +29,27 @@ rts/
 │  │  │                      captains.ts    officers, fleet and ship naming
 │  │  │                      automation.ts  standing orders (explore, resupply)
 │  │  │                      research.ts    studies, doctrine and campaign bonuses
-│  │  ├─ combat/             tactics.ts     real-time ship battles
+│  │  ├─ combat/             tactics.ts     real-time ship battles and captain orders
+│  │  │                      waters.ts      battlefield layout, wind and local conditions
 │  │  │                      salvo.ts       Fog Salvo grid battles
 │  │  │                      reports.ts     battle reports and odds
 │  │  │                      recovery.ts    withdrawals, rescue priority, crew logs and returns
 │  │  │                      exercise.ts    practice battles with custom fleets
 │  │  ├─ diplomacy/          diplomacy.ts   treaties, truces and commercial pacts
 │  │  │                      dispatches.ts  story dispatches with delayed outcomes
-│  │  ├─ environment/        weather.ts     storms and forecasts
+│  │  ├─ environment/        weather.ts     stationary and moving storms, forecasts and damage
+│  │  │                      explorers.ts   public surveys and first-settlement rewards
+│  │  │                      whales.ts      pod migration and fishing
 │  │  └─ tsconfig.json       Type-checks game/ with neither DOM nor Node types
 │  ├─ client/                Browser only.
 │  │  ├─ main.ts             Entry point: connection, state, input and screen wiring
 │  │  ├─ net/                local.ts       in-page stand-in for the server (solo and Pages build)
 │  │  ├─ render/             map.ts         canvas sea view
+│  │  │                      shores.ts      island illustrations, wildlife and discovery marks
 │  │  │                      table.ts       captain's chart (paper map) and ledger
 │  │  │                      helm.ts        battle selection and tactical camera
+│  │  │                      battlefield.ts terrain and currents
+│  │  │                      gunnery.ts     broadside animation and impact effects
 │  │  ├─ ui/                 ui.ts          HUD, panels, shared HTML helpers, help text
 │  │  │  ├─ screens/         fleet.ts, harbor.ts, admiralty.ts, orders.ts, academy.ts (research),
 │  │  │  │                   dispatch.ts, embassy.ts (diplomacy), workshop.ts (shipyards and governors)

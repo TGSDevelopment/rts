@@ -59,11 +59,20 @@ The game opens on the table in the captain’s quarters. The chart and sea use t
 
 | Key | Action |
 | --- | --- |
+| F1 / F2 | Open the captain’s chart / sea view |
+| F3 | Toggle supply scores in place |
+| F4 | Toggle trade lanes, escorts and supply assignments |
+| F5 | Pacts — rival fleets and ports, offers and turns left on agreements |
+| F6 | Output — gold, timber and stores after upkeep per turn at your ports |
+| F7 | Power — fleet power and coastal battery strength (B), with hull and battery bars |
+| F8 | Storms — predicted eye positions by turn and risk per ship at your fleets’ current positions |
 | M | Switch between the paper chart and animated sea |
 | L | Toggle the quartermaster’s ledger |
 | O | Fit your holdings in view. Click a label to return to a fleet or port |
 | N | Select the next mobile fleet |
 | F | Open the fleet list |
+
+Use the bottom-right minimap to jump across the world. Its frame shows the current view. Fold it to keep just the shortcuts. Small screens start with a folded-map button at the upper right. Select one overlay at a time in either view. Press its key again or tap the legend to clear it. Trade lanes stay independent. **Diplomacy** opens negotiations from the Pacts overlay. An offer leaves the two sides hostile until accepted. **Find storm** cycles through the forecasts. Routine storm warnings stay visible with the overlay off. Use the buttons if your browser or keyboard reserves a function key.
 
 The ledger shows movement, hull condition, remaining stores, endurance in hexes, port income, commercial cargo, gold per delivery and escort status. A warning flags visible enemies within three hexes of a planned lane. The trade-lane button hides or restores dashed routes and escort links. Routes are projections across known geography. A convoy may detour around traffic or uncharted land.
 
@@ -82,9 +91,17 @@ The ledger shows movement, hull condition, remaining stores, endurance in hexes,
 - Set **Auto resupply** between 10% and 90% of the recipient’s capacity. At or below the threshold, a mixed fleet sends one supply ship to the nearest reachable stocked friendly port. A lone supply ship can serve another fleet. The ship spends stores, can be intercepted and plots a fresh course to the recipient each turn. It rejoins its original fleet or transfers stores to the assigned fleet while keeping a return reserve. Leave enough supplies for the trip out. Recall a detached ship from Automation.
 - **Providence** is a supply fleet. Bring it alongside a low ship and select **Supply**. The supplier keeps 10 units in reserve. Adjacent friendly ports replenish ships between turns from local stocks. The supply counter in the header totals the stocks of all your ports.
 
+## Explorers’ reports
+
+The first public survey arrives on turn 4, 5 or 6, depending on the seed. Every ten turns from then on, explorers look for a different unclaimed island outside current sight, at least eight hexes from any settlement. They favor locations that several factions can reach. A survey reveals one island to all captains. Nearby water and rival fleets stay under the usual fog of war.
+
+Select the report or open **Ledger → Explorers’ report** to find the red star. The first captain to establish an outpost there during the eight-turn window gets the reported find. Bring 120 gold, 35 timber and 10 crew, and keep one move in reserve. The last listed turn counts. A pay chest holds 240 gold, a wreck holds 120 gold and 70 timber, and a smuggler’s cache holds 180 gold and 35 timber. Every ship in the founding fleet records the landfall in **Analytics**. If nobody arrives in time, the island stays charted and open to settlement.
+
+Whale pods follow fish through the archipelago. The ledger lists pods in sight. Finish on their hex or beside them to net up to eight stores per fleet before the pods move. Neither the fleet nor the pod can be inside an active storm. Multiple pods never stack.
+
 ## Weather watch
 
-Check **Ledger → Weather** for storm locations, active turns, radius and the number of your fleets and trade routes in each area. Select a forecast to center the chart. A dashed boundary gives one turn of warning. The solid blue area is active for three turns. All captains receive the same forecasts, including across unexplored water.
+Check **Ledger → Weather** for storm locations, active turns, radius and the number of your fleets and trade routes in each area. Select a forecast to center the chart. A dashed boundary gives one turn of warning. The solid blue area is active for three turns. Some storms remain stationary. Others advance two hexes between active turns. Amber dashed hexes mark the incoming edge, and the stamp shows the next center and turn. Check both the current and incoming areas before ending a voyage. All captains receive the same forecasts, including across unexplored water.
 
 Sailing into, within or out of a storm costs two movement points per hex. A fleet with only one move left can still sail one hex. Automated orders and escorted trade follow the same rule. Food costs depend on distance sailed.
 
@@ -267,7 +284,14 @@ Naval arsenals speed construction, military garrisons speed training and fortres
 
 ## Islands and coastal defenses
 
-New maps have roughly 130 islands across 4,480 hexes. The starting coves have matching opportunities. Farther out, randomly positioned islands sit at least five hexes apart. Ironwood forests produce 5 extra timber, fruit groves 12 extra stores and silver veins 14 extra gold per turn before efficiency. Barrier reefs add 8 shore damage and 12 battery strength. Older saves retain their existing islands and receive basic batteries at occupied ports.
+New maps have roughly 130 islands across 4,480 hexes. The starting coves have matching opportunities. Farther out, random islands keep four, five or six hexes apart depending on map density. Ironwood forests produce 5 extra timber, fruit groves 12 extra stores and silver veins 14 extra gold per turn before efficiency. Barrier reefs add 8 shore damage and 12 battery strength. Older saves retain their existing islands and receive basic batteries at occupied ports.
+
+| New shore | Advantage |
+| --- | --- |
+| Basalt spires | See two hexes farther from port |
+| Mangrove delta | Gain 3 timber and 6 stores per turn before efficiency |
+| Careening bay | Repair 6 additional hull per docked ship each turn |
+| Salt flats | Gain 8 gold and 6 stores per turn before efficiency |
 
 Open **Defenses** to develop three branches. Each tier counts toward port level. Outposts support tiers I and II. Bases support tier III.
 
@@ -315,7 +339,7 @@ The title screen keeps the last 24 completed campaigns in this browser, separate
 
 ## Battle simulator
 
-Select **Battle simulator** on the title screen. Assemble one to five ships on each side, assign a flag captain and choose crew experience. For manual battles, set a wind direction and use fog to reduce both sides’ firing range by 35%. Choose manual, Fog Salvo or fast resolution. Practice runs locally and never occupies a save slot. After the report, play a rematch or return to the title screen.
+Select **Battle simulator** on the title screen. Assemble one to five ships on each side, assign a flag captain and choose crew experience. Under **Conditions · Manual battles**, choose open water, coral shoals, mist banks, a tidal race or a random encounter. Set the wind direction or add fog across the entire battlefield. Choose manual, Fog Salvo or fast resolution. Practice runs locally and never occupies a save slot. After the report, play a rematch or return to the title screen.
 
 ## Battles
 
@@ -326,6 +350,12 @@ Click an enemy within reach while your ship has enough movement to sail alongsid
 The smaller fleet has fewer exposed squares, fires first and gets three search flares instead of two. Equal fleets give the attacker the first turn. Fire twice each turn, or three times while at least three ships survive. A flare spends one shot to count unhit sections in a 3 × 3 area. That count falls as you land hits. On phones, use **My fleet** to check incoming fire. In multiplayer the clock allows 60 seconds for deployment and 35 seconds per turn. The crew takes over missed orders. Solo play has no timer on the grid.
 
 Manual combat is a real-time overhead fleet battle. Each side brings the surviving ships in its campaign fleet. Orders go to the server and can only control your own ships. A captain wins by disabling the opposition or retaining a greater percentage of its starting hull after 150 seconds. Repairs can restore this score up to 100%. Ties favor the defender. Winning ships keep their damage.
+
+The first ship flies your flag and starts selected. Your other captains **Guard** it, intercepting nearby threats and returning to station. **Engage** lets a captain chase and switch targets independently. A direct course, pursuit or stop order takes the helm back for the selected ships. Captains leave ammunition, repairs and full sail to you. A pursuit order also releases hold fire.
+
+Select one ship and choose **Take flag** to make it your flagship for this battle. The former flagship becomes a guard. If the flagship falls, its guards switch to Engage. Raise a new flag and give Guard orders to regroup.
+
+The chart measures 1,920 × 1,120. Wind, approach and local conditions vary by encounter. Storms bring mist and nearby reefs make shoals more likely. A ship in mist loses 35% of its firing range. Shallows slow heavy ships more than scouts. Tidal arrows show the fastest heading. Sailing against them costs speed.
 
 ### Withdrawal and rescue
 
@@ -341,17 +371,19 @@ Manual combat is a real-time overhead fleet battle. Each side brings the survivi
 | Drag a selection box or Shift-click | Select several ships |
 | A or S | Select all or stop the group |
 | Ctrl + 1–9, then 1–9 | Store and recall a group |
-| Right-click open water | Sail in the chosen formation |
+| G or E | Guard the flagship or engage independently |
+| F or O | Find and select your flagship or fit the whole battle on screen |
+| Click or tap open water | Sail in the chosen formation |
 | Right-drag from a destination | Set the final heading for a broadside |
 | Shift-right-click water | Queue up to 12 waypoints |
-| Right-click an enemy ship | Pursue, turn broadside and focus fire |
-| Scroll, middle-drag | Zoom and pan |
+| Click or tap an enemy ship | Pursue, turn broadside and focus fire |
+| Scroll or pinch, middle-drag or two-finger drag | Zoom and pan |
 | Hold fire | Toggle automatic gunnery |
 | Full sail | Brief speed boost with a 14-second cooldown |
 | Chain shot | Toggle reduced hull damage in exchange for tearing sails and slowing turns |
 | Repair | Restore rigging and up to 30 hull once per ship, or 55 with Carpenters |
 
-Try sending two ships in column across the enemy’s stern and routing a scout around the opposite flank. Follow the wind arrow for speed and allow space to turn. The guns on each side reload independently. Green arcs are ready, amber arcs are loading and friendly hulls block shots. Close the range for full damage. A stern rake deals twice the usual damage and a bow rake 1.4 times damage. Ships lead moving targets, so a timely course change can dodge a volley.
+Try sending two ships in column across the enemy’s stern and routing a scout around the opposite flank. Follow the wind arrow for speed and allow space to turn. The guns on each side reload independently. Select a ship and hover over an enemy to check range, firing angle and obstructions. Green arcs are ready, amber arcs are loading and friendly hulls block shots. Close the range for full damage. A stern rake deals twice the usual damage and a bow rake 1.4 times damage. Ships lead moving targets, so a timely course change can dodge a volley.
 
 A fast win earns 75 gold, 15 supplies and 20 XP. A manual or Fog Salvo win earns 150 gold, 35 supplies and 40 XP. Additional faction bonuses apply. Every 20 XP adds one power up to a bonus of 12. Each ship still afloat on the winning side gains the full XP reward.
 

@@ -2,6 +2,12 @@
 
 Created with the built-in imagegen tool.
 
+## public/images/shores.webp
+
+The four shore types share a transparent 1254 × 1254 atlas, encoded at WebP quality 93. Sea view uses the full colors. The chart uses the same silhouettes with a sepia wash.
+
+Use case: stylized-concept. Square transparent game sprite atlas. EXACTLY FOUR ISOLATED CARIBBEAN ISLANDS arranged as a regular 2x2 grid, each centered in its own quadrant with 8% transparent clear margin around each island, generous transparent gutters. Top down aerial, looking down from 60 degrees, each island silhouette is about twice as wide as tall. Finely detailed painterly realistic grand strategy environment art, cinematic gouache, natural earthy colors, late afternoon sunlight from upper left casting deep shadows. Irregular coastlines, tiny warm sand beaches, a little pale turquoise shallows, white foamy surf fading to transparent. No large water borders, no backdrop. Trees tiny compared to islands. TOP LEFT a high rocky island with three dramatic dark basalt needle mountains rising like jagged teeth from sheer cliffs, sparse greenery. TOP RIGHT a rambling mangrove swamp with bright emerald trees separated by sinuous jade river channels between muddy sandbars. BOTTOM LEFT a horseshoe-shaped island with a smooth sandy lagoon ringed with coconut palms and warm sandstone ledges, cove facing viewer, a small stranded wooden shipwreck on the white beach. BOTTOM RIGHT an arid coral island, pink and white crusted salt evaporation pools around a glowing rose salt lake ringed with white salt deposits, copper rock and sparse shrubs. Make the four island silhouettes clearly different and legible in miniature. NO settlements, no people, no ships at sea. No cartoon, no game icons or frames, no borders, no text or sky. Fully transparent background outside all four islands.
+
 ## The captain’s desk
 
 These images are local WebP conversions. The materials and painted controls use the same four quadrants in `public/css/cabin.css` and `public/css/folio.css`. The title pennant and instruments retain their transparent backgrounds. Parchment is sampled from the center of the existing captain’s map (`desk.png`).

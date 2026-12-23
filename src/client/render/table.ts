@@ -1,4 +1,13 @@
-import { phase, warning } from "../../game/environment/weather.js";
+import { type Layer, layerMark, accord } from "./layers.js";
+import { catchSize } from "../../game/environment/whales.js";
+import { chartIsland } from "./shores.js";
+import { report } from "../../game/environment/explorers.js";
+import {
+  phase,
+  warning,
+  course,
+  nextEye,
+} from "../../game/environment/weather.js";
 
 import { site, tradeGold, charters } from "../../game/islands/strategy.js";
 import { rankSuffix } from "../../game/fleet/refit.js";
@@ -32,16 +41,23 @@ import { peaceful, dividend } from "../../game/diplomacy/diplomacy.js";
 import { commerce } from "../../game/fleet/research.js";
 import { network } from "../../game/islands/production.js";
 
+export const compactMap = matchMedia(
+  "(max-width: 1179px), (max-height: 599px)",
+);
 export const table = {
-  supply: false,
+  folded:
+    compactMap.matches || localStorage.getItem("blackwake-mini") === "folded",
+  layer: "" as Layer,
+  lastStorm: -1,
   active: localStorage.getItem("blackwake-map") !== "sea",
   ledger: false,
   showLanes: true,
 };
+export const railHeight = () => (innerWidth <= 960 ? 90 : 60);
 export function deskBounds() {
   const w = innerWidth,
     h = innerHeight,
-    top = w <= 700 ? 96 : 117;
+    top = railHeight();
   // Leave the instruments outside the clipping frame. On narrow screens crop
   // the two wooden margins to give the paper most of the available width.
   const width = w <= 700 ? w * 1.23 : w;
@@ -195,7 +211,8 @@ export function portMark(
       c.strokeRect(x - 6, y - 6, 12, 12);
     } else vignette(c, k, x, y, 16);
   } else {
-    vignette(c, k, x, y - 8 * z, size);
+    if (!chartIsland(c, o, { x, y: y - 8 * z }, 115 * z))
+      vignette(c, k, x, y - 8 * z, size);
     if (o.level) {
       // A pennant above the island stays clear of adjacent fleet labels.
       c.save();
@@ -244,8 +261,8 @@ export function portMark(
               : o.owner === i
                 ? o.stock + " stores"
                 : base
-                  ? "Enemy base"
-                  : "Enemy outpost",
+                  ? "Naval base"
+                  : "Outpost",
           x,
           y + size * 0.3 + (o.level ? 30 : 21),
           "500 11px Inter",
@@ -316,6 +333,14 @@ export function overviewHit(x: number, y: number) {
       x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h,
   )?.p;
 }
+function overviewTitle(g: Game, i: number, v: Port | Fleet) {
+  const mark = layerMark(table.layer, g, i, v);
+  if (mark) return mark.label + " · " + v.name;
+  if ("members" in v) return v.members.length + " · " + v.name + rankSuffix(v);
+  return (
+    "Lv " + rank(v) + " · " + v.name + (v.owner === i ? " · " + v.stock : "")
+  );
+}
 export function overviewLabels(
   c: CanvasRenderingContext2D,
   g: Game,
@@ -337,10 +362,7 @@ export function overviewLabels(
     if (!insidePaper(x, y)) continue;
     const ours = v.owner === i,
       color = ours ? teal : red;
-    const id =
-      "members" in v
-        ? v.members.length + " · " + v.name + rankSuffix(v)
-        : "Lv " + rank(v) + " · " + v.name + (ours ? " · " + v.stock : "");
+    const id = overviewTitle(g, i, v);
     c.font = "bold 12px Georgia";
     const w = c.measureText(id).width + 12,
       h = 20;
@@ -469,20 +491,39 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
     "<h2>Quartermaster</h2>" +
     '<div class="quarterTools">' +
     button("admiralty", "Admiralty") +
-    button("supplyMap", "Supply map", table.supply ? "chosen" : "") +
+    button(
+      "supplyMap",
+      "Supply map",
+      table.layer === "supplyLayer" ? "chosen" : "",
+    ) +
     "</div>" +
+    (g.discovery
+      ? "<h3>Explorers’ report · select to locate</h3>" +
+        entry(
+          "locate-" + g.discovery.p,
+          land(g, g.discovery.p)!.name,
+          report(g),
+          "Send a scout or warship",
+          true,
+        )
+      : "") +
     ((g.storms?.length ?? 0)
       ? "<h3>Weather · select to locate</h3>" +
         g
           .storms!.map((b) => {
-            const exposed = ships.filter((s) => dist(s.p, b.p) <= b.radius);
+            const next = nextEye(g, b);
+            const atRisk = (p: number) =>
+              dist(p, b.p) <= b.radius ||
+              (next !== undefined && dist(p, next) <= b.radius);
+            const exposed = ships.filter((s) => atRisk(s.p));
             const routesAtRisk = routes.filter((s) =>
-              lane(g, s).some((p) => dist(p, b.p) <= b.radius),
+              lane(g, s).some(atRisk),
             ).length;
             return entry(
               "weather-" + b.p,
               phase(g, b) + " · " + (col(b.p) + 1) + ", " + (row(b.p) + 1),
-              "Turns " +
+              course(g, b) +
+                " · Turns " +
                 b.starts +
                 "–" +
                 b.ends +
@@ -493,7 +534,7 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
                 " fleets · " +
                 routesAtRisk +
                 " routes",
-              "2 moves per hex · 40% risk · 10% in shelter",
+              "Now or next turn · 40% risk · 10% in shelter",
               exposed.length > 0 || routesAtRisk > 0,
             );
           })
@@ -600,6 +641,21 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
     "</h3>" +
     (risks.join("") ||
       "<p>No active routes. Select a merchant beside a port to start trading.</p>") +
+    ((g.whales?.length ?? 0) > 0
+      ? "<h3>Whales in sight</h3>" +
+        g
+          .whales!.map((p) =>
+            entry(
+              "locate-" + p,
+              "Pod · " + (col(p) + 1) + ", " + (row(p) + 1),
+              "Fish within one hex for up to " +
+                catchSize +
+                " stores at turn end.",
+              "Calm water only",
+            ),
+          )
+          .join("")
+      : "") +
     "<h3>Contacts &nbsp; " +
     enemies.length +
     "</h3>" +
@@ -620,36 +676,93 @@ export function logistics(g: Game, i: number, selected?: Fleet) {
     "</section>"
   );
 }
-export function tools() {
-  return (
-    '<div class="maptools">' +
-    button(
-      "chart",
-      icon("compass") + "<span>Chart</span>",
-      table.active ? "chosen" : "",
-      "Captain’s chart (M)",
-    ) +
-    button(
-      "sea",
-      icon("fleet") + "<span>Sea</span>",
-      !table.active ? "chosen" : "",
-      "Sea view (M)",
-    ) +
-    button(
-      "ledger",
-      icon("log") + "<span>Ledger</span>",
-      table.ledger ? "chosen" : "",
-      "Quartermaster (L)",
-    ) +
-    button(
+function legend(g: Game, i: number) {
+  const layer = table.layer;
+  if (!layer) return "";
+  const entries = {
+    supplyLayer: "<span>Supply</span><b>0</b><i></i><b>100</b> · × Siege",
+    pactLayer: accord(g, i),
+    outputLayer: "Per turn · Gold / Timber / Net stores",
+    powerLayer: "Fleet power · B = battery",
+    weatherLayer: g.storms?.length ? "Risk per ship" : "Calm seas",
+  };
+  const locate =
+    layer === "weatherLayer" && g.storms?.length
+      ? button("nextStorm", "Find storm", "", "Center next storm")
+      : layer === "pactLayer"
+        ? button("diplomacy", "Diplomacy", "", "Manage treaties")
+        : "";
+  return `<div class="layerLegend"><button class="mapKey ${layer === "supplyLayer" ? "supplyKey" : ""}" data-act="clearLayer" aria-label="Close map overlay" title="Close map overlay">${entries[layer]}${layer === "supplyLayer" ? "" : " ×"}</button>${locate}</div>`;
+}
+export function tools(g: Game, i: number) {
+  const keys = [
+    ["chart", "compass", "Chart", "Captain’s chart", table.active],
+    ["sea", "fleet", "Sea", "Sea view", !table.active],
+    [
+      "supplyLayer",
+      "food",
+      "Supply",
+      "Supply scores at friendly ports",
+      table.layer === "supplyLayer",
+    ],
+    [
       "lanes",
-      icon("routes"),
-      table.showLanes ? "chosen" : "",
-      "Toggle trade lanes and supply assignments",
-    ) +
-    button("overview", icon("target"), "", "Fit all holdings") +
-    "</div>"
-  );
+      "routes",
+      "Lanes",
+      "Trade lanes, escorts and supply assignments",
+      table.showLanes,
+    ],
+    [
+      "pactLayer",
+      "multi",
+      "Pacts",
+      "Diplomacy and treaty duration",
+      table.layer === "pactLayer",
+    ],
+    [
+      "outputLayer",
+      "bars",
+      "Output",
+      "Production at your ports per turn",
+      table.layer === "outputLayer",
+    ],
+    [
+      "powerLayer",
+      "sword",
+      "Power",
+      "Fleet power and coastal batteries",
+      table.layer === "powerLayer",
+    ],
+    [
+      "weatherLayer",
+      "storm",
+      "Storms",
+      "Storm tracks and risk per ship",
+      table.layer === "weatherLayer",
+    ],
+  ] as const;
+  const label = table.folded ? "Show minimap" : "Fold minimap";
+  const modes = keys
+    .map(([act, mark, name, title, on], j) => {
+      const key = "F" + (j + 1);
+      return `<button data-act="${act}" aria-keyshortcuts="${key}" aria-label="${title}" aria-pressed="${on}" title="${title} (${key})">${icon(mark)}<span>${name}</span><kbd>${key}</kbd></button>`;
+    })
+    .join("");
+  return `<section id="controls" class="${table.folded ? "folded" : ""}" aria-label="Map controls">
+    <div class="navigator" id="navigator">
+      <canvas id="mini" aria-label="Minimap" title="Click to navigate" width="420" height="218"></canvas>
+      <div class="zoom">
+        ${button("overview", icon("fit"), "plain", "Fit all holdings (O)")}
+        ${button("home", icon("target"), "plain", "Center selection")}
+        ${button("in", "+", "plain", "Zoom in")}
+        ${button("out", "−", "plain", "Zoom out")}
+      </div>
+    </div>
+    ${legend(g, i)}
+    <div class="maptools" role="group" aria-label="Views and overlays">${modes}
+      <button data-act="foldMap" aria-controls="navigator" aria-expanded="${!table.folded}" aria-label="${label}" title="${label}">${icon(table.folded ? "map" : "close")}</button>
+    </div>
+  </section>`;
 }
 export function extent(g: Game, i: number) {
   const places = [...ports(g, i), ...fleet(g, i)].map((v) => v.p);

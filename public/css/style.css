@@ -213,14 +213,6 @@ nav {
 .dismiss {
   padding: 5px;
 }
-aside {
-  position: absolute;
-  top: 92px;
-  left: 28px;
-  background: var(--ink);
-  border: 1px solid var(--rule);
-  padding: 0 4px;
-}
 .tool {
   padding: 11px 14px;
   gap: 8px;
@@ -309,60 +301,10 @@ article,
   font-size: 12px;
   flex: 1;
 }
-#controls {
-  position: absolute;
-  bottom: 90px;
-  right: 28px;
-  padding: 5px;
-}
-.zoom {
-  position: absolute;
-  left: -43px;
-  bottom: 0;
-  flex-direction: column;
-  background: var(--ink);
-  border: 1px solid var(--rule);
-}
-.zoom button {
-  font:
-    22px Georgia,
-    serif;
-  width: 32px;
-  height: 35px;
-}
-.zoom svg {
-  width: 16px;
-}
-#mini {
-  display: block;
-  width: 216px;
-  height: 112px;
-  cursor: crosshair;
-}
-.turn {
-  position: absolute;
-  bottom: 25px;
-  right: 28px;
-  height: 58px;
-  width: 228px;
-  justify-content: space-between;
-  padding: 5px 5px 5px 16px;
-  font:
-    18px Georgia,
-    serif;
-}
 .gold {
   font:
     17px Georgia,
     serif;
-}
-.turn button {
-  height: 46px;
-  padding: 0 16px;
-  gap: 15px;
-}
-.turn svg {
-  width: 16px;
 }
 #hud .guidance,
 .battleHint {
@@ -1119,18 +1061,6 @@ details .data {
     left: 12px;
     bottom: 12px;
   }
-  .turn,
-  #controls {
-    transform: scale(0.83);
-    transform-origin: bottom right;
-    right: 12px;
-  }
-  .turn {
-    bottom: 12px;
-  }
-  #controls {
-    bottom: 68px;
-  }
 }
 @media (max-width: 700px), (max-height: 550px) {
   header {
@@ -1159,55 +1089,10 @@ details .data {
   .multiplayer {
     padding: 5px;
   }
-  aside {
-    top: 63px;
-    gap: 4px;
-    left: 7px;
-  }
-  .tool {
-    padding: 9px;
-  }
-  .tool span {
-    display: none;
-  }
-  #mini {
-    display: none;
-  }
-  .zoom {
-    bottom: auto;
-    top: 0;
-  }
-  #controls {
-    bottom: auto;
-    top: 63px;
-    right: 2px;
-    padding: 0;
-    border: 0;
-  }
   .ship {
     transform: scale(0.67);
     left: 7px;
     bottom: 8px;
-  }
-  .turn {
-    display: grid;
-    gap: 4px;
-    padding: 7px;
-    width: auto;
-    height: auto;
-    text-align: center;
-    right: 6px;
-    bottom: 8px;
-  }
-  .turn button {
-    min-width: 0;
-    font-size: 15px;
-    gap: 0;
-    padding: 8px;
-    height: 40px;
-  }
-  .turn svg {
-    display: none;
   }
   .battleHead {
     font-size: 14px;
@@ -1245,75 +1130,6 @@ details .data {
   .battleHead {
     font-size: 12px;
   }
-}
-.campaign header {
-  height: 68px;
-  background: var(--ink);
-}
-.campaign aside,
-.maptools {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  height: 49px;
-  top: 68px;
-  border: 0;
-  margin: 0;
-  background: transparent;
-  padding: 0;
-}
-.campaign aside {
-  left: 0;
-  padding-left: 19px;
-  right: 0;
-  background: var(--ink);
-  border-bottom: 1px solid var(--rule);
-}
-.maptools {
-  left: 50%;
-  transform: translateX(-50%);
-  gap: 3px;
-}
-.maptools button {
-  font-size: 13px;
-  color: var(--muted);
-  gap: 7px;
-  padding: 7px 12px;
-  background: transparent;
-  border-color: transparent;
-}
-.maptools button.chosen,
-.maptools button:hover {
-  color: var(--emphasis);
-  background: #ceba881a;
-  border-color: var(--rule);
-}
-.maptools svg {
-  width: 17px;
-  height: 17px;
-}
-.campaign .turn {
-  top: 68px;
-  bottom: auto;
-  right: 20px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  height: 49px;
-  font-size: 17px;
-  gap: 14px;
-  width: auto;
-}
-.campaign .turn button {
-  height: 35px;
-  font-size: 16px;
-}
-.campaign .turn,
-.campaign #controls {
-  transform: none;
-}
-.campaign .turn {
-  display: flex;
 }
 .onPaper .ship {
   left: 50%;
@@ -1367,21 +1183,6 @@ details .data {
   grid-column: 1/-1;
   margin: 8px 0 0;
 }
-.onPaper #mini {
-  display: none;
-}
-.onPaper #controls {
-  right: 25px;
-  top: 48%;
-  bottom: auto;
-  padding: 0;
-  border: 0;
-}
-.onPaper #controls .zoom {
-  top: 0;
-  bottom: auto;
-  left: -35px;
-}
 .onPaper .guidance {
   bottom: 90px;
   color: #452c16;
@@ -1396,7 +1197,7 @@ details .data {
 #ledger {
   position: absolute;
   right: 0;
-  top: 117px;
+  top: var(--rail-height);
   bottom: 0;
   width: 292px;
   overflow: auto;
@@ -1460,9 +1261,6 @@ details .data {
   background: var(--ink);
   padding: 10px;
 }
-.campaign:has(#ledger) #controls {
-  right: 310px;
-}
 .campaign:has(#ledger) .ship {
   max-width: calc(100vw - 295px);
 }
@@ -1471,24 +1269,7 @@ details .data {
   left: calc(50% - 145px);
 }
 #toast {
-  top: 121px;
-}
-@media (max-width: 1150px) {
-  .campaign aside {
-    padding-left: 10px;
-  }
-  .campaign .tool {
-    padding: 10px;
-  }
-  .campaign .tool span {
-    display: none;
-  }
-  .maptools button {
-    padding: 6px 9px;
-  }
-  .campaign .turn {
-    right: 8px;
-  }
+  top: calc(var(--rail-height, 117px) + 4px);
 }
 @media (max-width: 920px) {
   .campaign:has(#ledger) .ship {
@@ -1504,52 +1285,8 @@ details .data {
   .onPaper .ship > small {
     font-size: 8px;
   }
-  .maptools button span {
-    display: none;
-  }
-  .maptools {
-    left: 46%;
-  }
-  .campaign .turn {
-    gap: 8px;
-    padding: 0;
-  }
-  .campaign .turn button {
-    padding: 0 10px;
-  }
 }
 @media (max-width: 700px) {
-  .campaign header {
-    height: 51px;
-  }
-  .campaign aside,
-  .maptools,
-  .campaign .turn {
-    top: 51px;
-    height: 45px;
-  }
-  .campaign aside {
-    gap: 0;
-    padding: 0 2px;
-  }
-  .campaign .tool {
-    padding: 6px;
-  }
-  .maptools {
-    left: 48%;
-    gap: 0;
-  }
-  .maptools button {
-    padding: 6px;
-  }
-  .campaign .turn span {
-    display: none;
-  }
-  .campaign .turn button {
-    font-size: 14px;
-    padding: 0 7px;
-    height: 32px;
-  }
   .onPaper .ship {
     width: 96%;
     padding: 11px 15px;
@@ -1569,35 +1306,8 @@ details .data {
     grid-column: 2;
     margin-right: 15px;
   }
-  .onPaper #controls,
-  .campaign #controls {
-    right: 0;
-    top: 115px;
-  }
-  .campaign #controls .zoom {
-    left: -35px;
-  }
   #ledger {
-    top: 96px;
     width: min(94vw, 300px);
-  }
-  .campaign:has(#ledger) #controls {
-    display: none;
-  }
-  #toast {
-    top: 100px;
-  }
-}
-@media (max-width: 405px) {
-  .maptools {
-    left: 49%;
-  }
-  .maptools button,
-  .campaign .tool {
-    padding: 5px;
-  }
-  .maptools button[data-act="lanes"] {
-    display: none;
   }
 }
 .onPaper #hud .guidance {
@@ -1637,11 +1347,6 @@ details .data {
 }
 .overview .guidance em {
   display: inline;
-}
-@media (max-width: 830px) {
-  .campaign:has(#ledger) .maptools {
-    z-index: 2;
-  }
 }
 /* The same four inventory marks follow their amounts, even on narrow screens. */
 .cost,
@@ -2157,15 +1862,6 @@ details .data {
   }
 }
 @media (max-width: 420px) {
-  .resource {
-    padding: 0 3px;
-  }
-  .resource small {
-    display: none;
-  }
-  .resource .amount {
-    flex-direction: column-reverse;
-  }
   .tabs button {
     font-size: 11px;
   }
@@ -5089,7 +4785,8 @@ article.salvo.setup {
 .quarterTools,
 .commandTools,
 .commandQueues,
-.supplyKey {
+.layerLegend,
+.mapKey {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -5098,19 +4795,22 @@ article.salvo.setup {
   flex: 1;
   font-size: 12px;
 }
-button.supplyKey {
-  position: absolute;
-  top: 125px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 11px;
-  gap: 8px;
-  font-size: 12px;
-  background: var(--ink);
-  z-index: 3;
+.layerLegend {
+  gap: 2px;
+}
+#controls .layerLegend button {
+  flex: 1;
+  gap: 4px;
+  font: 12px var(--type);
+  height: 31px;
+}
+#controls .layerLegend button:not(.mapKey) {
+  color: #ffecbd;
+  background: var(--morocco);
+  border-color: #bd9158;
 }
 .supplyKey i {
-  width: 75px;
+  width: 66px;
   height: 6px;
   background: linear-gradient(
     90deg,
@@ -6631,35 +6331,9 @@ article .commandHead {
   }
 }
 @media (max-width: 700px) {
-  .campaign .tool,
-  .campaign .maptools button {
-    width: clamp(28px, 8.6vw, 42px);
-    height: 42px;
-    padding: 0;
-  }
-  .campaign aside {
-    padding-left: 0;
-  }
-  .campaign .maptools {
-    left: min(35.5vw, 178px);
-    transform: none;
-  }
-  .campaign .turn {
-    right: 4px;
-  }
-  .campaign .turn button {
-    min-height: 38px;
-  }
   .campaign header nav > button {
     min-width: 32px;
     min-height: 40px;
-  }
-  .campaign #controls .zoom {
-    left: -40px;
-  }
-  .campaign #controls .zoom button {
-    width: 38px;
-    height: 40px;
   }
   .campaign:not(.onPaper) .ship {
     transform: none;
@@ -6703,10 +6377,6 @@ article .commandHead {
   }
 }
 @media (max-height: 550px) and (min-width: 701px) {
-  .campaign #controls {
-    top: 122px;
-    bottom: auto;
-  }
   .campaign:not(.onPaper) .ship {
     transform: none;
     width: min(350px, 44vw);
@@ -6727,12 +6397,6 @@ article .commandHead {
   }
 }
 @media (max-width: 360px) {
-  .campaign header {
-    padding-inline: 4px;
-  }
-  .campaign .turn button {
-    padding-inline: 5px;
-  }
   .campaign .ship .summary {
     font-size: 12px;
     gap: 4px;

@@ -145,7 +145,10 @@ export function buildCost(i: number, kinds: Kind[]) {
   );
 }
 export const portSight = (o: Port) =>
-  (o.level === 2 ? 4 : 3) + level(o, "lighthouse") + coastalLevel(o, "signal");
+  (o.level === 2 ? 4 : 3) +
+  level(o, "lighthouse") +
+  coastalLevel(o, "signal") +
+  (o.site === "spires" ? 2 : 0);
 // Outposts can build one level of each improvement. Bases can reach three.
 export const maxLevel = (o: Port) => (o.level === 2 ? 3 : 1);
 export const workCost = (o: Port, k: Work) => {
@@ -205,7 +208,9 @@ export const housing = (o: Port) =>
   30 + 40 * o.level + 30 * level(o, "cottages");
 // Hands needed to work the port at full capacity.
 export const labor = (o: Port) => 15 + 20 * o.level;
-export const repairRate = (drydock: number) => 4 + 8 * drydock;
+const repairRate = (drydock: number) => 4 + 8 * drydock;
+export const dockRepair = (o: Port) =>
+  repairRate(level(o, "drydock")) + (o.site === "lagoon" ? 6 : 0);
 export const repairCost = (o: Port) => {
   const cut = 1 - 0.2 * level(o, "drydock");
   return { gold: Math.round(40 * cut), wood: Math.round(12 * cut) };
@@ -305,6 +310,10 @@ export function yields(o: Port) {
   if (o.site === "silver") parts.gold.push([site(o).name, 14]);
   if (o.site === "timber") parts.wood.push([site(o).name, 5]);
   if (o.site === "orchard") parts.food.push([site(o).name, 12]);
+  if (o.site === "salt") parts.gold.push([site(o).name, 8]);
+  if (o.site === "mangrove") parts.wood.push([site(o).name, 3]);
+  if (o.site === "mangrove" || o.site === "salt")
+    parts.food.push([site(o).name, 6]);
   if (o.owner === 2 && o.level === 2) parts.wood.push(["Faction bonus", 2]);
   return {
     eff,
@@ -316,14 +325,22 @@ export function yields(o: Port) {
   };
 }
 
+export function portIncome(o: Port) {
+  const y = yields(o);
+  return {
+    gold: o.siege ? 0 : y.gold,
+    wood: o.siege ? 0 : y.wood,
+    food: y.food - y.upkeep,
+  };
+}
 export function income(g: Game, i: number) {
   return ports(g, i).reduce(
     (n, o) => {
-      const y = yields(o);
+      const y = portIncome(o);
       return {
-        gold: n.gold + (o.siege ? 0 : y.gold),
-        wood: n.wood + (o.siege ? 0 : y.wood),
-        food: n.food + y.food - y.upkeep,
+        gold: n.gold + y.gold,
+        wood: n.wood + y.wood,
+        food: n.food + y.food,
       };
     },
     { gold: 0, wood: 0, food: 0 },
@@ -370,9 +387,9 @@ export function season(g: Game) {
     const docks = openPorts(g, s.owner).filter((o) => dist(s.p, o.p) === 1);
     if (!docks.length) continue;
     const dock = docks.reduce((a, b) =>
-      level(b, "drydock") > level(a, "drydock") ? b : a,
+      dockRepair(b) > dockRepair(a) ? b : a,
     );
-    const rate = repairRate(level(dock, "drydock"));
+    const rate = dockRepair(dock);
     let mended = 0;
     for (const h of s.members) {
       const next = Math.min(maxHull(h), h.hp + rate + extraRepairs(h));

@@ -1,5 +1,7 @@
 import {
   type Game,
+  besieging,
+  land,
   type Port,
   type Kind,
   fleet,
@@ -32,6 +34,44 @@ export function rivalry(g: Game) {
       goal === "empire" || goal === "score" || goal === "navy" ? 16 : 8,
     merchants: goal === "trade" ? 3 : 1,
   };
+}
+
+// Commit a single fast ship to a public report. Keep the rest of the navy
+// on its existing duties and leave enough food for the voyage.
+export function expedition(g: Game, i: number) {
+  const d = g.discovery;
+  const pl = g.players[i];
+  if (!d || pl.gold < 120 || pl.wood < 35 || pl.crew < 10) return;
+  const delay = { easy: 2, normal: 1, hard: 0 }[
+    g.rules?.difficulty ?? "normal"
+  ];
+  if (g.turn < d.announced + delay) return;
+  const island = land(g, d.p);
+  if (!island || island.owner >= 0) return;
+  const candidates = fleet(g, i)
+    .filter(
+      (s) =>
+        s.mp &&
+        !s.escort &&
+        !s.route &&
+        !besieging(g, s) &&
+        !has(s, "trade") &&
+        !has(s, "supply"),
+    )
+    .map((s) => {
+      const { speed, burn } = stats(s);
+      const distance = dist(s.p, d.p);
+      return {
+        s,
+        distance,
+        turns: Math.ceil(distance / speed),
+        provisioned: s.food >= (distance - 1) * burn,
+      };
+    })
+    .filter((v) => v.provisioned && v.turns <= d.until - g.turn + 1)
+    .sort((a, b) => a.turns - b.turns || a.distance - b.distance);
+  const ship = candidates.at(0)?.s;
+  return ship && { ship, island };
 }
 
 // Use the same queues, ship costs, available berths and settler floor as human players.

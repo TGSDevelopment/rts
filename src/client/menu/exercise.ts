@@ -64,6 +64,18 @@ export function exerciseMenu(form: Record<string, string>) {
      ["fog", "Fog · −35% range"],
    ],
    "clear",
+ )}
+ ${select(
+   "waters",
+   "Waters",
+   [
+     ["random", "Uncharted"],
+     ["open", "Open sea"],
+     ["shoal", "Coral shoals"],
+     ["mist", "Mist banks"],
+     ["current", "Tidal race"],
+   ],
+   "random",
  )}</details>
  <button class="gold wide">Battle stations</button></form>`;
 }

@@ -10,6 +10,7 @@ import { battery, tradeGold } from "../../../src/game/islands/strategy.js";
 import {
   captureCrew,
   portSight,
+  dockRepair,
   yields,
   rank,
 } from "../../../src/game/islands/colony.js";
@@ -26,6 +27,29 @@ const game = () => create(8, [0, 1, 2, 3]);
 function end(g: Game) {
   for (let i = 0; i < 4; i++) order(g, i, { type: "end" });
 }
+
+test("new island sites keep their sight, fishing, salt and repair advantages after settlement", () => {
+  const g = game();
+  const o = g.ports[0];
+  const base = yields(o);
+  for (const key of ["spires", "lagoon", "mangrove", "salt"])
+    assert.ok(g.ports.some((p) => p.site === key));
+  o.site = "spires";
+  assert.equal(portSight(o), 6);
+  o.site = "salt";
+  assert.equal(yields(o).gold, base.gold + 8);
+  assert.equal(yields(o).food, base.food + 6);
+  o.site = "mangrove";
+  assert.equal(yields(o).wood, base.wood + 3);
+  assert.equal(yields(o).food, base.food + 6);
+  o.site = "lagoon";
+  assert.equal(dockRepair(o), 10);
+  const h = g.ships[3].members[0];
+  h.hp = 10;
+  g.storms = [];
+  end(g);
+  assert.equal(h.hp, 20);
+});
 
 test("new shores have distinct yields and a weaker, upgradeable garrison", () => {
   const g = game(),

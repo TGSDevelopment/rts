@@ -6,6 +6,8 @@ import {
   reconcile,
 } from "../fleet/automation.js";
 import { setTraining, trainFleets } from "../fleet/training.js";
+import { seedPods, fish, migrate } from "../environment/whales.js";
+import { discoveries, collectFind } from "../environment/explorers.js";
 import { forecast, weatherDamage } from "../environment/weather.js";
 import { commandRegistry } from "../fleet/captains.js";
 
@@ -82,6 +84,7 @@ import {
   vessel,
   tradeLane,
 } from "./world.js";
+import { conditions } from "../combat/waters.js";
 import { deploy, command, simulate } from "../combat/tactics.js";
 import {
   captureCrew,
@@ -115,7 +118,7 @@ import {
   dividend,
   expire,
 } from "../diplomacy/diplomacy.js";
-import { rivalry, equipRival, aidRival } from "../ai/rivals.js";
+import { rivalry, equipRival, aidRival, expedition } from "../ai/rivals.js";
 import {
   closeBooks,
   purchase,
@@ -154,10 +157,14 @@ export function create(seed: number, humans: number[], custom?: unknown) {
     p.crew = Math.floor(p.crew * factor);
   }
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
+  seedPods(g);
   forecast(g);
   return g;
 }
 export function upgradeSave(g: Game) {
+  seedPods(g);
+  // Save files from before delegated orders keep their existing manual courses.
+  for (const u of g.duel?.live?.units ?? []) u.flagship ??= u.slot === 0;
   for (const o of g.ports) if (o.owner >= 0) settle(o, g.turn);
   const recovering = g.players.flatMap(
     (p) => p.recovery?.map((r) => r.fleet) ?? [],
@@ -356,6 +363,7 @@ function claim(g: Game, s: Fleet, o: Port) {
       advance(s, "colony", o.p);
     s.mp = 0;
     log(g, factions[s.owner].name + " founded " + o.name + ".", s.owner);
+    collectFind(g, s, o);
     checkWin(g);
     return;
   }
@@ -955,6 +963,10 @@ function bot(g: Game, i: number) {
         orchard: "farms",
         reef: "fortress",
         cove: "arsenal",
+        spires: "fortress",
+        salt: "market",
+        mangrove: "timber",
+        lagoon: "arsenal",
       } as const
     )[unassigned.site ?? "cove"];
     unassigned.redesigned = g.turn;
@@ -989,6 +1001,7 @@ function bot(g: Game, i: number) {
     spend(g, i, c.gold, c.wood);
     o.works![k] = level(o, k) + 1;
   }
+  const race = expedition(g, i);
   for (const s of fleet(g, i)) {
     if (
       !s.mp ||
@@ -1019,6 +1032,10 @@ function bot(g: Game, i: number) {
       continue;
     }
     const clear = visible(g, i);
+    const prize =
+      race?.ship === s && g.discovery && bases.length < policy.settlements
+        ? race.island
+        : undefined;
     const enemy = nearest(
       g.ships.filter(
         (v) =>
@@ -1030,9 +1047,10 @@ function bot(g: Game, i: number) {
     );
     // Once expansion stops, patrol instead of waiting forever off a neutral island.
     const island =
-      bases.length < policy.settlements
+      prize ??
+      (bases.length < policy.settlements
         ? nearest(g.ports.filter((o) => o.owner < 0 && clear.has(o.p)))
-        : undefined;
+        : undefined);
     const home = nearest([...bases]);
     const reserve = home
       ? Math.max(
@@ -1044,6 +1062,7 @@ function bot(g: Game, i: number) {
     // Raiders can start across the ocean from home. If the return trip
     // is impossible, look for a local foothold instead of stranding them.
     const resupply =
+      (!prize || dist(prize.p, s.p) > s.mp) &&
       home &&
       dist(home.p, s.p) - 1 <= Math.floor(s.food / stats(s).burn) &&
       s.food < stats(s).burn * reserve;
@@ -1070,7 +1089,7 @@ function bot(g: Game, i: number) {
     );
     // Don't abandon a clear landing to chase a distant sighting.
     const hunting =
-      enemy && dist(enemy.p, s.p) <= (invasion ? 3 : policy.pursuit);
+      !prize && enemy && dist(enemy.p, s.p) <= (invasion ? 3 : policy.pursuit);
     const relieving =
       rescue &&
       dist(rescue.p, s.p) <= stats(s).speed * 2 &&
@@ -1081,7 +1100,7 @@ function bot(g: Game, i: number) {
         ? home
         : hunting
           ? enemy
-          : (invasion ?? island);
+          : (prize ?? invasion ?? island);
     if (!target) {
       // Explore different sectors without reading uncharted island positions.
       const sector = s.id + Math.floor(g.turn / 8);
@@ -1101,7 +1120,7 @@ function bot(g: Game, i: number) {
       continue;
     }
     let best: number[] = [];
-    for (const [p, path] of paths(g, s))
+    for (const [p, path] of paths(g, s, canMove(s), prize ? clear : undefined))
       if (dist(p, target.p) < dist(best.at(-1) ?? s.p, target.p)) best = path;
     move(g, s, best);
     if (!s.mp || dist(target.p, s.p) !== 1 || resupply || relieving) continue;
@@ -1115,7 +1134,7 @@ function bot(g: Game, i: number) {
     } else if (
       island &&
       !hunting &&
-      g.turn % policy.expansion === 0 &&
+      (prize || g.turn % policy.expansion === 0) &&
       pl.gold >= 120 &&
       pl.wood >= 35 &&
       pl.crew >= 10 &&
@@ -1174,6 +1193,7 @@ function nextEncounter(g: Game) {
   }
   trainFleets(g);
   weatherDamage(g);
+  fish(g);
   // Preserve end-of-turn values before new supplies and dockyard repairs.
   for (const s of g.ships) {
     if (!g.players[s.owner].human) continue;
@@ -1198,6 +1218,8 @@ function nextEncounter(g: Game) {
   for (const o of g.ports)
     if (o.governor) govern(g, o, (msg) => log(g, msg, o.owner));
   forecast(g);
+  migrate(g);
+  discoveries(g);
   g.players.forEach((_, i) => dispatchTurn(g, i));
   // A fleet which used its last move can launch with the new turn's allowance.
   for (const s of [...g.ships])
@@ -1311,10 +1333,7 @@ function duelOrder(g: Game, i: number, a: Order) {
     }
     requireRule(a.type === "manual");
     d.live = deploy(d.ids.map((id) => vessel(g, id)!));
-    if (g.practice) {
-      d.live.wind = g.practice.wind ?? d.live.wind;
-      d.live.fog = g.practice.fog;
-    }
+    conditions(g, d.live);
     return;
   }
   command(d.live, side, a);
