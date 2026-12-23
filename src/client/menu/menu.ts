@@ -1,5 +1,6 @@
 // Title screen shown on a tab's first load and from the in-game menu.
 // It never talks to the server itself: every choice ends in launch(message, host).
+import { navyHistory } from "../ui/widgets/logbook.js";
 import { hall, honors } from "./honors.js";
 import { exerciseMenu, refreshExercise } from "./exercise.js";
 import { soundSettings } from "../audio/audio.js";
@@ -426,7 +427,7 @@ function draw() {
         factions
           .map(
             (f, j) =>
-              `<button class="pick" data-menu="solo-${j}">${pennant(j)}<span>${f.name}<small>${f.perk}. Sails from ${f.home}.</small></span></button>`,
+              `<div class="flagChoice"><button class="pick" data-menu="solo-${j}">${pennant(j)}<span>${f.name}<small>${f.perk}. Sails from ${f.home}.</small></span></button>${navyHistory(j)}</div>`,
           )
           .join("") +
         "</div>";

@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 source = "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/"
 samples = Path(".preview/ensemble")
-dest = Path("public/audio/music")
+dest = Path(".preview/legacy-score")
 library = {
     "flute": ("Woodwinds/Flute/susvib/LDFlute_susvib_{}_v1_1.wav", "C3 E3 A3 C4 E4 A4 C5"),
     "fiddle": ("Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_{}_p.wav", "G3 A3 C4 E4 G4 A4 C5 E5"),

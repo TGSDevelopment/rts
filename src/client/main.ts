@@ -1,6 +1,20 @@
+import {
+  navyList,
+  navyEditor,
+  editNavy,
+  type NavyDraft,
+} from "./ui/screens/navies.js";
+import { navyOf, groupName } from "../game/fleet/navies.js";
+import { type Admiral } from "../game/fleet/captains.js";
+import { initLogbook } from "./ui/widgets/logbook.js";
 import { record, result, summary as finalStats } from "./menu/honors.js";
 import { playCues, liveCues, campaignCues, sound } from "./audio/effects.js";
-import { initSound, battleMusic, soundSettings } from "./audio/audio.js";
+import {
+  initSound,
+  battleMusic,
+  shoreSound,
+  soundSettings,
+} from "./audio/audio.js";
 import { whaleNote } from "./render/shores.js";
 import { course, incoming, phase } from "../game/environment/weather.js";
 import {
@@ -145,6 +159,7 @@ type State = {
   seats: ({ name: string; online: boolean } | null)[];
 };
 const el = (id: string) => document.getElementById(id)!;
+let navyDraft: NavyDraft;
 let foldedSurvey: number | undefined;
 let state: State,
   g: Game,
@@ -358,7 +373,8 @@ function connect(first?: object) {
     state = data;
     i = state.seat;
     g = data.game;
-    battleMusic(!!g?.duel);
+    const duel = g?.duel;
+    battleMusic(!!(duel?.live || duel?.salvo));
     if (previous && g) playCues(campaignCues(previous, g, i));
     if (g && previous && modal === "island" && draft.launching) {
       const port = land(g, target);
@@ -421,6 +437,7 @@ function connect(first?: object) {
       if (s) focus(s.p);
     }
     if (!g) {
+      shoreSound(0);
       modal = "lobby";
       render();
       return;
@@ -746,6 +763,16 @@ function panel() {
         }
         break;
       }
+      case "navies":
+        title = "Navy groups";
+        wide = true;
+        body = navyList(g, i);
+        break;
+      case "editNavy":
+        title = "Navy group orders";
+        wide = true;
+        body = navyEditor(g, i, navyDraft);
+        break;
       case "fleet":
         title = "Your fleets";
         body =
@@ -764,12 +791,16 @@ function panel() {
                   v.food +
                   " supplies" +
                   (v.training ? " · Training" : "") +
+                  (v.navy ? " · " + navyOf(g, v)?.name : "") +
                   "</small>",
                 button("find-" + v.id, v.mp + " moves " + icon("target")),
               ),
             )
             .join("") || hint("Build ships at a friendly port.");
-        body += recoveryList(g, i);
+        body =
+          button("navies", "Navy groups & admirals", "wide") +
+          body +
+          recoveryList(g, i);
         break;
       case "research":
         wide = true;
@@ -1507,6 +1538,38 @@ document.addEventListener("click", (e) => {
       focusStorm(g, num);
       render();
       break;
+    case "postCaptain":
+      shipId = num;
+      inspector = inspect("command");
+      show("manage");
+      break;
+    case "editNavy":
+      navyDraft = editNavy(g, i, num);
+      show(act, num);
+      break;
+    case "navyMember":
+      if (navyDraft.units.includes(num))
+        navyDraft.units = navyDraft.units.filter((id) => id !== num);
+      else navyDraft.units.push(num);
+      panel();
+      break;
+    case "navyFlag":
+      navyDraft.admiral = n === "none" ? undefined : (n as Admiral);
+      panel();
+      break;
+    case "saveNavy":
+      try {
+        const name = groupName(g, i, input("navyName"), navyDraft.id);
+        send("navy", { ...navyDraft, name });
+        show("navies");
+      } catch (error) {
+        toast((error as Error).message);
+      }
+      break;
+    case "disbandNavy":
+      send(act, { id: num });
+      show("navies");
+      break;
     case "renameFleet":
     case "renameShip":
     case "captain": {
@@ -2008,8 +2071,13 @@ canvas.onwheel = (e) => {
 };
 window.onkeydown = (e) => {
   if (e.target instanceof HTMLInputElement && e.target.closest(".registry")) {
-    if (e.key === "Enter" && !e.isComposing)
-      (e.target.nextElementSibling as HTMLButtonElement)?.click();
+    if (e.key === "Enter" && !e.isComposing) {
+      if (e.target.id === "navyName")
+        document
+          .querySelector<HTMLButtonElement>('[data-act="saveNavy"]')
+          ?.click();
+      else (e.target.nextElementSibling as HTMLButtonElement)?.click();
+    }
     if (e.key === "Escape") e.target.blur();
     return;
   }
@@ -2202,6 +2270,7 @@ function launch(msg: Record<string, unknown>, address: string) {
 }
 function toMainMenu() {
   drill = undefined;
+  shoreSound(0);
   battleMusic(false);
   if (socket) {
     socket.onclose = null;
@@ -2213,6 +2282,7 @@ function toMainMenu() {
   openMenu();
 }
 // A tab's first visit opens the title screen. Reloading the tab resumes its seat.
+initLogbook();
 initSound();
 document.addEventListener("change", (event) => {
   if (

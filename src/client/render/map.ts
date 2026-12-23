@@ -1,3 +1,5 @@
+import { shoreSound } from "../audio/audio.js";
+import { beachMix } from "../audio/sea.js";
 import { shoreArt, shoreIndex, coastRects, sightings } from "./shores.js";
 import { incoming, course, nextEye } from "../../game/environment/weather.js";
 import { rankSuffix } from "../../game/fleet/refit.js";
@@ -872,6 +874,15 @@ function background(g: Game, i: number, selection: number, t: number) {
         portMark(ctx, o, a, z, i);
     }
 }
+function coastalSound(g: Game) {
+  if (camera.zoom <= 0.85) return shoreSound(0);
+  let closest = Infinity;
+  for (const port of g.ports) {
+    const pos = world(port.p);
+    closest = Math.min(closest, Math.hypot(camera.x - pos.x, camera.y - pos.y));
+  }
+  shoreSound(beachMix(camera.zoom, closest));
+}
 export function draw(
   g: Game,
   i: number,
@@ -913,6 +924,7 @@ export function draw(
   lastFrame = t;
   frameKey = key + ":" + hover;
   if (dirty) {
+    coastalSound(g);
     cachedGame = g;
     cacheKey = key;
     if (backdrop.width !== canvas.width || backdrop.height !== canvas.height) {

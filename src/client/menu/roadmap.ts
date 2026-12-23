@@ -236,9 +236,9 @@ export const entries: Entry[] = [
     status: "unearthed",
     date: "2026-12-22",
     summary:
-      "Set sail to The Black Nag and Greensleeves, with instrumental arrangements of Drunken Sailor and Blow the Man Down between them.",
+      "The original soundtrack paired The Black Nag and Greensleeves with instrumental arrangements of Drunken Sailor and Blow the Man Down.",
     notes: [
-      "When battle begins, the crew strikes up Guns off the Narrows, an original combat score.",
+      "Guns off the Narrows was the first original combat score.",
       "Listen for the rush of water under the bow, hammers at the shipyard and a chime when a refit is complete.",
       "Adjust music and effects separately in Settings or open Audio settings during a campaign. Set either slider to zero to mute it.",
     ],
@@ -474,6 +474,45 @@ export const entries: Entry[] = [
     ],
   },
   {
+    id: "sea-music",
+    title: "Music between the waves",
+    status: "unearthed",
+    date: "2026-12-23",
+    summary:
+      "Listen for gulls over open water and the wash of surf as you close in on an island.",
+    notes: [
+      "Deep Soundings, The Privateer, Lantern Watch and The Western Passage drift in and out as you sail. Use Next track to bring the music back early.",
+      "To Leeward takes over in manual and Fog Salvo battles. The sea gets quieter to make room for the guns.",
+      "Mix sea ambience, music and effects separately under Settings or Audio settings.",
+    ],
+  },
+  {
+    id: "history",
+    title: "Captains and their ships",
+    status: "unearthed",
+    date: "2026-12-23",
+    summary:
+      "Follow the brass ! to read about the people and vessels behind your fleet.",
+    notes: [
+      "Read six accounts of Royal Navy service in the ship register, from a rescue in Plymouth Sound to an open boat voyage across the Pacific.",
+      "Browse all six designs from the shipyard or the faction list. Compare how each navy might use the same hull in Blackwake.",
+      "Open a source for further reading, or close the page to return to your orders.",
+    ],
+  },
+  {
+    id: "navies",
+    title: "Navy groups and admirals",
+    status: "unearthed",
+    date: "2026-12-23",
+    summary:
+      "Give several fleets a shared admiral while keeping each captain at the helm.",
+    notes: [
+      "Open Fleets and choose Navy groups & admirals. Each fleet needs at least one captain.",
+      "Preview power, speed and stores for every fleet before choosing a commander. Each admiral brings a benefit and a cost to every ship.",
+      "A fleet that retreats with its captain keeps its place through repairs.",
+    ],
+  },
+  {
     id: "online-play",
     title: "Online matches",
     status: "buried",
@@ -533,6 +572,9 @@ export function archive(filter: Filter = "all", query = "") {
 }
 const symbols: Record<string, string> = {
   soundtrack: "music",
+  "sea-music": "music",
+  history: "fleet",
+  navies: "fleet",
   storms: "storm",
   "wild-shores": "compass",
   officers: "crown",

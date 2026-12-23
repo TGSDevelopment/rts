@@ -1,3 +1,4 @@
+import { syncNavies } from "./navies.js";
 import { peaceful } from "../diplomacy/diplomacy.js";
 import {
   type Fleet,
@@ -128,7 +129,8 @@ export function dispatch(g: Game, s: Fleet, move: Move) {
     return;
   }
   const hull = s.members[slot],
-    dock = dockPath(g, s, hull);
+    independent = { ...hull, admiral: undefined },
+    dock = dockPath(g, s, independent);
   if (!dock) {
     s.autoNote = "No stocked harbor in range";
     return;
@@ -137,7 +139,7 @@ export function dispatch(g: Game, s: Fleet, move: Move) {
     s.autoNote = "Refilling at " + dock.port.name;
     return;
   }
-  const burn = stats({ members: [hull] }).burn;
+  const burn = stats({ members: [independent] }).burn;
   s.members.splice(slot, 1);
   const food = Math.max(dock.path.length * burn, s.food - stats(s).cap);
   s.food -= food;
@@ -147,7 +149,7 @@ export function dispatch(g: Game, s: Fleet, move: Move) {
     name: s.name + " · Tender",
     p: s.p,
     members: [hull],
-    mp: Math.min(s.mp, stats({ members: [hull] }).speed),
+    mp: Math.min(s.mp, stats({ members: [independent] }).speed),
     food,
     steps: 0,
     trail: [],
@@ -155,6 +157,7 @@ export function dispatch(g: Game, s: Fleet, move: Move) {
     autoNote: "Heading to " + dock.port.name,
   };
   g.ships.push(tender);
+  syncNavies(g, s.owner);
   move(g, tender, [dock.path[0]]);
   s.autoNote = "Tender sent to " + dock.port.name;
 }
@@ -222,8 +225,9 @@ function runShuttle(g: Game, s: Fleet, move: Move) {
       0,
       s.members[0],
     );
-    target.mp = Math.min(target.mp, s.mp, stats(target).speed);
     g.ships = g.ships.filter((v) => v !== s);
+    syncNavies(g, s.owner);
+    target.mp = Math.min(target.mp, s.mp, stats(target).speed);
   } else {
     const home = dockPath(g, s, s.members[0], false);
     const reserve = home ? Math.max(10, home.path.length * k.burn) : s.food;

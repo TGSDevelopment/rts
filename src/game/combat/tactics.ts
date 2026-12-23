@@ -30,6 +30,7 @@ export function deploy(fleets: Fleet[]): Arena {
       kind: h.kind,
       name: h.name,
       captain: h.captain,
+      admiral: h.admiral,
       hp: h.hp,
       xp: h.xp,
       tech: h.tech,

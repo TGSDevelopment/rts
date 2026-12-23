@@ -9,6 +9,7 @@ import { setTraining, trainFleets } from "../fleet/training.js";
 import { seedPods, fish, migrate } from "../environment/whales.js";
 import { discoveries, collectFind } from "../environment/explorers.js";
 import { forecast, weatherDamage } from "../environment/weather.js";
+import { navyOrder, syncNavies } from "../fleet/navies.js";
 import { commandRegistry } from "../fleet/captains.js";
 
 import { startSalvo, playSalvo } from "../combat/salvo.js";
@@ -186,6 +187,7 @@ export function upgradeSave(g: Game) {
       g.duel.deadline = Date.now() + 45000;
     }
   }
+  g.players.forEach((_, owner) => syncNavies(g, owner));
 }
 function organize(g: Game, s: Fleet, a: Order) {
   const port = openPorts(g, s.owner).find((o) => dist(o.p, s.p) === 1);
@@ -243,6 +245,7 @@ function organize(g: Game, s: Fleet, a: Order) {
     const [member] = s.members.splice(index, 1);
     const other = launch(g, s.owner, berth, member.kind);
     other.members = [member];
+    syncNavies(g, s.owner);
     other.mp = Math.min(s.mp, stats(other).speed);
     other.food = Math.round((s.food * capacity(member)) / cap);
     s.food -= other.food;
@@ -277,8 +280,9 @@ function organize(g: Game, s: Fleet, a: Order) {
     }
     s.members.push(...other.members);
     s.food += other.food;
-    s.mp = Math.min(s.mp, other.mp, stats(s).speed);
     g.ships = g.ships.filter((v) => v !== other);
+    syncNavies(g, s.owner);
+    s.mp = Math.min(s.mp, other.mp, stats(s).speed);
     return;
   }
   requireRule(s.members.length < LIMIT, "Five ships per fleet.");
@@ -550,6 +554,7 @@ export function order(g: Game, i: number, a: Order) {
     return;
   }
   requireRule(!p.done, "Waiting for the other captains.");
+  if (a.type === "navy" || a.type === "disbandNavy") return navyOrder(g, i, a);
   const o = land(g, a.id!),
     s = vessel(g, a.id),
     t = vessel(g, a.target),
@@ -692,6 +697,7 @@ export function order(g: Game, i: number, a: Order) {
   requireRule(s && s.owner === i, "Select your ship.");
   if (["renameFleet", "renameShip", "captain"].includes(a.type)) {
     commandRegistry(g, s, a);
+    if (a.type === "captain") syncNavies(g, i);
     s.mp = Math.min(s.mp, stats(s).speed);
     return;
   }
@@ -1253,6 +1259,8 @@ function award(g: Game, w: Fleet, l: Fleet, manual: boolean) {
   }
   cancel(g, l);
   g.ships = g.ships.filter((s) => s.id !== l.id);
+  syncNavies(g, w.owner);
+  syncNavies(g, l.owner);
   reconcile(g);
   const title =
       w.name +

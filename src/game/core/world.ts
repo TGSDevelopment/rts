@@ -1,4 +1,4 @@
-import { bonus, type Officer } from "../fleet/captains.js";
+import { bonus, flag, type Admiral, type Officer } from "../fleet/captains.js";
 import type { BattleReport, OddsPoint } from "../combat/reports.js";
 import type {
   Coast,
@@ -107,6 +107,7 @@ export const specs = {
 export type Kind = keyof typeof specs;
 export type Pos = { x: number; y: number };
 export type Hull = {
+  admiral?: Admiral;
   name?: string;
   captain?: Officer;
   kind: Kind;
@@ -123,6 +124,7 @@ export type Service = {
     turn: number;
     opponent: string;
     captain?: Officer;
+    admiral?: Admiral;
     hp: number;
     fate: "Victory" | "Retreated" | "Rescued";
     damage: number;
@@ -161,6 +163,7 @@ export function sample(s: Fleet, turn: number): FleetSample {
 export const LIMIT = 5;
 export const hull = (kind: Kind): Hull => ({ kind, hp: specs[kind].hp, xp: 0 });
 export type Fleet = {
+  navy?: number;
   id: number;
   p: number;
   owner: number;
@@ -266,7 +269,9 @@ export type Port = {
   drafted?: number;
   history?: Census[];
 };
+export type Navy = { id: number; name: string; admiral?: Admiral };
 export type Player = {
+  navies?: Navy[];
   recovery?: { fleet: Fleet; ready: number }[];
   accounts?: import("../islands/economy.js").Accounts;
   dispatch?: import("../diplomacy/dispatches.js").Dispatch;
@@ -377,6 +382,7 @@ export type Game = {
   result?: { title: string; detail: string; id: number; audience?: number[] };
 };
 export type Order = {
+  admiral?: Admiral;
   course?: Course;
   study?: import("../fleet/research.js").Study;
   doctrine?: import("../fleet/research.js").Doctrine;
@@ -448,7 +454,10 @@ export const relief = (g: Game, o: Port) =>
 export const fleet = (g: Game, i: number) =>
   g.ships.filter((s) => s.owner === i);
 export const consumption = (h: Hull) =>
-  Math.max(1, specs[h.kind].burn + effect(h, "ration") - bonus(h).ration);
+  Math.max(
+    1,
+    specs[h.kind].burn + effect(h, "ration") - bonus(h).ration - flag(h).ration,
+  );
 export function stats(s: Pick<Fleet, "members">) {
   const t = {
     hp: 0,
@@ -475,7 +484,7 @@ export function stats(s: Pick<Fleet, "members">) {
 export const maxHull = (h: Hull) => specs[h.kind].hp + effect(h, "hull");
 export const capacity = (h: Hull) => specs[h.kind].cap + effect(h, "stores");
 export const campaignSpeed = (h: Hull) =>
-  specs[h.kind].speed + effect(h, "move") + bonus(h).speed;
+  specs[h.kind].speed + effect(h, "move") + bonus(h).speed + flag(h).speed;
 export const reach = (h: Hull) =>
   (h.kind === "line"
     ? 375
@@ -510,6 +519,7 @@ export const volley = (h: Hull, bonus = 1) =>
 export const power = (h: Hull) =>
   specs[h.kind].power +
   bonus(h).power +
+  flag(h).power +
   effect(h, "power") +
   Math.min(12, Math.floor(h.xp / 20));
 export const has = (s: Fleet, k: Kind) => s.members.some((h) => h.kind === k);

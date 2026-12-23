@@ -66,6 +66,7 @@ function remember(h: Hull, r: ShipOutcome, turn: number, opponent: string) {
     turn,
     opponent,
     captain: h.captain,
+    admiral: h.admiral,
     hp: r.end,
     fate: r.recovery ?? "Victory",
     damage: r.damage,
@@ -87,6 +88,8 @@ function recover(g: Game, s: Fleet, members: Hull[], won: boolean) {
     food: 0,
   };
   if (!won) {
+    // A retreat preserves the fleet's command. A salvage detachment is independent.
+    fleet.navy = s.navy;
     fleet.history = s.history;
     fleet.honors = s.honors;
     fleet.voyage = s.voyage;

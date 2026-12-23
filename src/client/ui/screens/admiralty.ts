@@ -1,4 +1,4 @@
-import { officers } from "../../../game/fleet/captains.js";
+import { admirals, officers } from "../../../game/fleet/captains.js";
 import {
   type Game,
   type Port,
@@ -27,7 +27,7 @@ import {
   type ShipOutcome,
 } from "../../../game/combat/reports.js";
 import { amount, cost } from "../widgets/resources.js";
-import { miniature } from "./harbor.js";
+import { miniature } from "../widgets/logbook.js";
 
 export function scene(n: number) {
   return `<div class="seascape" aria-hidden="true"><div style="background-position:${(n % 2) * 100}% ${Math.floor(n / 2) * 50}%"></div></div>`;
@@ -169,7 +169,7 @@ export function debrief(r: BattleReport, i: number) {
        shots = ships.reduce((a, h) => a + h.shots, 0),
        hits = ships.reduce((a, h) => a + h.hits, 0);
      const lost = ships.filter((h) => !h.recovery && !(victor && h.end)).length;
-     return `<section><small>${factions[side.owner].name} · ${j === mine ? "You" : "Opponent"}</small><h2>${side.name}</h2>
+     return `<section><small>${factions[side.owner].name} · ${j === mine ? "You" : "Opponent"}${side.admiral ? " · Adm. " + admirals[side.admiral].name : ""}</small><h2>${side.name}</h2>
  <div class="readings">${metric("Ships lost", lost + " / " + ships.length)}${metric(
    "Hull left",
    ships.reduce((n, h) => n + h.end, 0),
