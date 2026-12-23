@@ -20,6 +20,7 @@ import { bombardment } from "../../game/fleet/research.js";
 import { budget, ironFor, powderFor } from "../../game/islands/economy.js";
 import { workshop, roles } from "./screens/workshop.js";
 import {
+  capitalLimit,
   capacity as queueLimit,
   estimate,
   hullWork,
@@ -202,7 +203,7 @@ export function header(g: Game, i: number, name: string, code: string) {
     '<header><button data-act="factions" title="' +
     esc(name) +
     '" class="identity">' +
-    rose +
+    '<i class="binnacle" aria-hidden="true"></i>' +
     "<span><b>Blackwake</b><small>" +
     factions[i].name +
     '</small></span></button><div class="riches">' +
@@ -221,8 +222,7 @@ export function header(g: Game, i: number, name: string, code: string) {
       .map((k, j) =>
         button(
           k,
-          icon(k) +
-            "<span>" +
+          '<i aria-hidden="true"></i><span>' +
             ["Fleets", "Ports", "Trade", "Log"][j] +
             "</span>",
           k === "log" && p.dispatch && !p.dispatch.funded
@@ -305,8 +305,10 @@ export function shipCard(g: Game, i: number, s: Fleet) {
     actions.push(
       button(
         "automation",
-        "Automation" + (s.shuttle || s.explore || s.restock ? " · On" : ""),
-        s.shuttle || s.explore || s.restock ? "chosen" : "",
+        s.training
+          ? "Training · On"
+          : "Automation" + (s.shuttle || s.explore || s.restock ? " · On" : ""),
+        s.training || s.shuttle || s.explore || s.restock ? "chosen" : "",
       ),
     );
   if (camp)
@@ -329,13 +331,13 @@ export function shipCard(g: Game, i: number, s: Fleet) {
       );
     if (dock && s.food < k.cap)
       actions.push(button("refuel-" + dock.p, "Resupply"));
-    if (has(s, "trade") && !s.route && !s.escort)
+    if (has(s, "trade") && !s.route && !s.escort && !s.training)
       actions.push(button("route", "Set trade route"));
     if (has(s, "supply"))
       for (const v of fleet(g, i))
         if (dist(s.p, v.p) === 1 && v.food < stats(v).cap)
           actions.push(button("transfer-" + v.id, "Supply " + v.name));
-    if (!s.route && !s.escort && warship(s)) {
+    if (!s.route && !s.escort && !s.training && warship(s)) {
       for (const v of fleet(g, i))
         if (v.route && guard(g, v) === v && dist(s.p, v.p) === 1)
           actions.push(button("escort-" + v.id, "Escort " + v.name));
@@ -498,7 +500,12 @@ function organize(g: Game, i: number, s: Fleet) {
             ? " · " + ironFor(g.players[i], [kind]) + " iron"
             : "") +
           "</small>",
-        button("commission-" + kind, cost(buildCost(i, [kind]), g.players[i])),
+        capitalLimit(g, i, [kind])
+          ? "Already committed"
+          : button(
+              "commission-" + kind,
+              cost(buildCost(i, [kind]), g.players[i]),
+            ),
       );
     }
   }
@@ -1228,13 +1235,13 @@ export const help = `
 <h3>Names and captains</h3><p>Choose Overview → Captains. Rename the fleet or the selected ship. Each player can post each historical Royal Navy officer to one ship. Orders follow that hull when it changes fleets. Relieve an officer to make them available again.</p>
 <h3>Fleet campaigns</h3><p>Open Overview and choose Campaigns at port. Complete an objective and return to a friendly harbor to claim resources or ship experience. Each fleet can earn each honor once. Review recent battle reports in the captain’s log.</p>
 <h3>Fleets</h3><p>Use Overview to inspect each hull, Analytics to compare performance and Organize to commission, merge or detach ships beside a friendly port. Up to five sail together at the slowest ship’s speed minus one per additional ship, down to one move. All consume stores. Detaching splits supplies by hold capacity.</p>
-<h3>Tech tree</h3><p>Choose a ship, then a fitting in Gunnery, Sailing, Hull or Logistics. Dock at a friendly port and end assignments before installing. Tier II choices are permanent. Tier III requires a naval base. Each fitting raises the ship’s rank by one. The fleet displays its highest rank. New speed applies to campaign movement next turn. Resupply to fill expanded holds.</p><h3>Supply lines</h3>
+<h3>Tech tree</h3><p>Each design has its own fittings. Use Automation → Train fleet for 2 XP per idle turn up to 40. Winning earns 20 or 40 XP. Installing never spends XP. Dock at a friendly port and end assignments before installing. Every fork is permanent. Tiers III–VI require a naval base. Ships of the line are limited to one per navy. Each fitting raises the ship’s rank by one. The fleet displays its highest rank. New speed applies to campaign movement next turn. Resupply to fill expanded holds.</p><h3>Supply lines</h3>
 <p>Each hex costs supplies. Scouts use 1, merchants and supply ships 2, brigs 3, frigates 5 and ships of the line 8. Adjacent ports refill holds each turn. Move a supply ship beside a depleted vessel and choose Supply. It keeps 10 in reserve.</p>
 <h3>Automation</h3><p>Open Automation on a free fleet. Exploration spends remaining moves at turn end, keeping a route home and pausing near enemies. Set a stores threshold to dispatch a supply ship to a stocked friendly harbor. It can be intercepted and tracks the fleet as it moves. A lone supply ship can serve another fleet.</p>
 <h3>Protect trade</h3>
 <p>At a port, select a merchant and set a route to another port. It shuttles supplies and earns gold each leg. Select a neighboring warship to escort it. An escort takes attacks first and can slow the convoy.</p>
 <h3>Battle</h3>
-<p>With movement and provisions, click an enemy within reach. Either captain can choose manual combat. Drag a box or Shift-click ships to select. Right-click water to sail, Shift-right-click to queue waypoints or right-click a target to pursue. Choose a formation before moving. Right-drag from a destination to set the final heading. Ships fire automatically through their side arcs. Cross an enemy’s stern for maximum damage. A selects all, S stops, Ctrl + 1–9 saves groups. Scroll or pinch to zoom; middle-drag or two-finger drag to pan. Watch the wind arrow and keep friendly ships out of the line of fire. Each side reloads independently. Toggle Chain shot to damage sails at the cost of hull damage. Repair restores sails too. Highest percentage of starting hull wins after 150 seconds. Ties favor the defender. Each 20 XP adds 1 power, up to 12.</p>
+<p>With movement and provisions, click an enemy within reach. Withdraw before fighting to concede and save the fleet. Defeated survivors and rescued ships return two turns later at an open friendly berth. Keep a port and sail with support. Adjacent fleets each tow one disabled vessel, or two with a supply ship. Without a port, losses are permanent. Either captain can choose manual combat. Drag a box or Shift-click ships to select. Right-click water to sail, Shift-right-click to queue waypoints or right-click a target to pursue. Choose a formation before moving. Right-drag from a destination to set the final heading. Ships fire automatically through their side arcs. Cross an enemy’s stern for maximum damage. A selects all, S stops, Ctrl + 1–9 saves groups. Scroll or pinch to zoom; middle-drag or two-finger drag to pan. Watch the wind arrow and keep friendly ships out of the line of fire. Each side reloads independently. Toggle Chain shot to damage sails at the cost of hull damage. Repair restores sails too. Highest percentage of starting hull wins after 150 seconds. Ties favor the defender. Each 20 XP adds 1 power, up to 12.</p>
 <h3>Fog Salvo</h3><p>Hide your fleet among the reefs. Fire on enemy squares or spend a shot on a flare to count unhit ship sections in a 3 × 3 area. Hit every section to sink a ship. The smaller fleet fires first and gets three flares instead of two. Three or more ships afloat give a third shot each round. Survivors keep their damage.</p>
 <h3>Multiplayer</h3>
 <p>Captains act simultaneously. End Turn locks your orders until everyone is ready. Battles pause the campaign. Keep the host server running. Reopen a recent seat through Menu → Resume saved game in the same browser.</p>`;

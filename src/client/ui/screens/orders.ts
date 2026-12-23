@@ -8,6 +8,12 @@ import {
   vessel,
 } from "../../../game/core/world.js";
 import { button, esc, hint, rowItem } from "../ui.js";
+import {
+  trainingBlock,
+  drillLimit,
+  drillGain,
+} from "../../../game/fleet/training.js";
+import { rescuePlan, returnDelay } from "../../../game/combat/recovery.js";
 import { detached } from "../../../game/fleet/automation.js";
 import {
   coordinate,
@@ -17,6 +23,69 @@ import {
   type Salvo,
 } from "../../../game/combat/salvo.js";
 
+export function rescueNotice(g: Game, s: Fleet) {
+  const r = rescuePlan(g, s);
+  if (!r.home)
+    return "No friendly port. Defeat or disablement means permanent loss.";
+  return `Afloat ships retreat on defeat. Ship’s boats save up to ${r.boats} disabled hulls that started at 35% or better. ${r.critical} below 35%. Extra tows · ${r.support} plus one per survivor. Highest ranks first.`;
+}
+export function recoveryList(g: Game, i: number) {
+  const waiting = g.players[i].recovery;
+  if (!waiting?.length) return "";
+  return (
+    "<h3>Returning for repairs</h3>" +
+    waiting
+      .map(({ fleet: s, ready }) =>
+        rowItem(
+          esc(s.name) +
+            "<small>" +
+            s.members
+              .map((h) => esc(h.name ?? specs[h.kind].name) + " №" + h.serial)
+              .join(", ") +
+            "</small>",
+          ready > g.turn ? "Turn " + ready : "Needs an open berth",
+        ),
+      )
+      .join("")
+  );
+}
+export function returnNotice(turn: number) {
+  return (
+    "Returns from turn " + (turn + returnDelay) + " at a free friendly berth."
+  );
+}
+function exercises(g: Game, s: Fleet) {
+  const reason = trainingBlock(g, s);
+  return (
+    rowItem(
+      "Fleet exercises",
+      button(
+        "exercise",
+        s.training ? "Stop training" : "Train fleet",
+        s.training ? "chosen" : "gold",
+        "",
+        !s.training && !!reason,
+      ),
+    ) +
+    hint(
+      `+${drillGain} XP per ship each idle turn, up to ${drillLimit} XP. Costs ${stats(s).burn} stores. Moving pauses drills. Battle ends them.`,
+    ) +
+    hint(
+      s.members
+        .map(
+          (h) =>
+            esc(h.name ?? specs[h.kind].name) +
+            " №" +
+            h.serial +
+            " · " +
+            h.xp +
+            " XP",
+        )
+        .join(" / "),
+    ) +
+    (reason ? hint(reason) : "")
+  );
+}
 export function automation(g: Game, s: Fleet) {
   const away = detached(g, s),
     run = s.shuttle;
@@ -30,6 +99,8 @@ export function automation(g: Game, s: Fleet) {
     stores(s) +
     "</small>";
   if (s.autoNote) html += hint(esc(s.autoNote));
+  html += exercises(g, s);
+  if (s.training) return html + "</div>";
   if (!run)
     html +=
       rowItem(
@@ -149,7 +220,7 @@ export function fogSalvo(
       const state = reef
         ? "reef"
         : wreck
-          ? "sunk"
+          ? "disabled"
           : hit?.hit
             ? "hit"
             : hit
@@ -191,7 +262,7 @@ export function fogSalvo(
       ? coordinate(last.cell) +
         " · " +
         (last.sunk
-          ? specs[last.sunk].name + " sunk"
+          ? specs[last.sunk].name + " disabled"
           : last.hit
             ? "Hit"
             : "Miss")
@@ -244,7 +315,7 @@ export function fogSalvo(
       "<p>" +
       (flare
         ? "Spend one shot to count unhit sections in a 3 × 3 area."
-        : "✹ Hit &nbsp; • Miss &nbsp; ✕ Sunk &nbsp; ▲ Reef &nbsp; · &nbsp; A flare costs one shot.") +
+        : "✹ Hit &nbsp; • Miss &nbsp; ✕ Disabled &nbsp; ▲ Reef &nbsp; · &nbsp; A flare costs one shot.") +
       "</p>";
   return `<div class="veil"><article role="dialog" aria-label="Fog Salvo" class="salvo ${setup ? "setup" : plot.home ? "showHome" : "showTarget"}">
   <div class="salvoTop"><div><small>Fog Salvo · ${setup ? "Deployment" : "Round " + b.round}</small><h2>${status}</h2></div><div id="deadline"></div>${practice ? button("mainMenu", "Exit practice") : ""}</div>

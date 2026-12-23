@@ -23,13 +23,16 @@ rts/
 │  │  │                      strategy.ts    island specialties, coastal defenses, fleet charters
 │  │  │                      economy.ts     strategic resources, fleet upkeep and treasury
 │  │  │                      production.ts  shipyard and barracks orders, throughput, supply ratings
-│  │  ├─ fleet/              refit.ts       upgrade tree and costs
+│  │  ├─ fleet/              refit.ts       design trees, prerequisites, costs and stat bonuses
+│  │  │                      fittings.ts    fitting catalog and individual effects
+│  │  │                      training.ts    standing fleet exercises and experience limits
 │  │  │                      captains.ts    officers, fleet and ship naming
 │  │  │                      automation.ts  standing orders (explore, resupply)
 │  │  │                      research.ts    studies, doctrine and campaign bonuses
 │  │  ├─ combat/             tactics.ts     real-time ship battles
 │  │  │                      salvo.ts       Fog Salvo grid battles
 │  │  │                      reports.ts     battle reports and odds
+│  │  │                      recovery.ts    withdrawals, rescue priority, crew logs and returns
 │  │  │                      exercise.ts    practice battles with custom fleets
 │  │  ├─ diplomacy/          diplomacy.ts   treaties, truces and commercial pacts
 │  │  │                      dispatches.ts  story dispatches with delayed outcomes
@@ -62,7 +65,7 @@ rts/
 │  └─ e2e/                   *.mjs             Playwright scenarios against the real server
 ├─ public/                   Static files, served as-is.
 │  ├─ index.html
-│  ├─ css/                   style.css
+│  ├─ css/                   style.css (layout and palette), cabin.css (title and HUD), folio.css (documents and dialogs)
 │  ├─ images/                sprite sheets and textures
 │  │  └─ paintings/          title and loading screen paintings
 │  └─ audio/music/           music tracks

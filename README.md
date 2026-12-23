@@ -19,6 +19,10 @@ The web version at [tgsdevelopment.github.io/rts](https://tgsdevelopment.github.
 
 Changes reach `main` through pull requests. Every pull request and every push to `main` runs the full CI suite in `.github/workflows/ci.yml`, and the site redeploys only after it passes on `main`. Run `npm run pages` to build the same static site into `site/`.
 
+## At the captain’s desk
+
+The painted tools above the chart open your **fleets** (galleon), **ports** (fort), **trade routes** (cargo) and **captain’s log** (book). Select a fleet and open **Overview** to inspect its ships. Red leather marks the current tab. Choose **Tech tree** to see the selected ship’s upgrades and the routes each choice closes.
+
 ## Sound
 
 Open **Settings** on the title screen or **Audio settings** in the campaign menu. Music and sound effects have separate volume sliders. Set either to zero to mute it. This browser remembers both settings. Music starts with your first interaction and pauses when the tab is hidden.
@@ -125,7 +129,7 @@ Each token represents one to five ships. Starting flagships and raiding squadron
 | Scout sloop | 7 | 1 | 60 | 12 | 15 |
 | Brigantine | 5 | 3 | 20 | 30 | 26 |
 | Frigate | 5 | 5 | 13 | 55 | 36 |
-| Ship of the line | 4 | 8 | 10 | 85 | 52 |
+| Ship of the line | 4 | 8 | 10 | 85 | 62 |
 | Supply ship | 6 | 2 | 85 | 18 | 10 |
 | Merchant | 6 | 2 | 40 | 16 | 12 |
 
@@ -146,18 +150,33 @@ Each fleet can earn each honor once. Merging fleets combines honors. Newly detac
 
 Select a fleet and open **Overview**. Select any vessel in the ship register to inspect its rig, gun ports, handling, damage, repair strength and installed equipment. The header shows the fleet totals. Each ship has a permanent registry number, including ships of the same class.
 
-**Tech tree** previews each upgrade and its price. To install a fitting, moor alongside a friendly port and stop trading or escorting. Select the ship and fitting, then choose **Install**. Tier I costs 55 gold and 15 timber. Tier II costs 105 gold and 30 timber and permanently locks the other specialization in that branch. Tier III costs 175 gold and 50 timber and requires a naval base.
+**Tech tree** shows the selected design’s fittings, XP requirements, costs and stat changes. Install at a friendly port after ending trade or escort assignments. At each fork, choosing one side permanently closes the other and every fitting that depends on it. Older ships retain the effects of previously installed equipment.
 
-| Branch | Foundation | First path | Second path |
-| --- | --- | --- | --- |
-| Gunnery | Gun carriages | Heavy shot → Royal guns | Range sights → Gunnery drill |
-| Sailing | New canvas | Topsails → Royal sails | Geared helm → Balanced rudder |
-| Hull | Oak frames | Cross bracing → Iron plating | Caulking → Carpenters |
-| Logistics | Sealed casks | Cargo nets → Deep hold | Navigation → Crow’s nest |
+| Design | Available fittings | Example choice |
+| --- | --- | --- |
+| Scout sloop | 10 | Carry topsails for speed or fit another gun deck. Survey crews can extend sight or improve handling. |
+| Merchant | 15 | Protect valuable cargo for extra delivery income or run faster with stern guns. |
+| Supply ship | 15 | Carry extra tow gear for rescues or stretch provisions and expand the hold. |
+| Brigantine | 20 | Trade speed for a tighter turn, or range for heavier shot. |
+| Frigate | 30 | Royal sails open Pursuit. Carronades open Boarding. |
+| Ship of the line | 40 | Choose Command or Citadel on the upper deck and Artillery or Fire control through gunnery. |
 
-Each installation raises that ship’s rank by one, from 1 to a maximum of 13. A multi-ship fleet shows its highest ship rank. XP continues to grant power separately. Hull reinforcements preserve existing damage. Additional hold capacity starts empty. Extra campaign movement becomes available next turn. Fleet sight uses the longest sight range among its ships.
+| Tier | Crew XP | Gold | Timber | Minimum facility |
+| --- | --- | --- | --- | --- |
+| I | 0 | 55 | 15 | Outpost |
+| II | 10 | 105 | 30 | Outpost |
+| III | 30 | 175 | 50 | Naval base |
+| IV | 50 | 200 | 55 | Naval base |
+| V | 80 | 240 | 65 | Naval base |
+| VI | 120 | 310 | 85 | Naval base |
 
-**Analytics** compares broadside damage per second and shows the fleet’s remaining range. Each ship keeps its distance sailed, victories, manual battle damage and volley accuracy across merges and detachments. Charts use the current fleet and up to 29 previous turn endings. Existing saves start collecting these records when resumed. Rivals can inspect visible equipment and rank. Service records and fleet histories remain private.
+**Automation → Train fleet** gives each crew 2 XP per idle turn up to 40 XP. The fleet needs a full turn of movement and consumes one hex worth of supplies. Movement pauses training. Combat ends it. Training stops automatically when all crews reach the limit. Crews retain their XP when installing equipment.
+
+Each installation raises the ship’s rank by one. A multi-ship fleet shows its highest ship rank. Hull reinforcements preserve existing damage. Expanded holds start empty. Extra campaign movement becomes available next turn. Fleet sight uses the longest sight range among its ships.
+
+Each navy can commission **one ship of the line** across all ports, including staged orders, ships under construction and vessels returning for repairs. Its base hull is 245 and its power is 62. Captured orders wait for the existing capital ship to leave service. Existing fleets keep their ships.
+
+**Analytics** compares broadside damage per second and shows the fleet’s remaining range. The crew log keeps its first recorded engagement and the eleven most recent ones, including rescues and retreats. Each ship keeps its distance sailed, victories, manual battle damage and volley accuracy across merges and detachments. Charts use the current fleet and up to 29 previous turn endings. Existing saves start collecting these records when resumed. Rivals can inspect visible equipment and rank. Service records and fleet histories remain private.
 
 ## Harbor and port levels
 
@@ -273,7 +292,7 @@ Clear the defending ships from the harbor. Select a free scout or warship one he
 
 Each fort level adds one advance. End the turn to advance once. After the first advance, **Storm the walls** commits 10 more crew for a second advance that turn. A second warship can bombard the battery while a supply ship replenishes the camp fleet. Withdrawing, losing the last supporting warship or running short of stores ends the siege. Committed crew do not return.
 
-As defender, open the port and spend 25 local stores to **Raise barricade** once for one extra advance. Sink the supporting fleet or have a friendly scout or warship alongside the island at turn end to lift the siege. Naval battles resolve before the landing party advances.
+As defender, open the port and spend 25 local stores to **Raise barricade** once for one extra advance. Defeat the supporting fleet or have a friendly scout or warship alongside the island at turn end to lift the siege. Naval battles resolve before the landing party advances.
 
 A siege suspends dock services, construction, recruitment and every convoy using the port at either end. Settlers keep producing and consuming stores. Gold and timber produced during the siege stay in the port. If relieved, the port pays its owner and trade can resume.
 
@@ -292,7 +311,7 @@ Settlers work the port and eat one store per 20 people. They also supply crew, s
 
 ## Hall of Fame
 
-The title screen keeps the last 24 completed campaigns in this browser, separately from playable saves. Compare wins, final fleet sizes, ports, delivered cargo and naval victories. Reopening a recorded campaign does not add a duplicate. Select **Replay map** on a solo result to start a new game with the same seed and rules. Choose any faction or adjust the setup before sailing. Private matches omit the seed and practice battles are excluded.
+The title screen keeps the last 24 completed campaigns in this browser, separately from playable saves. Compare wins, final fleet sizes, ports, delivered cargo and naval victories. The Hall of Fame remembers a distinguished crew from each campaign, including ships in recovery. Victories decide the honor, with ties settled by XP, rank and distance sailed. Reopening a recorded campaign does not add a duplicate. Select **Replay map** on a solo result to start a new game with the same seed and rules. Choose any faction or adjust the setup before sailing. Private matches omit the seed and practice battles are excluded.
 
 ## Battle simulator
 
@@ -302,11 +321,19 @@ Select **Battle simulator** on the title screen. Assemble one to five ships on e
 
 Click an enemy within reach while your ship has enough movement to sail alongside and spend one more point. **Engage** commits your movement. Fast resolution compares current hull and power with a penalty for empty holds. A weighted roll decides the winner. Both human captains must agree to resolve immediately. Either may choose manual combat or Fog Salvo before the 45-second deadline.
 
-**Fog Salvo** puts your campaign ships on a private 8 × 8 chart. Shuffle the fleet or choose a ship, orientation and starting square. Reefs block deployment and fire. A damaged ship takes up fewer squares. Each hit reduces that ship’s remaining hull, and the last section sinks it. Results carry back into the campaign.
+**Fog Salvo** puts your campaign ships on a private 8 × 8 chart. Shuffle the fleet or choose a ship, orientation and starting square. Reefs block deployment and fire. A damaged ship takes up fewer squares. Each hit reduces that ship’s remaining hull, and the last section disables it. Results carry back into the campaign.
 
 The smaller fleet has fewer exposed squares, fires first and gets three search flares instead of two. Equal fleets give the attacker the first turn. Fire twice each turn, or three times while at least three ships survive. A flare spends one shot to count unhit sections in a 3 × 3 area. That count falls as you land hits. On phones, use **My fleet** to check incoming fire. In multiplayer the clock allows 60 seconds for deployment and 35 seconds per turn. The crew takes over missed orders. Solo play has no timer on the grid.
 
-Manual combat is a real-time overhead fleet battle. Each side brings the surviving ships in its campaign fleet. Orders go to the server and can only control your own ships. A captain wins by sinking the opposition or retaining a greater percentage of its starting hull after 150 seconds. Repairs can restore this score up to 100%. Ties favor the defender. The defeated fleet is lost, including remaining ships if time expires. Surviving ships keep their damage.
+Manual combat is a real-time overhead fleet battle. Each side brings the surviving ships in its campaign fleet. Orders go to the server and can only control your own ships. A captain wins by disabling the opposition or retaining a greater percentage of its starting hull after 150 seconds. Repairs can restore this score up to 100%. Ties favor the defender. Winning ships keep their damage.
+
+### Withdrawal and rescue
+
+- **Withdraw** at the battle decision to concede before fighting. Your fleet keeps 80% of its current hull and half its stores. The opponent earns a fast victory. Withdrawing earns no XP.
+- In a fast defeat each ship takes damage equal to 60% of maximum hull. In manual and Fog Salvo battles actual damage carries over. Ships still afloat on the losing side retreat, including at the time limit.
+- A friendly port is required for withdrawal, retreat and rescue. Without one, defeated ships and disabled hulls are lost.
+- On either side, ship’s boats can save half the fleet, rounded up, from among disabled vessels that began at 35% hull or higher. Each ship still afloat provides another tow. Adjacent friendly fleets add one each, or two if they include a supply ship. Tow gear on the fighting fleet and adjacent fleets adds its own bonus. Tows can save even critically damaged ships. Higher rank takes priority, followed by XP and maximum hull. Unsaved vessels are lost.
+- Rescued ships return with 15% hull. Crews returning from combat gain 10 XP. Defeated fleets lose half their stores and end assignments. On the winning side, salvaged ships return as a separate group. Check **Your fleets** for return dates. After two turns each group takes a free berth at the nearest available friendly port, waiting if necessary. Names, crew records, officers and equipment stay with the hull.
 
 | Control | Effect |
 | --- | --- |
@@ -326,11 +353,11 @@ Manual combat is a real-time overhead fleet battle. Each side brings the survivi
 
 Try sending two ships in column across the enemy’s stern and routing a scout around the opposite flank. Follow the wind arrow for speed and allow space to turn. The guns on each side reload independently. Green arcs are ready, amber arcs are loading and friendly hulls block shots. Close the range for full damage. A stern rake deals twice the usual damage and a bow rake 1.4 times damage. Ships lead moving targets, so a timely course change can dodge a volley.
 
-A fast win earns 75 gold, 15 supplies and 20 XP. A manual or Fog Salvo win earns 150 gold, 35 supplies and 40 XP. Additional faction bonuses apply. Every 20 XP adds one power up to a bonus of 12. Each surviving hull gains the XP reward.
+A fast win earns 75 gold, 15 supplies and 20 XP. A manual or Fog Salvo win earns 150 gold, 35 supplies and 40 XP. Additional faction bonuses apply. Every 20 XP adds one power up to a bonus of 12. Each ship still afloat on the winning side gains the full XP reward.
 
 ### Battle reports
 
-After combat both captains can review the result, remaining hull, losses and victor’s rewards. Manual reports show individual ship damage, accuracy, sinking times and a timeline of estimated win chance. Each second the server recalculates fast-resolution odds from surviving ships, remaining hull, power and supplies. Positioning and tactics can change the outcome. Hover the chart to inspect the estimate. A fast battle records its opening odds and outcome only.
+After combat both captains can review the result, remaining hull, losses and victor’s rewards. Manual reports show individual ship damage, accuracy, times of disablement and a timeline of estimated win chance. Each second the server recalculates fast-resolution odds from surviving ships, remaining hull, power and supplies. Positioning and tactics can change the outcome. Hover the chart to inspect the estimate. A fast battle records its opening odds and outcome only.
 
 The captain’s log keeps each participant’s five most recent reports. Reports do not pause multiplayer. If another battle is queued, the report button shows the time left to choose a battle mode.
 

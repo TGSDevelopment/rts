@@ -1,4 +1,14 @@
-import { type Game, factions, ports, fleet } from "../../game/core/world.js";
+import { esc } from "../ui/ui.js";
+import { shipRank } from "../../game/fleet/refit.js";
+import { officers } from "../../game/fleet/captains.js";
+import {
+  type Hull,
+  specs,
+  type Game,
+  factions,
+  ports,
+  fleet,
+} from "../../game/core/world.js";
 import { options, settings, type Rules } from "../../game/core/campaign.js";
 
 const key = "blackwake-honors";
@@ -9,11 +19,36 @@ type RecordEntry = {
   turn: number;
   ports: number;
   ships: number;
+  veteran?: string;
   victories: number;
   cargo: number;
   rules: Rules;
   seed?: number;
 };
+function veteran(ships: Hull[]) {
+  const wins = (h: Hull) => h.service?.wins ?? 0;
+  const h = ships
+    .sort(
+      (a, b) =>
+        wins(b) - wins(a) ||
+        b.xp - a.xp ||
+        shipRank(b) - shipRank(a) ||
+        (b.service?.sailed ?? 0) - (a.service?.sailed ?? 0),
+    )
+    .at(0);
+  if (!h) return;
+  const first = h.service?.battles?.at(-1);
+  const notes = [
+    (h.name ?? specs[h.kind].name) + " №" + h.serial,
+    "Rank " + shipRank(h),
+    h.xp + " XP",
+    wins(h) + " wins",
+  ];
+  if (h.captain) notes.push(officers[h.captain].name);
+  if (first)
+    notes.push(`First action on turn ${first.turn} against ${first.opponent}`);
+  return notes.join(" · ");
+}
 export function result(
   g: Game,
   seat: number,
@@ -22,23 +57,28 @@ export function result(
 ): RecordEntry | undefined {
   if (g.practice || g.winner === undefined) return;
   const p = g.players[seat];
+  const ships = [
+    ...fleet(g, seat),
+    ...(p.recovery ?? []).map((j) => j.fleet),
+  ].flatMap((s) => s.members);
   return {
     id,
     seat,
     winner: g.winner,
     turn: g.turn,
     ports: ports(g, seat).length,
-    ships: fleet(g, seat).reduce((n, s) => n + s.members.length, 0),
+    ships: ships.length,
+    veteran: veteran(ships),
     victories: p.victories ?? 0,
     cargo: p.delivered ?? 0,
     rules: settings(g.rules ?? { events: "off" }),
     seed,
   };
 }
-function valid(v: RecordEntry) {
+function valid(v: RecordEntry | null | undefined): v is RecordEntry {
   const number = (n: number) => Number.isSafeInteger(n) && n >= 0;
   return (
-    v &&
+    !!v &&
     typeof v.id === "string" &&
     [v.seat, v.winner, v.turn, v.ports, v.ships, v.victories, v.cargo].every(
       number,
@@ -69,7 +109,7 @@ export function record(entry?: RecordEntry) {
 }
 export function summary(v: RecordEntry) {
   return `<div class="recordStats"><b>${v.ports} ports</b><b>${v.ships} ships</b>
-    <b>${v.victories} naval wins</b><b>${v.cargo} delivered</b></div>`;
+    <b>${v.victories} naval wins</b><b>${v.cargo} delivered</b></div>${typeof v.veteran === "string" ? `<p class="veteran"><b>Distinguished crew</b><br>${esc(v.veteran)}</p>` : ""}`;
 }
 export function hall() {
   const list = honors();

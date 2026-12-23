@@ -17,6 +17,7 @@ import {
 import { ironFor } from "../../../game/islands/economy.js";
 import { workshop } from "./workshop.js";
 import {
+  capitalLimit,
   capacity,
   estimate,
   workFor,
@@ -93,7 +94,7 @@ export const design: Record<
   },
   line: {
     role: "Line of battle",
-    use: "Holds a firing line with the heaviest guns. Bring a supply ship for extended operations.",
+    use: "One per navy, including construction and recovery. Its 40 fittings support a fast flagship or an armored gun platform.",
     masts: [147, 277, 395],
     guns: 13,
     sail: [230, 161],
@@ -226,7 +227,8 @@ export function harbor(g: Game, i: number, o: Port, d: Draft) {
   const k = d.kind,
     p = g.players[i],
     locked = !canBuild(o, k),
-    staged = d.ships.length > 0;
+    staged = d.ships.length > 0,
+    limit = capitalLimit(g, i, [...d.ships, k]);
   const list = staged ? d.ships : [k],
     t = stats({ members: list.map(hull) }),
     total = buildCost(i, list);
@@ -234,17 +236,19 @@ export function harbor(g: Game, i: number, o: Port, d: Draft) {
   const missing = p.gold < total.gold || p.wood < total.wood;
   const blocked = d.launching
     ? "Queuing…"
-    : p.accounts && p.accounts.iron < metal
-      ? "Insufficient iron"
-      : list.some((v) => !canBuild(o, v))
-        ? "Requires level " + requiredRank[k]
-        : (o.yard?.length ?? 0) >= capacity
-          ? "Queue full"
-          : missing
-            ? "Insufficient resources"
-            : g.paused || p.done
-              ? "Waiting for orders"
-              : "";
+    : capitalLimit(g, i, list)
+      ? "One per navy"
+      : p.accounts && p.accounts.iron < metal
+        ? "Insufficient iron"
+        : list.some((v) => !canBuild(o, v))
+          ? "Requires level " + requiredRank[k]
+          : (o.yard?.length ?? 0) >= capacity
+            ? "Queue full"
+            : missing
+              ? "Insufficient resources"
+              : g.paused || p.done
+                ? "Waiting for orders"
+                : "";
   const ships = designs
     .map(
       (v) =>
@@ -260,7 +264,7 @@ export function harbor(g: Game, i: number, o: Port, d: Draft) {
   return `<div class="harbor">
  <div class="catalog"><h3>Hull designs</h3>${ships}</div>
  <div class="drawing">${plate(k, d.deck)}<p>${design[k].use}</p>
- <div class="addHull">${cost(buildCost(i, [k]), p)}<button data-act="stage" ${locked || d.launching || list.length >= LIMIT ? "disabled" : ""}>${locked ? "Level " + requiredRank[k] + " required" : list.length >= LIMIT ? "Fleet full" : "+ Stage ship"}</button></div></div>
+ <div class="addHull">${cost(buildCost(i, [k]), p)}<button data-act="stage" ${locked || limit || d.launching || list.length >= LIMIT ? "disabled" : ""}>${locked ? "Level " + requiredRank[k] + " required" : limit ? "One per navy" : list.length >= LIMIT ? "Fleet full" : "+ Stage ship"}</button></div></div>
  ${particulars(k)}</div>
  <div class="slip"><div><h3>Fleet staging &nbsp; ${d.ships.length} / ${LIMIT}</h3><div class="slots">${slots}</div></div>
  <div class="projected"><small>${staged ? "Staged fleet" : "Single ship"} · ${t.max} hull</small><strong>${t.power} power &nbsp;·&nbsp; ${t.speed} moves &nbsp;·&nbsp; ${Math.floor(t.cap / t.burn)} hex range</strong><span>${estimate(g, o, "yard", workFor(list))}${p.accounts ? " · Iron " + metal + " / " + p.accounts.iron : ""} · ${total.crew} crew needed at launch${p.crew < total.crew ? " · Train more crew" : ""}</span></div>

@@ -1,0 +1,366 @@
+/* Paper reverses the ink colours. Painted panels inside a page use the
+   dark palette again so labels remain legible across the illustration. */
+#menu .deck.sub,
+#menu .storyText,
+#overlay article:not(.salvo, .debrief, [data-panel="battle"]) {
+  --gilt: #752e1c;
+  --ivory: #321e10;
+  --muted: #583c24;
+  --brass: #76331b;
+  --emphasis: #681c10;
+  --rule: #6e39174f;
+  --well: #8b480d10;
+  --tint: #fffbdf70;
+  --selected: #bd68182b;
+  --mint: #184c38;
+  --warning: #942612;
+  color: var(--ivory);
+  color-scheme: light;
+  background: var(--sheet);
+  border: 1px solid #7b4720;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 4px #bc832c26,
+    inset 0 0 0 5px #7e49164d,
+    inset 0 0 24px #6532086b,
+    0 0 0 2px #301608,
+    0 0 0 3px #c99954,
+    0 0 0 8px #3e1e10,
+    0 18px 45px #140703ad;
+  scrollbar-color: #966137 transparent;
+}
+#overlay article h1,
+#menu .view h2 {
+  color: var(--emphasis);
+  border-color: var(--rule);
+}
+#overlay article h1 {
+  border-bottom: 3px double var(--rule);
+}
+#overlay article > .dismiss {
+  background: var(--morocco);
+  color: #ffebc1;
+  border: 2px outset #c79860;
+  border-radius: 50%;
+  box-shadow: var(--bevel);
+}
+#overlay article > .dismiss:hover {
+  filter: brightness(1.25);
+}
+#overlay article .row > div > b,
+#overlay article .row > div > strong {
+  font: bold 16px var(--type);
+}
+#menu .deck.sub :focus-visible,
+article :focus-visible {
+  outline-color: var(--brass);
+}
+#menu .deck.sub button:not(.gold),
+article button:not(.gold) {
+  border-color: var(--rule);
+}
+#menu .deck.sub button,
+article button {
+  font-family: var(--type);
+}
+#menu .deck.sub :is(select, input:not([type="range"])),
+article :is(select, input:not([type="range"])) {
+  background: #fff8d883;
+  color: var(--ivory);
+  border: 1px solid #75421280;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 4px #7c47082b,
+    0 1px 0 #fff2c670;
+}
+#menu .deck.sub :is(select, input) option,
+article option {
+  background: #f2ddb3;
+}
+:is(#menu .deck.sub, article) input {
+  accent-color: var(--brass);
+}
+:is(#menu .deck.sub, article) input::placeholder {
+  color: var(--muted);
+  opacity: 0.9;
+}
+#menu .deck.sub .back {
+  font: 700 13px var(--capitals);
+  color: var(--brass);
+}
+#menu .back::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  top: 12px;
+  width: 54px;
+  aspect-ratio: 1;
+  background: url(../images/cabin.webp) 2.6% 96%/214% 214%;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #48170480;
+  filter: brightness(1.3);
+  pointer-events: none;
+}
+#menu .deck.sub {
+  position: relative;
+  backdrop-filter: none;
+}
+#menu .view h2 {
+  padding-right: 48px;
+}
+#menu .view > p,
+#menu .honor p,
+article > p,
+.terms p,
+.briefing p,
+.techDetail p {
+  font: 16px/1.45 var(--type);
+}
+#menu .matchup > div {
+  --side: #204868;
+  background: #34668a22;
+}
+#menu .matchup > div + div {
+  --side: #8d2615;
+  background: #8f321322;
+}
+#menu .squadron:first-child summary {
+  color: #204868;
+}
+#menu .deck.sub .campaignOptions {
+  border-color: var(--rule);
+}
+#menu .deck.sub .pick {
+  background: linear-gradient(90deg, #ffefbd61, #f0d1922b);
+  border: 1px solid var(--rule);
+  border-left: 3px double var(--brass);
+  padding-inline: 12px;
+}
+#menu .deck.sub .pick:hover {
+  background: #fff4cfa3;
+  border-color: var(--brass);
+}
+#menu .deck.sub .segments [aria-pressed="true"],
+#menu .honor button:hover,
+.standing .chosen,
+#chain.chosen,
+.yardSort [aria-pressed="true"],
+.portRoles button[aria-pressed="true"] {
+  background: var(--binding);
+  color: #f8e1b2;
+  border-color: #8c582c;
+  box-shadow: var(--bevel);
+}
+#menu .notice {
+  background: #fff1bf61;
+  border-color: var(--warning);
+  color: var(--warning);
+}
+#menu .atlas {
+  background: var(--rail);
+}
+.newsBody,
+.newsStory,
+.newsNav {
+  background: var(--binding);
+}
+.newsRow[aria-pressed="true"] {
+  background: var(--morocco);
+}
+#menu .storyText {
+  margin: 0 9px 9px;
+  padding: 22px clamp(15px, 4vw, 50px);
+}
+#menu .storyText h4::after {
+  background: linear-gradient(90deg, #8a5d24, transparent);
+}
+.storyArt::before {
+  background: linear-gradient(transparent, #1f0f07ea 98%);
+}
+#menu .newsSearch input {
+  background: #2a1b0e;
+}
+article .insignia svg {
+  color: #ffe5a1;
+}
+article .insignia.raised svg path:first-child {
+  fill: #852c17;
+}
+article
+  :is(
+    .work .wide,
+    .academy section button,
+    .registry button,
+    .officers button,
+    .commandTools button,
+    .commandLinks button,
+    .row button,
+    .addHull button,
+    .workshop button
+  ):not(.gold, .chosen, [aria-pressed="true"]):enabled {
+  background: linear-gradient(#fff6d57d, #dda25c26);
+  border: 1px solid #76451f88;
+  border-radius: 3px;
+  color: var(--emphasis);
+  box-shadow:
+    inset 0 1px #fff2cfb3,
+    0 1px 2px #51220021;
+  &:hover {
+    background: #fff2ce94;
+    border-color: var(--brass);
+  }
+}
+article .drivers .track b {
+  filter: brightness(0.68);
+}
+
+article .tabs,
+.chart,
+.techDetail,
+.studyHeading svg {
+  color: var(--ivory);
+  background: var(--rail);
+  box-shadow:
+    inset 0 0 0 1px #2a1609,
+    inset 0 0 0 2px #c8955670,
+    0 2px 4px #1b0e024d;
+}
+article .tabs button {
+  background: transparent;
+  color: #f0d9af;
+  font-weight: bold;
+  box-shadow: inset 1px 0 #c9965038;
+}
+article .tabs button:hover {
+  color: #ffefcc;
+  background: #ffc47121;
+}
+article .tabs button.active {
+  background: var(--morocco);
+  border-bottom-color: #f6be68;
+  color: #fff3cf;
+  box-shadow: var(--bevel);
+}
+.cover,
+.commandHead,
+.briefing {
+  color: var(--ivory);
+}
+.chart .axis {
+  fill: #d5c2a5;
+}
+.chart .grid {
+  stroke: #d6c09733;
+}
+.plateHead button:is([aria-pressed="true"], :hover) {
+  color: #ffe8b8;
+}
+.design,
+.manifest button,
+.techNode,
+.rung,
+.academy section,
+.work,
+.tile,
+.officers section,
+.workshop,
+.governor,
+.terms > div {
+  border-color: var(--rule);
+  box-shadow: inset 0 1px 0 #fffbdd80;
+}
+.design:hover,
+.manifest button:hover,
+.techNode:hover,
+.yardSort button:enabled:not([aria-pressed="true"]):hover,
+.briefing + .commandLinks button:hover,
+.analyticsBody button:hover {
+  background: var(--tint);
+  color: var(--emphasis);
+  border-color: var(--brass);
+}
+.design[aria-pressed="true"],
+.manifest button[aria-pressed="true"],
+.techNode[aria-pressed="true"],
+.analyticsBody button[aria-pressed="true"],
+.work:has(.on),
+.academy .studying,
+.officers section.posted {
+  background: var(--selected);
+  border-color: var(--brass);
+  box-shadow:
+    inset 3px 0 var(--brass),
+    inset 0 0 12px #ad673030;
+}
+.techNode.open,
+.rung.available {
+  background: #fff3c675;
+  border-color: #a26b23;
+}
+.techNode.installed,
+.rung.installed,
+.academy .mastered,
+.academy .ratified {
+  background: #23553522;
+  border-color: var(--mint);
+}
+.techNode.needs,
+.techNode.closed {
+  border-color: var(--rule);
+  background: #68451c0d;
+  color: var(--muted);
+}
+.techDetail {
+  background: var(--binding);
+}
+.techDetail .purchase button:disabled {
+  background: #1a0e088c;
+  color: #f9e1b3;
+}
+.portTable .data tr:nth-child(even),
+.accountBook tr:nth-child(even) {
+  background: var(--well);
+}
+.treasury th {
+  background: #e0c496;
+}
+.budgetLines > span:last-child {
+  background: #225b391c;
+}
+.workHead i.barracksIcon {
+  background: var(--binding);
+}
+.slots button {
+  background: var(--well);
+}
+#overlay article.salvo,
+#overlay article.debrief {
+  background: var(--rail);
+  border-color: #c9a059;
+}
+.debrief footer,
+.quickOdds,
+.battleChoice {
+  background: var(--binding);
+}
+.battleChoice {
+  border: 1px solid #c7a26880;
+  box-shadow: var(--bevel);
+}
+.battleChoice:hover {
+  background: var(--morocco);
+}
+@media (max-width: 600px) {
+  #menu .back::after {
+    width: 42px;
+    right: 15px;
+  }
+  #menu .view > p,
+  #menu .honor p,
+  article > p,
+  .terms p,
+  .briefing p,
+  .techDetail p {
+    font-size: 14px;
+  }
+}

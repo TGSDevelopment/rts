@@ -136,6 +136,17 @@ test("survey credits distinct islands along a leg and requires a homecoming", ()
   assert.equal(g.players[0].gold, gold + 240);
   assert.equal(radius(s), 6);
 });
+test("commerce refits reward only loaded legs", () => {
+  const g = game(),
+    s = g.ships[3],
+    home = g.ports[0];
+  const before = tradeGold(s, home.p, home.p + 2);
+  s.members[0].tech = ["tally", "factor", "spices"];
+  s.route = { from: home.p, to: home.p + 2, cargo: 0 };
+  assert.equal(tradeGold(s, home.p, home.p + 2), before);
+  s.route.cargo = 10;
+  assert.equal(tradeGold(s, home.p, home.p + 2), before + 25);
+});
 test("loaded merchant deliveries complete a charter and improve future earnings", () => {
   const g = game(),
     s = g.ships[3],

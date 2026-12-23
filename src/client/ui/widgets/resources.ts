@@ -44,6 +44,6 @@ export function cost(c: Cost, wallet?: Cost) {
   );
 }
 export const supplyColor = (score: number) =>
-  ["#ff8682", "#ffb475", "#f1d57c", "#9cdb91", "#58e4c9"][
+  ["#932911", "#89390c", "#724710", "#385320", "#14503c"][
     Math.min(4, Math.floor(score / 20))
   ];

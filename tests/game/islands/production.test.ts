@@ -19,6 +19,34 @@ function setup() {
   const queue = () => order(g, 0, { type: "build", kind: "scout", id: o.p });
   return { g, o, p, queue };
 }
+test("the capital ship limit covers every yard, staged escorts, governors and recovery", () => {
+  const { g, o, p } = setup();
+  const other = g.ports[1];
+  Object.assign(other, { level: 2, owner: 0 });
+  o.works = other.works = { drydock: 3, tavern: 1 };
+  Object.assign(p, { gold: 5000, wood: 2000, crew: 500 });
+  const queue = (id: number) =>
+    order(g, 0, { type: "build", kind: "line", id });
+  assert.throws(
+    () =>
+      order(g, 0, { type: "build", id: o.p, kind: "line", escorts: ["line"] }),
+    /Only one/,
+  );
+  assert.equal(p.gold, 5000);
+  queue(o.p);
+  assert.throws(() => queue(other.p), /Only one/);
+  other.governor = { floor: 0, kind: "line", quota: 3, reserve: 0 };
+  o.yard![0].progress = o.yard![0].work;
+  next(g);
+  assert.equal(other.yard?.length ?? 0, 0);
+  assert.throws(() => queue(other.p), /Only one/);
+  const flagship = g.ships.pop()!;
+  assert.equal(flagship.members[0].kind, "line");
+  p.recovery = [{ fleet: flagship, ready: g.turn + 2 }];
+  assert.throws(() => queue(other.p), /Only one/);
+  delete p.recovery;
+  queue(other.p);
+});
 test("a finished hull waits for the graduating class across a save and launches exactly once", () => {
   const { g, o, p, queue } = setup();
   p.crew = 0;
